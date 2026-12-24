@@ -160,8 +160,8 @@ first customer pilot on OT or validated machines, like signing:
 - Long German compound words are split mid-word in narrow table columns (no hyphenation).
 - The evidence pack is not signed: its hashes prove that files were not changed after packing, not where they came
   from. The collection record with a witness and `compare-snapshot` close that gap.
-- A pack can be verified only with the catalogue it was evaluated with; re-evaluate before packing after a catalogue
-  update.
+- A pack can be verified only with the catalogue and the plant settings its runs were evaluated with; after a change Riegel
+  asks for a new evaluation before packing (`RGL-0575`, [Evidence pack](evidence.md#verify)).
 - Remediation `.reg` files were checked against the documented syntax but never imported by Riegel's tests
   (Riegel never changes a machine); `audit.csv` needs its first comment line removed before a GPO import.
 - *Check this PC* deletes its hand-over folder (`handoff\` in the data folder or `%TEMP%`) after the import and on

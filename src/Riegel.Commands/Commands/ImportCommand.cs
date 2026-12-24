@@ -43,7 +43,7 @@ internal static class ImportCommand
 
         // Erst alles prüfen, dann importieren: eine verfälschte Datei verhindert den ganzen Import (nichts halb aufgenommen)
         var pipeline = new Pipeline(ctx);
-        var paths = Expand(a.Positional);
+        var paths = Expand(a.Has("--reevaluate") ? NewestExports(plant, a.Positional) : a.Positional);
         foreach (var path in paths)
         {
             if (!File.Exists(path) && !Directory.Exists(path)) throw RiegelException.Common(RglCodesCommon.NotFound, path);
@@ -105,6 +105,28 @@ internal static class ImportCommand
             else skipped.Add(name);
         }
         return skipped;
+    }
+
+    /// <summary>
+    /// <c>import &lt;Anlage&gt;/snapshots --reevaluate</c>: Der Ordner aller Exporte steht für den neuesten Export jedes Rechners –
+    /// dasselbe wie „Neu auswerten“ in der Oberfläche. Der Ordner eines Rechners steht wie sonst für alle Exporte darin.
+    /// </summary>
+    internal static IEnumerable<string> NewestExports(Plant plant, IReadOnlyList<string> arguments)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(plant.Folder ?? "", "snapshots")));
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        foreach (var argument in arguments)
+        {
+            if (!string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(argument)), root, comparison) || !Directory.Exists(root))
+            {
+                yield return argument;
+                continue;
+            }
+            // <Rechner>_<Zeitstempel>.snapshot.json: nach Namen sortiert ist der letzte der neueste
+            var newest = Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal).Select(d => ImportPaths.ExportsIn(d).LastOrDefault()).OfType<string>().ToList();
+            if (newest.Count == 0) yield return argument;
+            foreach (var export in newest) yield return export;
+        }
     }
 
     /// <summary>

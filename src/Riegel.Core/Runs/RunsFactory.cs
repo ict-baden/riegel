@@ -10,4 +10,6 @@ namespace Riegel.Core.Runs;
 public static class RunsFactory
 {
     public static IRunService Create(RiegelServices services) => new RunService(services);
+
+    public static IRunFreshness CreateFreshness(RiegelServices services) => new RunFreshnessChecker(services);
 }

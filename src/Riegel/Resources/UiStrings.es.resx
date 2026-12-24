@@ -950,6 +950,15 @@
   <data name="Main_NoPlantTitle" xml:space="preserve">
     <value>Esta página necesita una planta abierta</value>
   </data>
+  <data name="Main_Outdated_one" xml:space="preserve">
+    <value>Han cambiado los registros, los ajustes o el catálogo de reglas: los resultados de {0} equipo son anteriores.</value>
+  </data>
+  <data name="Main_Outdated_other" xml:space="preserve">
+    <value>Han cambiado los registros, los ajustes o el catálogo de reglas: los resultados de {0} equipos son anteriores.</value>
+  </data>
+  <data name="Main_OutdatedReadOnly" xml:space="preserve">
+    <value>En el modo auditor no se vuelve a evaluar.</value>
+  </data>
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Modo auditor: no se escribe nada en la carpeta de la planta. Los documentos solo van a una carpeta elegida.</value>
   </data>
@@ -1478,6 +1487,12 @@
   <data name="Results_RegisterTailoring" xml:space="preserve">
     <value>Ajuste del alcance {0}: {1}</value>
   </data>
+  <data name="Results_ApprovedNotEvaluated" xml:space="preserve">
+    <value>Aprobado, aún sin evaluar</value>
+  </data>
+  <data name="Results_ChangedNotEvaluated" xml:space="preserve">
+    <value>Registro cambiado, aún sin evaluar</value>
+  </data>
   <data name="Results_Remedy" xml:space="preserve">
     <value>Qué hacer</value>
   </data>
@@ -1828,6 +1843,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>No se ha vuelto a evaluar; la exportación no pertenece a la ejecución o no está en la carpeta de la planta: {0}</value>
+  </data>
+  <data name="Notice_ReportOutdated" xml:space="preserve">
+    <value>El documento muestra resultados anteriores al último cambio de registros, ajustes o catálogo de reglas: {0}</value>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>hace {0} día</value>

@@ -583,6 +583,9 @@
   <data name="Error_RGL0574" xml:space="preserve">
     <value>{0}: seit Riegel {1} anders ausgewertet, dieses Ergebnis ist deshalb nicht nachgeprüft – {2}. Zum Prüfen verify mit Riegel {3} ausführen, der Version, die den Lauf ausgewertet hat.</value>
   </data>
+  <data name="Error_RGL0575" xml:space="preserve">
+    <value>Kein Nachweispaket: Einstellungen, Gruppen, Baselines, Register oder Regelwerk wurden nach der Auswertung geändert, verify könnte die Läufe von {0} nicht bestätigen. Diese Rechner zuerst neu auswerten (report --reevaluate oder „Neu auswerten“ in der Oberfläche).</value>
+  </data>
   <data name="EvidenceReadme_BaselineContentMissing" xml:space="preserve">
     <value>Inhalt der Baseline {0} angefordert, aber nicht im Anlagenordner verfügbar; nur Metadaten.</value>
   </data>

@@ -585,6 +585,7 @@ signatures stay fixed.
 | `ComparisonFactory` (Comparison/) | `IRunComparer` | workflow | status changes of every kind, raw-value drift without the volatile list, sampling |
 | `ScoringFactory` (Scoring/) | `IScoring` | workflow | hardening score with the audit cap, no score for domain controllers |
 | `RunsFactory` (Runs/) | `IRunService` | workflow | read → facts → evaluate → registers → score → flags → store; byte-identical results for the same inputs |
+| `RunsFactory.CreateFreshness` (Runs/) | `IRunFreshness` | workflow | does a stored run still fit registers, settings and catalogue of its plant? For the report warning, `--reevaluate`, the evidence pack and the app |
 | `ReportDataFactory` (ReportData/, namespace `Riegel.Core.ReportBuilding`) | `IReportDataBuilder` | workflow | report, summary, target configuration, approval sheet and collection record data |
 | `PdfFactory` (Reports/Pdf/) | `IPdfWriter` | pdf | O4/O5, O6, O12, O13, O14 with PDFsharp-MigraDoc 6.2.4; CJK from a system TrueType face or English with RGL-0510 |
 | `TabularFactory` (Reports/Tabular/) | `ITabularWriter` | data-outputs | O7 and O13 workbooks, O3 CSV with the formula-injection guard |
@@ -793,6 +794,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 - **RunComparison** (record): `string HostName`, `string? FromRunId`, `string ToRunId`, `ComparisonBasis Basis`, `bool MachineIdentityChanged`, `IReadOnlyList<StatusChange> StatusChanges`, `IReadOnlyList<ValueDrift> Drift`
 - **RunFlags** (enum [Flags]): None, StaleSnapshot, ClockSuspect, MachineIdentityChanged, Incomplete, DomainController
 - **RunIds** (static class): `static string Create(DateTimeOffset evaluatedAtUtc, string snapshotSha256, string catalogueSha256, RegisterHashes registers)`, `static bool IsValid(string? id)`
+- **RunFreshness** (record): `string HostName`, `string RunId`, `bool RegistersChanged`, `bool EvaluationChanged`, `bool Outdated` (in memory only, in no file)
 - **RunInfo** (record): `string Id`, `string HostName`, `DateTimeOffset EvaluatedAtUtc`, `DateOnly EvaluationDate`, `DateTimeOffset CollectedAtUtc`, `string SnapshotSha256`, `string CatalogueVersion`, `string? ReEvaluationOf`, `RunFlags Flags`, `int? Score`, `int OpenHigh`
 - **RunOptions** (record): `DateOnly? EvaluationDate`, `DateTimeOffset? ImportedAtUtc`, `string Language`, `bool Store`, `ReadLimits? Limits`, `ICatalogue? Catalogue`, `RegisterSet? Registers`, `string? ImportId`, `Plant? Plant`
 - **RunSummary** (record): `int Pass`, `int Fail`, `int Exception`, `int OutOfScope`, `int NotApplicable`, `int NotCheckable`, `int Info`, `int OpenHigh`, `int OpenMedium`, `int OpenLow`, `int Regressions`, `int NewlyOpen`, `int ExceptionsExpiring`, `int ExceptionsExpired`, `int ExceptionsPending`, `int MeasuresOverdue`, `int? Score`, `int? Documented`, `int CheckedShare`
@@ -905,13 +907,14 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 - **IRemediationWriter** (interface): `RemediationOutput Write(Run r, Snapshot s, ICatalogue c, RegisterSet reg, string outDir, string lang)`
 - **IReportDataBuilder** (interface): `ReportData Build(ReportRequest r)`, `SummaryData BuildSummary(IReadOnlyList<Plant> plants, DateOnly d, string lang)`, `TargetConfigData BuildTargetConfig(Plant p, string? groupId, string lang)`, `ApprovalSheetData BuildApprovalSheet(Plant p, IReadOnlyList<string>? ids, string lang)`, `CollectionRecordData BuildCollectionRecord(Plant p, string importId, string lang)`
 - **IRunComparer** (interface): `RunComparison Compare(Run? from, Snapshot? fromSnapshot, Run to, Snapshot toSnapshot, ComparisonBasis b)`, `SampleComparison CompareSnapshots(Snapshot packed, Snapshot fresh)`
+- **IRunFreshness** (interface): `IReadOnlyList<RunFreshness> Check(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<Run> NotReproducible(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<RuleResult> WithRegisters(Plant p, Run run, RegisterSet current)`
 - **IRunService** (interface): `Run EvaluateAndStore(Plant p, string snapshotPath, RunOptions o)`, `Run EvaluateOnly(Snapshot s, RunOptions o)`
 - **IScoring** (interface): `(RunSummary, IReadOnlyList<CategoryScore>) Score(IReadOnlyList<RuleResult> r, ICatalogue c, Run? previous, bool isDc)`
 - **ISnapshotReader** (interface): `Snapshot Read(string path, ReadLimits l)`, `HashCheck VerifySidecar(string path)`, `Snapshot FromBuiltinBundle(string folder, ReadLimits l)`
 - **ITabularWriter** (interface): `string WriteWorkbook(ReportData d, string outDir)`, `string WriteTargetConfigWorkbook(TargetConfigData d, string outDir)`, `string WriteCsv(ReportData d, string outDir)`
 - **IValueSourceAttributor** (interface): `AttributionMap Build(Snapshot s)`
 - **NullPlatform** (class): `bool CanCollect`, `bool IsElevated`, `Snapshot CollectThisMachine(CollectOptions o, CancellationToken ct)`, `string CreateHandoffDirectory(string token)`, `HandoffResult RunElevatedCollect(string token, CancellationToken ct)`, `void OpenWithShell(string path)`, `string ExportCollectorBundle(string targetDir)`
-- **RiegelServices** (class): `IPlatform Platform`, `TimeProvider Clock`, `DateOnly Today`, `ICatalogueProvider Catalogue`, `IFactsDeriver Facts`, `IEvaluator Evaluator`, `ISnapshotReader Snapshots`, `IValueSourceAttributor Attribution`, `IBaselineImporter Baselines`, `IPlantStore Plants`, `IRegisterService Registers`, `IRunComparer Comparison`, `IScoring Scoring`, `IRunService Runs`, `IReportDataBuilder ReportData`, `IPdfWriter Pdf`, `ITabularWriter Tabular`, `IEvidencePack Evidence`, `IRemediationWriter Remediation`, `static RiegelServices CreateDefault(IPlatform platform)`, `static RiegelServices Create(IPlatform platform, TimeProvider clock)`
+- **RiegelServices** (class): `IPlatform Platform`, `TimeProvider Clock`, `DateOnly Today`, `ICatalogueProvider Catalogue`, `IFactsDeriver Facts`, `IEvaluator Evaluator`, `ISnapshotReader Snapshots`, `IValueSourceAttributor Attribution`, `IBaselineImporter Baselines`, `IPlantStore Plants`, `IRegisterService Registers`, `IRunComparer Comparison`, `IScoring Scoring`, `IRunService Runs`, `IRunFreshness Freshness`, `IReportDataBuilder ReportData`, `IPdfWriter Pdf`, `ITabularWriter Tabular`, `IEvidencePack Evidence`, `IRemediationWriter Remediation`, `static RiegelServices CreateDefault(IPlatform platform)`, `static RiegelServices Create(IPlatform platform, TimeProvider clock)`
 
 ### `Riegel.Core.Settings`
 
@@ -983,6 +986,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 
 ### `Riegel.Core.Registers`
 
+- **RegisterLookup** (static class): `const ResultFlags Flags`, `static ExceptionEntry? Exception(RegisterSet r, Plant p, string host, string ruleId)`, `static TailoringEntry? Tailoring(…)`, `static MeasureEntry? Measure(…)` (the entry that applies to rule and machine, as in the evaluation)
 - **RegistersFactory** (static class): `static IRegisterService Create(RiegelServices services)`
 - **RegisterApproval** (static class): `static void ThrowIfInvalid(IEnumerable<ValidationIssue> issuesAfterApproval, RegisterKind kind, IEnumerable<string> ids)` (RGL-0448: only valid entries are approved), `static IReadOnlySet<string> InvalidIds(IEnumerable<ValidationIssue> issues, RegisterKind kind)`, `static RegisterEntryState StateOf(ExceptionEntry e, ICatalogue c, Plant p, DateOnly today, IReadOnlySet<string> invalid)` (also for `TailoringEntry`: the state as the evaluation sees it, for lists and the app)
 
@@ -1014,7 +1018,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 
 ### `Riegel.Core.Runs`
 
-- **RunsFactory** (static class): `static IRunService Create(RiegelServices services)`
+- **RunsFactory** (static class): `static IRunService Create(RiegelServices services)`, `static IRunFreshness CreateFreshness(RiegelServices services)`
 
 ### `Riegel.Core.Scoring`
 

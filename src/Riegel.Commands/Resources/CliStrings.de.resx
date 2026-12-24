@@ -574,6 +574,7 @@ Exporte darin (*.snapshot.json, *.snapshot.json.gz).
   --witness-role &lt;Rolle&gt;            Rolle des Zeugen beim Betreiber (Importnachweis)
   --record                          zusätzlich das Erhebungsprotokoll (PDF) schreiben
   --reevaluate                      Exporte, die schon mit Lauf in der Anlage liegen, erneut auswerten (sonst übersprungen)
+                                    mit &lt;Anlage&gt;/snapshots: den neuesten Export jedes Rechners
   --brief, --format, --alert, --critical, --warning    wie bei check (Standard-Alarmart: change)
 
 Exitcodes wie bei check.</value>
@@ -657,6 +658,7 @@ Schreibt den Anlagenbericht und die übrigen Ausgaben aus dem neuesten Lauf jede
   --no-appendix                     ohne Anhang je Rechner
   --preset audit|as-delivered       Berichtsvorlage (Standard: aus der Anlage)
   --evidence                        zusätzlich das Nachweispaket (ZIP)
+  --reevaluate                      zuerst Rechner neu auswerten, deren Register, Einstellungen oder Regeln sich änderten
   --include-baseline-content        mit --evidence: Inhalt importierter Baselines mitpacken (Lizenz prüfen)
   --pdfa                            PDF/A, sofern dieser Stand es kann
   --language &lt;Code&gt;                 en, de, es, fr, zh-Hans (Standard: Anlage, dann Oberfläche)
@@ -760,6 +762,21 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   </data>
   <data name="Cli_RunSnapshotSkipped" xml:space="preserve">
     <value>Hinweis: Der Export des Laufs {0} wird nicht verwendet – {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_one" xml:space="preserve">
+    <value>{0} Rechner neu ausgewertet: {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_other" xml:space="preserve">
+    <value>{0} Rechner neu ausgewertet: {1}</value>
+  </data>
+  <data name="Cli_ReevaluateSkipped" xml:space="preserve">
+    <value>Warnung: {0} wurde nicht neu ausgewertet – {1}</value>
+  </data>
+  <data name="Cli_ReportOutdated_one" xml:space="preserve">
+    <value>Warnung: Register, Einstellungen, Baselines oder Regelwerk wurden nach der Auswertung geändert; die Ergebnisse von {0} Rechner sind von vorher: {1}. Mit report --reevaluate neu auswerten.</value>
+  </data>
+  <data name="Cli_ReportOutdated_other" xml:space="preserve">
+    <value>Warnung: Register, Einstellungen, Baselines oder Regelwerk wurden nach der Auswertung geändert; die Ergebnisse von {0} Rechnern sind von vorher: {1}. Mit report --reevaluate neu auswerten.</value>
   </data>
   <data name="Error_RGL0470" xml:space="preserve">
     <value>Der Ordner {0} ist kein Bordmittel-Paket und enthält keine Exporte (*.snapshot.json, *.snapshot.json.gz).</value>

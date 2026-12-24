@@ -168,8 +168,13 @@ Riegel knows the catalogue of all earlier versions. A pack whose catalogue versi
 check, or made up, is `catalogueUnknown`: get the Riegel version named in `tool.version` of the manifest, or a newer
 one, from the tag releases.
 
-A run evaluated with another catalogue than the packed one is "not verifiable" and makes the result `mismatch`:
-re-evaluate the plant with the current catalogue before packing, or keep the older Riegel version for the audit.
+A run evaluated with another catalogue than the packed one is "not verifiable" and makes the result `mismatch`. So does a
+run whose results depend on a plant setting, group or ESU flag that was changed after the evaluation: the pack holds the
+current plant file. Riegel therefore checks every run before it writes a pack and refuses with `RGL-0575`, naming the
+machines, instead of writing a pack that nobody can confirm. Evaluate them again first: `report --evidence --reevaluate`, or
+in the app, which does it on its own. Riegel 1.0.0 did not check this; for its packs, compare the date of the change in
+`history/plant/` with the run before you suspect a manipulation, or keep the older Riegel version for the audit when only the
+catalogue differs.
 
 ### When the evaluation has changed
 
@@ -269,7 +274,8 @@ counts differ · 0562 baseline content not included (note) · 0563 run not verif
 packed file unreadable · 0566 too many entries · 0567 run cannot be packed · 0568 report file cannot be packed · 0569
 remediation entry not allowed · 0570 old value not in the rollback · 0571 run does not match the manifest · 0572
 catalogue differs from the released catalogue of the same version · 0573 catalogue not known to this Riegel version
-(note, exit code 1) · 0574 result differs because the evaluation has changed (note, exit code 1). The texts are in `DataOutputStrings` (five languages).
+(note, exit code 1) · 0574 result differs because the evaluation has changed (note, exit code 1) · 0575 no pack: a run does
+not fit the current plant, evaluate again first. The texts are in `DataOutputStrings` (five languages).
 
 ## Sources
 

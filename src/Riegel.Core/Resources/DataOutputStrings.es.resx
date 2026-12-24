@@ -584,6 +584,9 @@
   <data name="Error_RGL0574" xml:space="preserve">
     <value>{0}: se evalúa de otra forma desde Riegel {1}, por lo que este resultado no está verificado: {2}. Para comprobarlo, ejecute verify con Riegel {3}, la versión que evaluó la ejecución.</value>
   </data>
+  <data name="Error_RGL0575" xml:space="preserve">
+    <value>Sin paquete de evidencias: los ajustes, los grupos, las líneas base, los registros o el catálogo de reglas cambiaron después de la evaluación, por lo que verify no podría confirmar las ejecuciones de {0}. Evalúe antes de nuevo estos equipos (report --reevaluate o «Evaluar de nuevo» en la aplicación).</value>
+  </data>
   <data name="EvidenceReadme_BaselineContentMissing" xml:space="preserve">
     <value>Se solicitó el contenido de la línea base {0}, pero no está disponible en la carpeta de la planta; solo metadatos.</value>
   </data>

@@ -169,7 +169,8 @@ internal sealed class EvidenceWriter(RiegelServices services, Func<ICatalogue> c
         }
     }
 
-    private static byte[]? FindRegister(string folder, RegisterKind kind, string sha, ReadLimits limits)
+    /// <summary>Fassung eines Registers mit diesem SHA-256: die aktuelle Datei oder eine Kopie aus history/, null wenn es sie nicht gibt.</summary>
+    internal static byte[]? FindRegister(string folder, RegisterKind kind, string sha, ReadLimits limits)
     {
         var name = OutputText.Camel(kind);
         var candidates = new List<string> { Path.Combine(folder, name + ".json") };

@@ -954,6 +954,18 @@
   <data name="Main_NoPlantTitle" xml:space="preserve">
     <value>This page needs an open plant</value>
   </data>
+  <data name="Main_Outdated_one" xml:space="preserve">
+    <value>Registers, settings or rule catalogue have changed: the results of {0} machine are from before.</value>
+    <comment>plural form for 1; bar above all pages, next to the button “Evaluate again”; {0} = number of machines</comment>
+  </data>
+  <data name="Main_Outdated_other" xml:space="preserve">
+    <value>Registers, settings or rule catalogue have changed: the results of {0} machines are from before.</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Main_OutdatedReadOnly" xml:space="preserve">
+    <value>In auditor mode nothing is evaluated again.</value>
+    <comment>added to Main_Outdated in auditor mode</comment>
+  </data>
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Auditor mode: nothing is written to the plant folder. Documents go only to a folder you choose.</value>
   </data>
@@ -1483,6 +1495,14 @@
   <data name="Results_RegisterTailoring" xml:space="preserve">
     <value>Tailoring {0} – {1}</value>
   </data>
+  <data name="Results_ApprovedNotEvaluated" xml:space="preserve">
+    <value>Approved, not evaluated yet</value>
+    <comment>flag of a result: exception or tailoring is approved, the status changes with the next evaluation</comment>
+  </data>
+  <data name="Results_ChangedNotEvaluated" xml:space="preserve">
+    <value>Register changed, not evaluated yet</value>
+    <comment>flag of a result: an entry that covered it was changed or withdrawn since</comment>
+  </data>
   <data name="Results_Remedy" xml:space="preserve">
     <value>What to do</value>
   </data>
@@ -1834,6 +1854,10 @@
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Not evaluated again, the export does not belong to the run or is not in the plant folder: {0}</value>
     <comment>{0} = host names with RGL code</comment>
+  </data>
+  <data name="Notice_ReportOutdated" xml:space="preserve">
+    <value>The document shows results from before the last change of registers, settings or rule catalogue: {0}</value>
+    <comment>{0} = machine names</comment>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>{0} day ago</value>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Riegel.Core.Baselines;
 using Riegel.Core.Diagnostics;
+using Riegel.Core.Evidence;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Model.Reports;
@@ -386,6 +387,7 @@ internal sealed partial class AppSession
         var plant = RequirePlant();
         if (string.IsNullOrWhiteSpace(d.OutDir)) throw new RiegelException(RglCodesApp.OutputFolderRequired, RglCodesApp.Text(RglCodesApp.OutputFolderRequired));
         if (plant.ReadOnly && IsInside(plant.Folder, d.OutDir)) throw RiegelException.Common(RglCodesCommon.ReadOnlyMode);
+        plant = await RefreshForAsync(plant, d);
         var services = plant.Services;
         var p = d.Settings is null ? plant.Plant : plant.Plant with { Settings = d.Settings };
         var today = services.Today;
@@ -462,7 +464,36 @@ internal sealed partial class AppSession
         });
         Log.Info($"Dokument erzeugt: {d.Kind}");
         Report(NoticeKind.Success, Loc.P("Notice_DocumentWritten", files.Count, files.Count, d.OutDir));
+        if (d.Kind is DocumentKind.PlantReport or DocumentKind.Evidence && OutdatedIn(plant, d) is { Count: > 0 } outdated)
+            Report(NoticeKind.Warning, Loc.F("Notice_ReportOutdated", string.Join(", ", outdated)));
         return files;
+    }
+
+    private static List<string> OutdatedIn(PlantContext plant, DocumentRequest d) =>
+        [.. plant.OutdatedHosts.Where(h => d.Hosts is null || d.Hosts.Contains(h, StringComparer.OrdinalIgnoreCase))];
+
+    /// <summary>
+    /// Bericht und Nachweispaket zeigen gespeicherte Läufe: Rechner, deren Lauf nicht mehr zur Anlage passt, vorher neu
+    /// auswerten. Im Prüfermodus geht das nicht; der Bericht entsteht dann mit einem Hinweis, ein Paket, das verify nicht
+    /// bestätigen könnte, gar nicht (RGL-0575).
+    /// </summary>
+    private async Task<PlantContext> RefreshForAsync(PlantContext plant, DocumentRequest d)
+    {
+        if (d.Kind is not (DocumentKind.PlantReport or DocumentKind.Evidence)) return plant;
+        if (!plant.ReadOnly && OutdatedIn(plant, d) is { Count: > 0 } outdated)
+        {
+            await ReEvaluateAsync(outdated);
+            plant = RequirePlant();
+        }
+        if (d.Kind == DocumentKind.Evidence || d.Evidence)
+        {
+            var runs = plant.Machines.Where(m => d.Hosts is null || d.Hosts.Contains(m.HostName, StringComparer.OrdinalIgnoreCase)).Select(m => m.Latest).OfType<Run>().ToList();
+            var changed = await Work(Loc.T("Busy_Report"), () => plant.Services.Freshness.NotReproducible(plant.Plant, runs));
+            if (changed.Count > 0)
+                throw new RiegelException(RglCodesDataOutputs.RunOutdated,
+                    RglCodesDataOutputs.Message(RglCodesDataOutputs.RunOutdated, string.Join(", ", changed.Select(r => r.HostName))));
+        }
+        return plant;
     }
 
     private static IEnumerable<string> CopyRuns(PlantContext plant, string outDir, IReadOnlyList<string>? hosts)

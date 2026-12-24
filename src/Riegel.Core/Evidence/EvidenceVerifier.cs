@@ -400,7 +400,7 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private static RegisterSet Registers(RegisterHashes wanted, IReadOnlyDictionary<string, byte[]> files, Plant plant, ReadLimits l)
+    internal static RegisterSet Registers(RegisterHashes wanted, IReadOnlyDictionary<string, byte[]> files, Plant plant, ReadLimits l)
     {
         T Load<T>(string sha, string kind, Func<T> empty)
         {

@@ -586,6 +586,7 @@ exports in it (*.snapshot.json, *.snapshot.json.gz).
   --witness-role &lt;role&gt;             role of the operator's witness (import record)
   --record                          also write the collection record (PDF)
   --reevaluate                      evaluate exports again that are already in the plant with a run (otherwise skipped)
+                                    with &lt;plant&gt;/snapshots: the newest export of every machine
   --brief, --format, --alert, --critical, --warning    as for check (default alert mode: change)
 
 Exit codes as for check.</value>
@@ -670,6 +671,7 @@ Writes the plant report and the other outputs from the newest run of each machin
   --no-appendix                     without the per-machine appendix
   --preset audit|as-delivered       report preset (default: from the plant)
   --evidence                        also the evidence pack (ZIP)
+  --reevaluate                      first evaluate machines again whose registers, settings or rules changed since
   --include-baseline-content        with --evidence: pack the content of imported baselines (check their licence)
   --pdfa                            PDF/A, if this build supports it
   --language &lt;code&gt;                 en, de, es, fr, zh-Hans (default: plant, then user interface)
@@ -774,6 +776,26 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   <data name="Cli_RunSnapshotSkipped" xml:space="preserve">
     <value>Note: the export of run {0} is not used – {1}</value>
     <comment>stderr note; {1} is the RGL-0415/0416 message</comment>
+  </data>
+  <data name="Cli_Reevaluated_one" xml:space="preserve">
+    <value>{0} machine evaluated again: {1}</value>
+    <comment>plural form for 1; stderr, {0} = number, {1} = machine names</comment>
+  </data>
+  <data name="Cli_Reevaluated_other" xml:space="preserve">
+    <value>{0} machines evaluated again: {1}</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Cli_ReevaluateSkipped" xml:space="preserve">
+    <value>Warning: {0} was not evaluated again – {1}</value>
+    <comment>stderr; {0} = machine, {1} = code and reason</comment>
+  </data>
+  <data name="Cli_ReportOutdated_one" xml:space="preserve">
+    <value>Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of {0} machine are from before: {1}. Evaluate it again with report --reevaluate.</value>
+    <comment>plural form for 1; stderr, {0} = number, {1} = machine names</comment>
+  </data>
+  <data name="Cli_ReportOutdated_other" xml:space="preserve">
+    <value>Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of {0} machines are from before: {1}. Evaluate them again with report --reevaluate.</value>
+    <comment>plural form for other counts</comment>
   </data>
   <data name="Error_RGL0470" xml:space="preserve">
     <value>The folder {0} is not a built-in-commands bundle and contains no exports (*.snapshot.json, *.snapshot.json.gz).</value>

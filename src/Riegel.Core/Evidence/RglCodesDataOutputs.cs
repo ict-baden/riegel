@@ -99,6 +99,12 @@ public static class RglCodesDataOutputs
     /// </summary>
     public const string EngineChanged = "RGL-0574";
 
+    /// <summary>
+    /// Kein Nachweispaket: Ein Lauf passt nicht mehr zur Anlage (Einstellung, Gruppe, Baseline oder Regelwerk danach geändert),
+    /// verify könnte ihn nicht bestätigen. Erst neu auswerten.
+    /// </summary>
+    public const string RunOutdated = "RGL-0575";
+
     /// <summary>Alle Codes dieses Bereichs (für docs/error-codes.md und Tests).</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -106,7 +112,7 @@ public static class RglCodesDataOutputs
         FileMissing, FileNotListed, CatalogueMismatch, ResultMismatch, SummaryMismatch, BaselineNotVerifiable,
         RunNotVerifiable, HostNotInPack, PackedFileUnreadable, TooManyEntries, RunNotPackable, DocumentNotPackable,
         RemediationActionInvalid, RollbackValueOmitted, RunManifestMismatch, CatalogueNotBuiltIn, CatalogueNotReference,
-        EngineChanged,
+        EngineChanged, RunOutdated,
     ];
 
     /// <summary>Text zu einem Code in der aktuellen Sprache, mit Platzhaltern.</summary>

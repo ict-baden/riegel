@@ -28,6 +28,9 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
     /// <summary>Unter diesem Prüfumfang (Prozent) gilt ein Lauf als unvollständig (spec 2.4 Punkt 9).</summary>
     public const int IncompleteBelow = 90;
 
+    /// <summary>Weiter rückt die Auswertungszeit nicht nach: Ein Lauf aus der Zukunft kommt von einer falsch gestellten Uhr.</summary>
+    private static readonly TimeSpan MaxClockStep = TimeSpan.FromHours(1);
+
     private IEvaluator Evaluator => evaluator ?? services.Evaluator;
 
     public Run EvaluateAndStore(Plant p, string snapshotPath, RunOptions o)
@@ -60,15 +63,27 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
             }
             reference = new FileRef(inside ?? Path.GetFileName(snapshotPath), sha);
         }
-        var run = Evaluate(snapshot, o with { Plant = p }, reference, limits);
+        var run = Evaluate(snapshot, o with { Plant = p }, reference, limits, store);
         if (store) services.Plants.SaveRun(p, run);
         return run;
     }
 
     public Run EvaluateOnly(Snapshot s, RunOptions o) =>
-        Evaluate(s, o, new FileRef("", Hashes.Sha256Hex(RiegelJson.SerializeToUtf8Bytes(s))), o.Limits ?? ReadLimits.Default);
+        Evaluate(s, o, new FileRef("", Hashes.Sha256Hex(RiegelJson.SerializeToUtf8Bytes(s))), o.Limits ?? ReadLimits.Default, store: false);
 
-    private Run Evaluate(Snapshot s, RunOptions o, FileRef snapshotRef, ReadLimits limits)
+    /// <summary>Was die Auswertung eines Rechners aus der Anlage braucht (auch für <see cref="RunFreshnessChecker"/>).</summary>
+    internal static EvaluationContext ContextFor(Plant? plant, string host, DateOnly date, DateTimeOffset now, DateTimeOffset? importedAtUtc, string language)
+    {
+        var settings = plant?.Settings ?? PlantSettings.Default;
+        var machine = plant?.Machines.FirstOrDefault(m => string.Equals(m.HostName, host, StringComparison.OrdinalIgnoreCase));
+        return new EvaluationContext(date, now, importedAtUtc, settings.UpdateMaxDays, settings.UnusedAccountDays, machine?.EsuCovered ?? false, language);
+    }
+
+    /// <summary>Erfassung am Auswertungstag älter als staleDays?</summary>
+    internal static bool IsStale(DateOnly date, DateTimeOffset collectedAtUtc, int staleDays) =>
+        date.DayNumber - DateOnly.FromDateTime(collectedAtUtc.UtcDateTime).DayNumber > staleDays;
+
+    private Run Evaluate(Snapshot s, RunOptions o, FileRef snapshotRef, ReadLimits limits, bool store)
     {
         var plant = o.Plant;
         var settings = plant?.Settings ?? PlantSettings.Default;
@@ -79,9 +94,16 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
         var registers = o.Registers ?? (plant?.Folder is not null ? services.Registers.Load(plant) : null);
         var hashes = registers?.Hashes ?? RegisterHashes.Empty;
         var id = RunIds.Create(now, snapshotRef.Sha256, catalogue.Sha256, hashes);
-        var machine = plant?.Machines.FirstOrDefault(m => string.Equals(m.HostName, host, StringComparison.OrdinalIgnoreCase));
-        var context = new EvaluationContext(date, now, o.ImportedAtUtc, settings.UpdateMaxDays, settings.UnusedAccountDays,
-            machine?.EsuCovered ?? false, o.Language);
+        var known = plant?.Folder is null ? [] : services.Plants.ListRuns(plant, host);
+        // Zwei Auswertungen desselben Exports im selben Augenblick (Skript, feste Uhr der Demo): Die neue muss auch als
+        // neueste gelten, sonst entschiede die Prüfziffer der ID. Gleiche Eingaben ergeben weiter denselben Lauf.
+        if (store && known.LastOrDefault(r => r.SnapshotSha256 == snapshotRef.Sha256) is { } last && last.Id != id
+            && last.EvaluatedAtUtc >= now && last.EvaluatedAtUtc - now < MaxClockStep)
+        {
+            now = last.EvaluatedAtUtc.AddSeconds(1);
+            id = RunIds.Create(now, snapshotRef.Sha256, catalogue.Sha256, hashes);
+        }
+        var context = ContextFor(plant, host, date, now, o.ImportedAtUtc, o.Language);
 
         var facts = services.Facts.Derive(s, catalogue);
         var raw = Evaluator.Evaluate(s, catalogue, context);
@@ -95,7 +117,7 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
         ApprovedState? approved = null;
         if (plant?.Folder is not null)
         {
-            var runs = services.Plants.ListRuns(plant, host).Where(r => r.Id != id).ToList();
+            var runs = known.Where(r => r.Id != id).ToList();
             var original = runs.Where(r => r.SnapshotSha256 == snapshotRef.Sha256)
                 .OrderBy(r => r.EvaluatedAtUtc).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
             reEvaluationOf = original is null ? null : original.ReEvaluationOf ?? original.Id;
@@ -108,7 +130,7 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
         var basis = previous ?? approvedRun;
         results = MarkChanges(results, basis);
 
-        bool stale = date.DayNumber - DateOnly.FromDateTime(s.CollectedAtUtc.UtcDateTime).DayNumber > settings.StaleDays;
+        bool stale = IsStale(date, s.CollectedAtUtc, settings.StaleDays);
         if (stale) results = [.. results.Select(x => x.Status is ResultStatus.Pass or ResultStatus.Fail or ResultStatus.Exception
             ? x with { Flags = x.Flags | ResultFlags.StaleSnapshot } : x)];
 

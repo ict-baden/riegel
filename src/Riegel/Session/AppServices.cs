@@ -17,6 +17,7 @@ internal sealed class AppServices
     public required IRegisterService Registers { get; init; }
     public required IRunComparer Comparison { get; init; }
     public required IRunService Runs { get; init; }
+    public required IRunFreshness Freshness { get; init; }
     public required IScoring Scoring { get; init; }
     public required IReportDataBuilder ReportData { get; init; }
     public required IPdfWriter Pdf { get; init; }
@@ -39,6 +40,7 @@ internal sealed class AppServices
         Registers = s.Registers,
         Comparison = s.Comparison,
         Runs = s.Runs,
+        Freshness = s.Freshness,
         Scoring = s.Scoring,
         ReportData = s.ReportData,
         Pdf = s.Pdf,

@@ -134,7 +134,10 @@ Entries for retired rules are kept and marked `ruleRetired`.
    `acceptedValue`, justification too short, `reviewBy` too late …), the command and the app refuse with `RGL-0448`,
    naming the entry and the first error, and nothing is saved. `exceptions list` and `tailoring list` show such entries
    as **invalid**, as `validate` does.
-4. Riegel stores the content hash with the approval. The next `check` or report shows the entry as valid.
+4. Riegel stores the content hash with the approval. The registers show the entry as valid at once; **results change with
+   the next evaluation**, because a run keeps the registers it was evaluated with. The app evaluates the affected machines
+   again before a report or evidence pack, or with *Evaluate again*. On the command line use `report --reevaluate` or
+   `import <plant>\snapshots --reevaluate --plant <plant>`; without it, `report` warns and shows the earlier results.
 
 ## Approval binding
 

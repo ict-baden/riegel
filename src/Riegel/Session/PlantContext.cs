@@ -29,7 +29,7 @@ internal sealed class PlantContext
 {
     private PlantContext(AppServices services, Plant plant, ICatalogue catalogue, RegisterSet registers,
         IReadOnlyList<ValidationIssue> issues, IReadOnlyList<MachineState> machines, IReadOnlyList<ImportRecord> imports,
-        IReadOnlyList<BaselineFile> baselines, string? baselineProblem, bool isDemo)
+        IReadOnlyList<BaselineFile> baselines, string? baselineProblem, IReadOnlyList<string> outdated, bool isDemo)
     {
         Services = services;
         Plant = plant;
@@ -40,6 +40,7 @@ internal sealed class PlantContext
         Imports = imports;
         Baselines = baselines;
         BaselineProblem = baselineProblem;
+        OutdatedHosts = outdated;
         IsDemo = isDemo;
         Today = services.Today;
     }
@@ -60,6 +61,12 @@ internal sealed class PlantContext
     /// entfernt ist. Die Anlage öffnet sich trotzdem, sonst ließe sie sich hier nicht entfernen.
     /// </summary>
     public string? BaselineProblem { get; }
+
+    /// <summary>
+    /// Rechner, deren neuester Lauf nicht mehr zu Registern, Einstellungen oder Regelwerk passt (<see cref="RunFreshness"/>):
+    /// „Neu auswerten“ nötig, bevor Ergebnisse und Berichte den Stand der Anlage zeigen.
+    /// </summary>
+    public IReadOnlyList<string> OutdatedHosts { get; }
 
     public bool IsDemo { get; }
     public DateOnly Today { get; }
@@ -106,7 +113,12 @@ internal sealed class PlantContext
         var order = plant.Machines.Select((m, i) => (m.HostName, i)).ToDictionary(x => x.HostName, x => x.i, StringComparer.OrdinalIgnoreCase);
         machines = [.. machines.OrderBy(m => order.TryGetValue(m.HostName, out var i) ? i : int.MaxValue).ThenBy(m => m.HostName, StringComparer.OrdinalIgnoreCase)];
 
-        return new PlantContext(services, plant, catalogue, registers, issues, machines, LoadImports(plant), LoadBaselines(plant), baselineProblem, isDemo);
+        // Mit einer unbrauchbaren Baseline lässt sich nichts neu auswerten; der Hinweis darauf steht schon über den Seiten
+        var latestRuns = machines.Select(m => m.Latest).OfType<Run>().ToList();
+        IReadOnlyList<string> outdated = baselineProblem is not null ? []
+            : [.. services.Freshness.Check(plant, latestRuns).Where(f => f.Outdated).Select(f => f.HostName)];
+        return new PlantContext(services, plant, catalogue, registers, issues, machines, LoadImports(plant), LoadBaselines(plant), baselineProblem,
+            outdated, isDemo);
     }
 
     private static List<ImportRecord> LoadImports(Plant plant)
@@ -192,6 +204,14 @@ internal sealed class PlantContext
     }
 
     // ---------------------------------------------------------------- Register
+
+    /// <summary>
+    /// Die Ergebnisse eines Laufs, wie sie mit den Registern von heute aussähen (Status, Kennzeichen, Einträge): zeigt, was
+    /// inzwischen beantragt oder freigegeben ist, bevor der Rechner neu ausgewertet wurde.
+    /// </summary>
+    public IReadOnlyDictionary<(string RuleSetId, string RuleId), RuleResult> WithCurrentRegisters(Run run) =>
+        Services.Freshness.WithRegisters(Plant, run, Registers).DistinctBy(r => (r.RuleSetId, r.RuleId))
+            .ToDictionary(r => (r.RuleSetId, r.RuleId));
 
     private IEnumerable<(string Host, RuleResult Result)> LatestResults(string ruleId)
     {

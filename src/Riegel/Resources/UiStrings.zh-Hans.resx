@@ -950,6 +950,15 @@
   <data name="Main_NoPlantTitle" xml:space="preserve">
     <value>此页面需要打开一个装置</value>
   </data>
+  <data name="Main_Outdated_one" xml:space="preserve">
+    <value>登记册、设置或规则目录已更改：{0} 台计算机的结果仍是更改前的。</value>
+  </data>
+  <data name="Main_Outdated_other" xml:space="preserve">
+    <value>登记册、设置或规则目录已更改：{0} 台计算机的结果仍是更改前的。</value>
+  </data>
+  <data name="Main_OutdatedReadOnly" xml:space="preserve">
+    <value>审核员模式下不会重新评估。</value>
+  </data>
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>审核员模式：不会向装置文件夹写入任何内容。文档只保存到您选择的文件夹。</value>
   </data>
@@ -1478,6 +1487,12 @@
   <data name="Results_RegisterTailoring" xml:space="preserve">
     <value>裁剪 {0} – {1}</value>
   </data>
+  <data name="Results_ApprovedNotEvaluated" xml:space="preserve">
+    <value>已批准，尚未评估</value>
+  </data>
+  <data name="Results_ChangedNotEvaluated" xml:space="preserve">
+    <value>登记册已更改，尚未评估</value>
+  </data>
   <data name="Results_Remedy" xml:space="preserve">
     <value>处理建议</value>
   </data>
@@ -1828,6 +1843,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>未重新评估，导出不属于该运行或不在装置文件夹中：{0}</value>
+  </data>
+  <data name="Notice_ReportOutdated" xml:space="preserve">
+    <value>文档显示的是登记册、设置或规则目录最近一次更改之前的结果：{0}</value>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>{0} 天前</value>

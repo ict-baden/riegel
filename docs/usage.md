@@ -50,6 +50,12 @@ worse than before. The page opens a machine on Enter or double-click in [Results
 - *Evaluate again* evaluates the newest export of each machine again with the current registers; the export itself
   stays the same.
 
+Results belong to the moment of evaluation. When registers, plant settings, baselines or the rule catalogue have changed
+since, a bar above every page says how many machines still show earlier results and offers *Evaluate again* for exactly
+these machines. Before it writes a plant report or an evidence pack, Riegel evaluates them again on its own. In auditor
+mode nothing is evaluated: the document is written with a note, and an evidence pack that `verify` could not confirm is
+refused (`RGL-0575`).
+
 The detail pane shows the last collection (operating system, collected, imported, administrator rights, origin,
 collector version, number of runs, notes such as an outdated collection) and the approved state.
 
@@ -59,7 +65,8 @@ collector version, number of runs, notes such as an outdated collection) and the
 
 Every rule on one machine. Filter by status (not met, deliberately open, not checkable, out of scope, info, not
 applicable, met), category, severity and flag, or search rule, title or value (Ctrl+F). The second line of a row shows
-the category and flags such as *Worse than before* or *Exception requested*.
+the category and flags such as *Worse than before* or *Exception requested*. Register entries show their state of today:
+*Approved, not evaluated yet* means that the status changes with the next evaluation.
 
 The detail pane shows severity and status, expected and actual value, **where the value comes from** (domain GPO –
 experimental –, local policy, MDM, set directly, OS default, runtime state, not set), why the rule matters, the note
@@ -69,6 +76,9 @@ for plants (OT), what to do, references, the evidence that was read and register
   (OT note as justification, suggested reason) and takes the actual value as accepted value – check and adapt it.
 - *Tailor…* records that the rule is not part of this role's target configuration.
 - *Plan measure…* adds a remediation measure with owner role, due date and ticket.
+
+If the register already has an entry for this rule and machine, each of the three opens it instead of adding a second one
+(the one that [applies](exceptions.md#which-entry-applies): machine before group before plant).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/exception-dialog-dark.png"><img src="assets/screenshots/exception-dialog-light.png" alt="Exception dialog prefilled from the rule catalogue" width="540"></picture>
 

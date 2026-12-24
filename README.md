@@ -163,7 +163,8 @@ Riegel.Cli.exe check --snapshot D:\Exporte\HMI-01_20261018T080000Z.snapshot.json
 # A plant: import every export in D:\Exporte with collection record, report, evidence pack – and verify it like an auditor
 Riegel.Cli.exe plant init D:\Riegel\Linie3 --name "Linie 3"
 Riegel.Cli.exe import D:\Exporte --plant D:\Riegel\Linie3 --collected-by-role Servicetechniker --witness-role Anlagenverantwortlicher --record
-Riegel.Cli.exe report --plant D:\Riegel\Linie3 --format pdf,xlsx --evidence --out D:\Berichte
+# (--reevaluate: exceptions approved, settings or rules changed since the import count in the report)
+Riegel.Cli.exe report --plant D:\Riegel\Linie3 --format pdf,xlsx --evidence --reevaluate --out D:\Berichte
 ./riegel-1.0.0-linux-x64 verify Riegel-Evidence_Linie-3_2026-10-18.zip   # Linux
 
 # Monitoring against the plant (scheduled task, Icinga): one line; with --plant the alert mode is "change", so the

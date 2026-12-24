@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
+using Riegel.Core.Registers;
 using Riegel.Session;
 using Riegel.UI;
 
@@ -11,6 +12,13 @@ namespace Riegel.ViewModels;
 internal sealed class ResultRow
 {
     public required RuleResult Result { get; init; }
+
+    /// <summary>Dasselbe Ergebnis mit den Registern von heute; weicht es ab, ist der Rechner noch nicht neu ausgewertet.</summary>
+    public required RuleResult Current { get; init; }
+
+    /// <summary>Kennzeichen des Laufs, die der Register aber von heute.</summary>
+    public ResultFlags Flags => (Result.Flags & ~RegisterLookup.Flags) | (Current.Flags & RegisterLookup.Flags);
+
     public Rule? Rule { get; init; }
     public string RuleId => Result.RuleId;
     public string Title { get; init; } = "";
@@ -19,7 +27,12 @@ internal sealed class ResultRow
     public Severity Severity => Result.Severity;
     public string SeverityText => Texts.Severity(Severity);
     public ResultStatus Status => Result.Status;
-    public string FlagsText { get; init; } = "";
+    /// <summary>„freigegeben, noch nicht ausgewertet“, wenn der Status erst mit der nächsten Auswertung wechselt; sonst leer.</summary>
+    public string PendingText => Current.Status == Status ? ""
+        : Loc.T(Current.Status is ResultStatus.Exception or ResultStatus.OutOfScope ? "Results_ApprovedNotEvaluated" : "Results_ChangedNotEvaluated");
+
+    public IReadOnlyList<string> FlagTexts => PendingText.Length == 0 ? Texts.Flags(Flags) : [PendingText, .. Texts.Flags(Flags)];
+    public string FlagsText => string.Join(" · ", FlagTexts);
     public string FlagsSuffix => FlagsText.Length == 0 ? "" : " · " + FlagsText;
     public string Actual => Texts.Value(Result.Actual);
     public int Order { get; init; }
@@ -73,7 +86,7 @@ internal sealed class ResultsViewModel : PageViewModel
         TailorCommand = new AsyncCommand(TailorAsync, () => CanTailor);
         MeasureCommand = new AsyncCommand(MeasureAsync, () => CanMeasure);
         ReEvaluateCommand = new AsyncCommand(() => Session.ReEvaluateAsync(Host is null ? null : [Host.Value]), () => Session.CanWrite && Host is not null);
-        ShowExceptionCommand = new RelayCommand(() => Session.ShowPage("exceptions", Selected?.Result.ExceptionId), () => Selected?.Result.ExceptionId is not null);
+        ShowExceptionCommand = new RelayCommand(() => Session.ShowPage("exceptions", Selected?.Current.ExceptionId), () => Selected?.Current.ExceptionId is not null);
     }
 
     public override bool HasSearch => true;
@@ -156,6 +169,7 @@ internal sealed class ResultsViewModel : PageViewModel
         if (machine?.Latest is { } run && Plant is { } plant)
         {
             var language = AppSession.Language;
+            var current = plant.WithCurrentRegisters(run);
             foreach (var r in run.Results)
             {
                 var def = plant.Rule(r.RuleId);
@@ -163,11 +177,11 @@ internal sealed class ResultsViewModel : PageViewModel
                 _all.Add(new ResultRow
                 {
                     Result = r,
+                    Current = current.GetValueOrDefault((r.RuleSetId, r.RuleId), r),
                     Rule = def,
                     Title = plant.Title(r.RuleId, language),
                     Category = category,
                     CategoryText = Texts.Category(category),
-                    FlagsText = Texts.FlagsLine(r.Flags),
                     Order = Array.IndexOf(StatusOrder, r.Status) * 10 + (2 - (int)r.Severity),
                 });
             }
@@ -199,7 +213,7 @@ internal sealed class ResultsViewModel : PageViewModel
         var rows = _all.Where(r => status is null || r.Status == status)
             .Where(r => Category.Value is null || r.Category == Category.Value)
             .Where(r => SeverityFilter.Value is null || r.Severity == SeverityFilter.Value)
-            .Where(r => Flag.Value == ResultFlags.None || (r.Result.Flags & Flag.Value) != 0)
+            .Where(r => Flag.Value == ResultFlags.None || (r.Flags & Flag.Value) != 0)
             .Where(r => search.Length == 0 || r.RuleId.Contains(search, StringComparison.OrdinalIgnoreCase) || r.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
                         || (r.Result.Actual?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) || r.FlagsText.Contains(search, StringComparison.OrdinalIgnoreCase))
             .OrderBy(r => r.Order).ThenBy(r => r.RuleId, StringComparer.Ordinal)
@@ -237,7 +251,7 @@ internal sealed class ResultsViewModel : PageViewModel
         _ => Texts.Source(Selected.Result.Source) + (Selected.Result.SourceDetail is { } d ? $" ({d})" : ""),
     };
 
-    public IReadOnlyList<string> DetailFlags => Selected is null ? [] : Texts.Flags(Selected.Result.Flags);
+    public IReadOnlyList<string> DetailFlags => Selected?.FlagTexts ?? [];
     public bool HasFlags => DetailFlags.Count > 0;
     public string DetailRationale => Selected?.Rule?.Rationale.Get(AppSession.Language) ?? "";
     public string DetailOtNote => Selected?.Rule?.OtNote?.Get(AppSession.Language) ?? "";
@@ -263,14 +277,14 @@ internal sealed class ResultsViewModel : PageViewModel
         return parts.Count == 0 ? r.Src : $"{r.Src}: {string.Join(" – ", parts)}";
     }
 
-    /// <summary>Registereinträge zu diesem Ergebnis: Ausnahme, Zuschnitt, Maßnahme (mit Zustand).</summary>
+    /// <summary>Registereinträge zu diesem Ergebnis nach dem Register von heute: Ausnahme, Zuschnitt, Maßnahme (mit Zustand).</summary>
     public IReadOnlyList<string> DetailRegisters
     {
         get
         {
             if (Selected is null || Plant is null) return [];
             var list = new List<string>();
-            var r = Selected.Result;
+            var r = Selected.Current;
             if (r.ExceptionId is { } ex && Plant.Registers.Exceptions.Exceptions.FirstOrDefault(e => e.Id == ex) is { } entry)
                 list.Add(Loc.F("Results_RegisterException", ex, Texts.EntryState(Plant.Info(entry).State), Texts.Reason(entry.Category)));
             if (r.TailoringId is { } tl && Plant.Registers.Tailoring.Entries.FirstOrDefault(e => e.Id == tl) is { } t)
@@ -300,10 +314,13 @@ internal sealed class ResultsViewModel : PageViewModel
     public bool CanTailor => Session.CanWrite && Selected is { } s && s.Status is not (ResultStatus.Info or ResultStatus.NotApplicable);
     public bool CanMeasure => Session.CanWrite && Selected is { } s && s.Status is ResultStatus.Fail or ResultStatus.Exception or ResultStatus.NotCheckable;
 
+    // Den vorhandenen Eintrag kennt das Register von heute, nicht der Lauf: Vor der nächsten Auswertung legte ein zweites
+    // Strg+E sonst ein Duplikat an
+
     private async Task ExceptionAsync()
     {
         if (Selected is null || Plant is null || Host is null) return;
-        var existing = Selected.Result.ExceptionId is { } id ? Plant.Registers.Exceptions.Exceptions.FirstOrDefault(e => e.Id == id) : null;
+        var existing = RegisterLookup.Exception(Plant.Registers, Plant.Plant, Host.Value, Selected.RuleId);
         var dialog = existing is null
             ? ExceptionDialogViewModel.ForResult(Plant, Host.Value, Selected.Result, Selected.Rule, Selected.Title)
             : ExceptionDialogViewModel.ForEntry(Plant, existing, Selected.Rule, Selected.Title);
@@ -314,7 +331,7 @@ internal sealed class ResultsViewModel : PageViewModel
     private async Task TailorAsync()
     {
         if (Selected is null || Plant is null || Host is null) return;
-        var existing = Selected.Result.TailoringId is { } id ? Plant.Registers.Tailoring.Entries.FirstOrDefault(e => e.Id == id) : null;
+        var existing = RegisterLookup.Tailoring(Plant.Registers, Plant.Plant, Host.Value, Selected.RuleId);
         var dialog = new TailoringDialogViewModel(Plant, existing, Host.Value, Selected.RuleId, Selected.Rule, Selected.Title);
         if (!Dialogs.Show(dialog)) return;
         await Session.SaveTailoringAsync(dialog.Result!);
@@ -323,7 +340,7 @@ internal sealed class ResultsViewModel : PageViewModel
     private async Task MeasureAsync()
     {
         if (Selected is null || Plant is null || Host is null) return;
-        var existing = Selected.Result.MeasureId is { } id ? Plant.Registers.Measures.Measures.FirstOrDefault(e => e.Id == id) : null;
+        var existing = RegisterLookup.Measure(Plant.Registers, Plant.Plant, Host.Value, Selected.RuleId);
         var dialog = new MeasureDialogViewModel(Plant, existing, Host.Value, Selected.RuleId, Selected.Rule, Selected.Title);
         if (!Dialogs.Show(dialog)) return;
         await Session.SaveMeasureAsync(dialog.Result!);

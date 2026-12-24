@@ -576,6 +576,7 @@ vaut pour les exports qu'il contient (*.snapshot.json, *.snapshot.json.gz).
   --witness-role &lt;rôle&gt;             rôle du témoin de l'exploitant (enregistrement d'import)
   --record                          écrire aussi le procès-verbal de collecte (PDF)
   --reevaluate                      réévaluer les exports déjà présents dans l'installation avec une exécution (sinon ignorés)
+                                    avec &lt;installation&gt;/snapshots : l'export le plus récent de chaque machine
   --brief, --format, --alert, --critical, --warning    comme pour check (mode d'alerte par défaut : change)
 
 Codes de sortie comme pour check.</value>
@@ -659,6 +660,7 @@ Codes de sortie : 0 succès, 3 erreur.</value>
   --no-appendix                     sans l'annexe par machine
   --preset audit|as-delivered       modèle de rapport (par défaut : celui de l'installation)
   --evidence                        aussi le paquet de preuves (ZIP)
+  --reevaluate                      réévaluer d'abord les machines dont les registres, réglages ou règles ont changé
   --include-baseline-content        avec --evidence : inclure le contenu des bases importées (vérifier leur licence)
   --pdfa                            PDF/A, si cette version le permet
   --language &lt;code&gt;                 en, de, es, fr, zh-Hans (par défaut : installation, puis interface)
@@ -763,6 +765,21 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   </data>
   <data name="Cli_RunSnapshotSkipped" xml:space="preserve">
     <value>Remarque : l'export de l'exécution {0} n'est pas utilisé – {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_one" xml:space="preserve">
+    <value>{0} machine réévaluée : {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_other" xml:space="preserve">
+    <value>{0} machines réévaluées : {1}</value>
+  </data>
+  <data name="Cli_ReevaluateSkipped" xml:space="preserve">
+    <value>Avertissement : {0} n'a pas été réévaluée – {1}</value>
+  </data>
+  <data name="Cli_ReportOutdated_one" xml:space="preserve">
+    <value>Avertissement : les registres, les réglages, les référentiels ou le catalogue de règles ont changé après l'évaluation ; les résultats de {0} machine datent d'avant : {1}. Réévaluez-la avec report --reevaluate.</value>
+  </data>
+  <data name="Cli_ReportOutdated_other" xml:space="preserve">
+    <value>Avertissement : les registres, les réglages, les référentiels ou le catalogue de règles ont changé après l'évaluation ; les résultats de {0} machines datent d'avant : {1}. Réévaluez-les avec report --reevaluate.</value>
   </data>
   <data name="Error_RGL0470" xml:space="preserve">
     <value>Le dossier {0} n'est pas un paquet de commandes intégrées et ne contient aucun export (*.snapshot.json, *.snapshot.json.gz).</value>

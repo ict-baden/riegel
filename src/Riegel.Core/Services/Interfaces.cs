@@ -120,6 +120,25 @@ public interface IRunService
     Run EvaluateOnly(Snapshot s, RunOptions o);
 }
 
+/// <summary>Passen gespeicherte Läufe noch zu Registern, Einstellungen und Regelwerk ihrer Anlage? (Paket workflow)</summary>
+public interface IRunFreshness
+{
+    /// <summary>Je Lauf ein Eintrag, in derselben Reihenfolge. Fehlt der Export, zählen nur Register und Regelwerk.</summary>
+    IReadOnlyList<RunFreshness> Check(Plant p, IReadOnlyList<Run> runs);
+
+    /// <summary>
+    /// Läufe, die <c>verify</c> in einem Nachweispaket mit der heutigen Anlage nicht bestätigen könnte: Es wertet mit der
+    /// gepackten Anlage und den Registern in der Fassung des Laufs neu aus.
+    /// </summary>
+    IReadOnlyList<Run> NotReproducible(Plant p, IReadOnlyList<Run> runs);
+
+    /// <summary>
+    /// Die Ergebnisse eines Laufs mit den Registern <paramref name="current"/> statt denen des Laufs (Status, Kennzeichen,
+    /// Einträge): zeigt, was inzwischen beantragt oder freigegeben ist, bevor der Rechner neu ausgewertet wurde.
+    /// </summary>
+    IReadOnlyList<RuleResult> WithRegisters(Plant p, Run run, RegisterSet current);
+}
+
 /// <summary>Berichtsdaten bauen (Paket workflow).</summary>
 public interface IReportDataBuilder
 {

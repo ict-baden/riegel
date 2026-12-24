@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
+using Riegel.Commands.Output;
 using Riegel.Commands.Parsing;
 using Riegel.Commands.Resources;
+using Riegel.Core.Evidence;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Model.Reports;
@@ -25,17 +27,19 @@ internal static class DocumentCommands
         new("--no-appendix", OptionKind.Flag),
         new("--preset", OptionKind.Value),
         new("--evidence", OptionKind.Flag),
+        new("--reevaluate", OptionKind.Flag),
         new("--include-baseline-content", OptionKind.Flag),
         new("--pdfa", OptionKind.Flag),
         new("--language", OptionKind.Value),
         new("--out", OptionKind.Value),
     ];
 
-    /// <summary><c>report --plant &lt;dir&gt; [--machine &lt;host&gt;…] [--format pdf,xlsx,csv,json] …</c></summary>
+    /// <summary><c>report --plant &lt;dir&gt; [--machine &lt;host&gt;…] [--format pdf,xlsx,csv,json] [--reevaluate] …</c></summary>
     public static int Report(CommandContext ctx, IReadOnlyList<string> args)
     {
         var a = ArgumentParser.Parse("report", args, ReportOptions);
-        var plant = ctx.OpenPlant(a.Required("--plant", "<folder>"), forWrite: false, "report");
+        bool reevaluate = a.Has("--reevaluate");
+        var plant = ctx.OpenPlant(a.Required("--plant", "<folder>"), forWrite: reevaluate, reevaluate ? "report --reevaluate" : "report");
         var formats = Formats(a.Value("--format"));
         if (a.Has("--include-baseline-content") && !a.Has("--evidence"))
             throw RglCodesCli.Error(RglCodesCli.MissingOption, "report --include-baseline-content", "--evidence");
@@ -54,6 +58,7 @@ internal static class DocumentCommands
         var outDir = ctx.ReportFolder(plant, a.Value("--out"));
         var date = ctx.Services.Today;
         bool perMachine = a.Has("--per-machine"), appendix = !a.Has("--no-appendix");
+        Refresh(ctx, plant, hosts, language, reevaluate, a.Has("--evidence"));
 
         var data = ctx.Services.ReportData.Build(new ReportRequest(plant, hosts, date, language, preset, perMachine, appendix,
             formats, a.Has("--evidence"), a.Has("--include-baseline-content"), a.Has("--pdfa"), outDir));
@@ -89,6 +94,47 @@ internal static class DocumentCommands
             ctx.Written(zip);
         }
         return CommandApp.Ok;
+    }
+
+    /// <summary>
+    /// Der Bericht zeigt gespeicherte Läufe. Passt einer nicht mehr zu Registern, Einstellungen oder Regelwerk, wird er mit
+    /// <c>--reevaluate</c> neu ausgewertet, sonst gibt es eine Warnung. Ein Nachweispaket, das <c>verify</c> nicht bestätigen
+    /// könnte, entsteht nicht (RGL-0575).
+    /// </summary>
+    private static void Refresh(CommandContext ctx, Plant plant, IReadOnlyList<string>? hosts, string language, bool reevaluate, bool evidence)
+    {
+        var s = ctx.Services;
+        List<Run> Latest() => [.. (hosts ?? PlantHosts.Known(plant))
+            .Select(h => s.Plants.ListRuns(plant, h).LastOrDefault(r => r.EvaluationDate <= s.Today)).OfType<RunInfo>().DistinctBy(r => r.Id)
+            .Select(r => s.Plants.LoadRun(plant, r.Id))];
+        List<Run> Outdated(List<Run> runs) => [.. runs.Zip(s.Freshness.Check(plant, runs)).Where(x => x.Second.Outdated).Select(x => x.First)];
+
+        var runs = Latest();
+        var outdated = Outdated(runs);
+        if (reevaluate && outdated.Count > 0)
+        {
+            var done = new List<string>();
+            foreach (var run in outdated)
+            {
+                ctx.Cancel.ThrowIfCancellationRequested();
+                string export;
+                try { export = s.Plants.RunSnapshotPath(plant, run); }
+                catch (RiegelException e)
+                {
+                    ctx.Note(CliStrings.Cli_ReevaluateSkipped, run.HostName, e.ToString());
+                    continue;
+                }
+                s.Runs.EvaluateAndStore(plant, export, new RunOptions(ImportedAtUtc: run.ImportedAtUtc, Language: language, Limits: ReadLimits.Default));
+                done.Add(run.HostName);
+            }
+            if (done.Count > 0) ctx.Note("{0}", Plural.Text("Cli_Reevaluated", done.Count, CommandContext.N(done.Count), CheckOutput.Ids(done)));
+            runs = Latest();
+            outdated = Outdated(runs);
+        }
+        if (evidence && s.Freshness.NotReproducible(plant, runs) is { Count: > 0 } changed)
+            throw new RiegelException(RglCodesDataOutputs.RunOutdated, RglCodesDataOutputs.Message(RglCodesDataOutputs.RunOutdated, CheckOutput.Ids(changed.Select(r => r.HostName))));
+        if (outdated.Count > 0)
+            ctx.Note("{0}", Plural.Text("Cli_ReportOutdated", outdated.Count, CommandContext.N(outdated.Count), CheckOutput.Ids(outdated.Select(r => r.HostName))));
     }
 
     private static readonly OptionSpec[] SummaryOptions =

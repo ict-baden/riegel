@@ -40,7 +40,7 @@ Riegel.Cli.exe check [--plant <folder>] [--snapshot <file>…|--this-pc] [--brie
 Riegel.Cli.exe collect [--out <folder>] [--gzip] [--minimal] [--deep] [--pseudonymize]
 Riegel.Cli.exe import <file|folder>… --plant <folder> [--collected-by-role <role>] [--witness-role <role>] [--record] [--reevaluate]
 Riegel.Cli.exe report --plant <folder> [--machine <host>…] [--format pdf,xlsx,csv,json] [--per-machine] [--no-appendix]
-                      [--preset audit|as-delivered] [--evidence] [--include-baseline-content] [--pdfa]
+                      [--preset audit|as-delivered] [--evidence] [--reevaluate] [--include-baseline-content] [--pdfa]
                       [--language <code>] [--out <folder>]
 Riegel.Cli.exe summary --plant <folder> [--plant <folder>…] [--out <folder>] [--language <code>]
 Riegel.Cli.exe target-config --plant <folder> [--group <id>] [--out <folder>] [--language <code>]
@@ -92,7 +92,7 @@ Riegel.Cli.exe --help | --hilfe | --version | --info | --licenses | --lizenzen
 | `--version` | `Riegel 1.0.0 (build abc1234) · collector 0.1.0 · catalogue 2026.10.1` – give this when you report a problem |
 | `--info` | product, version, collector and catalogue, copyright, publisher and licence, links (website, Impressum, source, support, privacy), data folder, exit codes, and "This software sends no data to ICT-Baden." |
 | `--licenses`, `--lizenzen` | the MIT licence of Riegel and `THIRD-PARTY-NOTICES.txt` (packages and rule-source attributions) |
-| `--nur-lesen`, `--read-only` | read-only mode (auditor mode): nothing is written into any plant folder. Allowed anywhere on the line. Commands that would write there (`import`, `approve`, register changes, `baseline import/remove`, `plant init`) end with `RGL-0457`; document commands need `--out` (`RGL-0458`); `check --plant` evaluates, compares and prints, but stores nothing. |
+| `--nur-lesen`, `--read-only` | read-only mode (auditor mode): nothing is written into any plant folder. Allowed anywhere on the line. Commands that would write there (`import`, `approve`, register changes, `baseline import/remove`, `plant init`, `report --reevaluate`) end with `RGL-0457`; document commands need `--out` (`RGL-0458`); `check --plant` evaluates, compares and prints, but stores nothing. |
 
 ## check
 
@@ -271,7 +271,13 @@ and again; only new exports count. If every export is known, nothing is written 
 then prints one line, `RIEGEL OK - <plant>: no new exports (N already in the plant) | imported=0 skipped=N`, and
 `--format json` has `"import": null` (there is no import record) and the names in `skipped`.
 `--reevaluate` evaluates known exports again (for example after an update of the catalogue), as Riegel 0.1.0 did on
-every import. The app skips known exports the same way; *Evaluate again* on the machines page re-evaluates.
+every import. The app skips known exports the same way; *Evaluate again* on the machines page re-evaluates. The folder of
+one machine (`<plant>\snapshots\<host>`) stands for all its exports; with `--reevaluate`, `<plant>\snapshots` itself stands
+for the newest export of every machine:
+
+```bat
+Riegel.Cli.exe import D:\Riegel\Linie3\snapshots --plant D:\Riegel\Linie3 --reevaluate
+```
 
 ## Documents
 
@@ -289,6 +295,15 @@ All document commands read the newest run of each machine. Without `--out` they 
 `report` options: `--machine <host>…` (only these machines), `--no-appendix` (no per-machine appendix), `--pdfa`
 (only if this build can write PDF/A – see [reports](reports.md)), `--include-baseline-content` (with `--evidence`:
 pack the content of imported baselines; Riegel warns, because Microsoft, BSI or CIS terms may forbid passing them on).
+
+**Runs from before a change.** `report` shows stored runs. If an exception was approved, a group, a deadline or a baseline
+changed, or Riegel brought a new rule catalogue after a machine was evaluated, its results are from before. `report` then
+warns on stderr with the number and names of these machines; the exit code stays 0. With `--reevaluate` it evaluates
+them again first and stores the new runs (not in read-only mode, `RGL-0457`); machines whose results still fit are left
+alone. Time alone changes nothing: an exception that has expired since does not make a run outdated.
+With `--evidence`, a run that `verify` could not confirm with the current plant (for example another `updateMaxDays` with
+an effect on the results) stops the report with `RGL-0575` before anything is written. A change of the registers alone does
+not: the pack contains them in the version the run used.
 
 ## compare and approve
 

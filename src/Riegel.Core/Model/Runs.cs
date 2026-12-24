@@ -120,6 +120,20 @@ public sealed record RunInfo(string Id, string HostName, DateTimeOffset Evaluate
     DateTimeOffset CollectedAtUtc, string SnapshotSha256, string CatalogueVersion, string? ReEvaluationOf, RunFlags Flags,
     int? Score, int OpenHigh);
 
+/// <summary>
+/// Passt ein gespeicherter Lauf noch zu seiner Anlage? Dass seit der Auswertung nur Zeit vergangen ist (Ausnahme
+/// abgelaufen, Update älter), macht ihn nicht veraltet. Steht in keiner Datei.
+/// </summary>
+/// <param name="RegistersChanged">Mit den heutigen Registern und Gruppen wären Ergebnisse anders, z. B. weil eine Ausnahme
+/// inzwischen freigegeben ist.</param>
+/// <param name="EvaluationChanged">Derselbe Export ergäbe etwas anderes: Fristen der Anlage, ESU, Baselines, Regelwerk oder
+/// Auswertung haben sich geändert.</param>
+public sealed record RunFreshness(string HostName, string RunId, bool RegistersChanged, bool EvaluationChanged)
+{
+    /// <summary>Neu auswerten, bevor Bericht oder Nachweispaket den Stand der Anlage zeigen.</summary>
+    public bool Outdated => RegistersChanged || EvaluationChanged;
+}
+
 /// <summary>Datei mit Prüfsumme; <paramref name="Path"/> relativ zum Anlagenordner bzw. Paket, mit „/“.</summary>
 public sealed record FileRef(string Path, string Sha256);
 

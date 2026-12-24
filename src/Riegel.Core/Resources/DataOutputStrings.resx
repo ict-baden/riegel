@@ -583,6 +583,10 @@
   <data name="Error_RGL0574" xml:space="preserve">
     <value>{0}: evaluated differently since Riegel {1}, so this result is not verified – {2}. To check it, run verify with Riegel {3}, the version that evaluated the run.</value>
   </data>
+  <data name="Error_RGL0575" xml:space="preserve">
+    <value>No evidence pack: settings, groups, baselines, registers or rule catalogue changed after the evaluation, so verify could not confirm the runs of {0}. Evaluate these machines again first (report --reevaluate, or “Evaluate again” in the app).</value>
+    <comment>{0} = machine names</comment>
+  </data>
   <data name="EvidenceReadme_BaselineContentMissing" xml:space="preserve">
     <value>Content of baseline {0} requested but not available in the plant folder; metadata only.</value>
   </data>

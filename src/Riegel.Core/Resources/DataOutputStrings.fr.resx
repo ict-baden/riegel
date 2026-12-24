@@ -584,6 +584,9 @@
   <data name="Error_RGL0574" xml:space="preserve">
     <value>{0} : évalué différemment depuis Riegel {1}, ce résultat n'est donc pas vérifié – {2}. Pour le contrôler, lancez verify avec Riegel {3}, la version qui a évalué cette exécution.</value>
   </data>
+  <data name="Error_RGL0575" xml:space="preserve">
+    <value>Pas de paquet de preuves : les réglages, les groupes, les référentiels, les registres ou le catalogue de règles ont changé après l'évaluation, verify ne pourrait donc pas confirmer les exécutions de {0}. Réévaluez d'abord ces machines (report --reevaluate ou « Réévaluer » dans l'application).</value>
+  </data>
   <data name="EvidenceReadme_BaselineContentMissing" xml:space="preserve">
     <value>Contenu du référentiel {0} demandé mais indisponible dans le dossier de l'installation ; métadonnées uniquement.</value>
   </data>

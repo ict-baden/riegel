@@ -584,6 +584,9 @@
   <data name="Error_RGL0574" xml:space="preserve">
     <value>{0}：自 Riegel {1} 起评估方式已改变，因此此结果未经验证 – {2}。如需核对，请使用评估该次运行的版本 Riegel {3} 执行 verify。</value>
   </data>
+  <data name="Error_RGL0575" xml:space="preserve">
+    <value>未生成证据包：评估之后设置、分组、基线、登记册或规则目录已更改，因此 verify 无法确认 {0} 的运行。请先重新评估这些计算机（report --reevaluate，或在应用中使用“重新评估”）。</value>
+  </data>
   <data name="EvidenceReadme_BaselineContentMissing" xml:space="preserve">
     <value>已请求基线 {0} 的内容，但装置文件夹中没有；仅有元数据。</value>
   </data>

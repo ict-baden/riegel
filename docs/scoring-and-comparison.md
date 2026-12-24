@@ -75,7 +75,8 @@ snapshot, catalogue and registers, so batch imports and re-evaluations never col
   than this snapshot's (ordered by `CollectedAtUtc`, then evaluation time). A batch import of old exports in any order
   therefore finds the right predecessor.
 - **Re-evaluation:** evaluating the same snapshot again (same SHA-256, e.g. with a new catalogue or changed registers)
-  creates a run with `reEvaluationOf` = the first run of that snapshot. It is not a new state of the machine: its
+  creates a run with `reEvaluationOf` = the first run of that snapshot. Within the same second its evaluation time moves on
+  by one second, so that the later evaluation is always the newest run. It is not a new state of the machine: its
   previous run is still the run of the preceding snapshot.
 - **Approved state:** `approve` marks a run as the approved state of a machine (`approved/<host>.json` with run ID,
   snapshot and results SHA-256, catalogue version, register SHA-256s and the approval with its required record; every

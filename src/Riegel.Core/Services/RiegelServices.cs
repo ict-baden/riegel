@@ -37,6 +37,7 @@ public sealed class RiegelServices
     private readonly Lazy<IRunComparer> _comparison;
     private readonly Lazy<IScoring> _scoring;
     private readonly Lazy<IRunService> _runs;
+    private readonly Lazy<IRunFreshness> _freshness;
     private readonly Lazy<IReportDataBuilder> _reportData;
     private readonly Lazy<IPdfWriter> _pdf;
     private readonly Lazy<ITabularWriter> _tabular;
@@ -58,6 +59,7 @@ public sealed class RiegelServices
         _comparison = new(() => ComparisonFactory.Create(this));
         _scoring = new(() => ScoringFactory.Create(this));
         _runs = new(() => RunsFactory.Create(this));
+        _freshness = new(() => RunsFactory.CreateFreshness(this));
         _reportData = new(() => ReportDataFactory.Create(this));
         _pdf = new(() => PdfFactory.Create(this));
         _tabular = new(() => TabularFactory.Create(this));
@@ -96,6 +98,7 @@ public sealed class RiegelServices
     public IRunComparer Comparison => _comparison.Value;
     public IScoring Scoring => _scoring.Value;
     public IRunService Runs => _runs.Value;
+    public IRunFreshness Freshness => _freshness.Value;
     public IReportDataBuilder ReportData => _reportData.Value;
     public IPdfWriter Pdf => _pdf.Value;
     public ITabularWriter Tabular => _tabular.Value;

@@ -950,6 +950,15 @@
   <data name="Main_NoPlantTitle" xml:space="preserve">
     <value>Cette page nécessite une installation ouverte</value>
   </data>
+  <data name="Main_Outdated_one" xml:space="preserve">
+    <value>Les registres, les réglages ou le catalogue de règles ont changé : les résultats de {0} machine datent d’avant.</value>
+  </data>
+  <data name="Main_Outdated_other" xml:space="preserve">
+    <value>Les registres, les réglages ou le catalogue de règles ont changé : les résultats de {0} machines datent d’avant.</value>
+  </data>
+  <data name="Main_OutdatedReadOnly" xml:space="preserve">
+    <value>En mode auditeur, rien n’est réévalué.</value>
+  </data>
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Mode auditeur : rien n’est écrit dans le dossier de l’installation. Les documents vont uniquement dans un dossier choisi.</value>
   </data>
@@ -1478,6 +1487,12 @@
   <data name="Results_RegisterTailoring" xml:space="preserve">
     <value>Ajustement du périmètre {0} – {1}</value>
   </data>
+  <data name="Results_ApprovedNotEvaluated" xml:space="preserve">
+    <value>Approuvé, pas encore évalué</value>
+  </data>
+  <data name="Results_ChangedNotEvaluated" xml:space="preserve">
+    <value>Registre modifié, pas encore évalué</value>
+  </data>
   <data name="Results_Remedy" xml:space="preserve">
     <value>Que faire</value>
   </data>
@@ -1828,6 +1843,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Non réévalué : l'export n'appartient pas à l'exécution ou n'est pas dans le dossier de l'installation : {0}</value>
+  </data>
+  <data name="Notice_ReportOutdated" xml:space="preserve">
+    <value>Le document montre des résultats antérieurs à la dernière modification des registres, des réglages ou du catalogue de règles : {0}</value>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>il y a {0} jour</value>

@@ -571,6 +571,7 @@ verify：0 已重现，1 未经验证，2 不一致 · compare-snapshot：0 一�
   --witness-role &lt;角色&gt;             运营方见证人的角色（导入记录）
   --record                          同时写入采集记录（PDF）
   --reevaluate                      重新评估已在装置中且有运行记录的导出文件（否则跳过）
+                                    指定 &lt;装置&gt;/snapshots 时：每台计算机的最新导出文件
   --brief, --format, --alert, --critical, --warning    与 check 相同（默认告警模式：change）
 
 退出代码与 check 相同。</value>
@@ -653,6 +654,7 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   --no-appendix                     不含每台计算机的附录
   --preset audit|as-delivered       报告模板（默认：取自装置设置）
   --evidence                        同时生成证据包（ZIP）
+  --reevaluate                      先重新评估登记册、设置或规则已更改的计算机
   --include-baseline-content        与 --evidence 一起使用：打包已导入基线的内容（请检查其许可证）
   --pdfa                            PDF/A（如果此版本支持）
   --language &lt;代码&gt;                 en, de, es, fr, zh-Hans（默认：装置设置，其次为界面语言）
@@ -755,6 +757,21 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   </data>
   <data name="Cli_RunSnapshotSkipped" xml:space="preserve">
     <value>提示：不使用运行 {0} 的导出 – {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_one" xml:space="preserve">
+    <value>已重新评估 {0} 台计算机：{1}</value>
+  </data>
+  <data name="Cli_Reevaluated_other" xml:space="preserve">
+    <value>已重新评估 {0} 台计算机：{1}</value>
+  </data>
+  <data name="Cli_ReevaluateSkipped" xml:space="preserve">
+    <value>警告：未重新评估 {0} – {1}</value>
+  </data>
+  <data name="Cli_ReportOutdated_one" xml:space="preserve">
+    <value>警告：评估之后登记册、设置、基线或规则目录已更改；{0} 台计算机的结果是更改前的：{1}。请使用 report --reevaluate 重新评估。</value>
+  </data>
+  <data name="Cli_ReportOutdated_other" xml:space="preserve">
+    <value>警告：评估之后登记册、设置、基线或规则目录已更改；{0} 台计算机的结果是更改前的：{1}。请使用 report --reevaluate 重新评估。</value>
   </data>
   <data name="Error_RGL0470" xml:space="preserve">
     <value>文件夹 {0} 不是内置命令包，也不含导出文件（*.snapshot.json、*.snapshot.json.gz）。</value>

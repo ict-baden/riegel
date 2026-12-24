@@ -575,6 +575,7 @@ equivale a las exportaciones que contiene (*.snapshot.json, *.snapshot.json.gz).
   --witness-role &lt;rol&gt;              rol del testigo del operador (registro de importación)
   --record                          escribir también el acta de captura (PDF)
   --reevaluate                      volver a evaluar las exportaciones que ya están en la planta con una ejecución (si no, se omiten)
+                                    con &lt;planta&gt;/snapshots: la exportación más reciente de cada equipo
   --brief, --format, --alert, --critical, --warning    como en check (modo de alerta predeterminado: change)
 
 Códigos de salida como en check.</value>
@@ -658,6 +659,7 @@ Escribe el informe de la planta y las demás salidas a partir de la ejecución m
   --no-appendix                     sin el anexo por equipo
   --preset audit|as-delivered       plantilla del informe (predeterminada: la de la planta)
   --evidence                        también el paquete de evidencias (ZIP)
+  --reevaluate                      evaluar antes los equipos cuyos registros, ajustes o reglas hayan cambiado
   --include-baseline-content        con --evidence: empaquetar el contenido de las líneas base importadas (compruebe su licencia)
   --pdfa                            PDF/A, si esta versión lo admite
   --language &lt;código&gt;               en, de, es, fr, zh-Hans (predeterminado: planta, luego interfaz)
@@ -761,6 +763,21 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   </data>
   <data name="Cli_RunSnapshotSkipped" xml:space="preserve">
     <value>Nota: no se usa la exportación de la ejecución {0} – {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_one" xml:space="preserve">
+    <value>{0} equipo evaluado de nuevo: {1}</value>
+  </data>
+  <data name="Cli_Reevaluated_other" xml:space="preserve">
+    <value>{0} equipos evaluados de nuevo: {1}</value>
+  </data>
+  <data name="Cli_ReevaluateSkipped" xml:space="preserve">
+    <value>Advertencia: {0} no se ha vuelto a evaluar – {1}</value>
+  </data>
+  <data name="Cli_ReportOutdated_one" xml:space="preserve">
+    <value>Advertencia: los registros, los ajustes, las líneas base o el catálogo de reglas cambiaron después de la evaluación; los resultados de {0} equipo son anteriores: {1}. Evalúelo de nuevo con report --reevaluate.</value>
+  </data>
+  <data name="Cli_ReportOutdated_other" xml:space="preserve">
+    <value>Advertencia: los registros, los ajustes, las líneas base o el catálogo de reglas cambiaron después de la evaluación; los resultados de {0} equipos son anteriores: {1}. Evalúelos de nuevo con report --reevaluate.</value>
   </data>
   <data name="Error_RGL0470" xml:space="preserve">
     <value>La carpeta {0} no es un paquete de comandos integrados y no contiene exportaciones (*.snapshot.json, *.snapshot.json.gz).</value>

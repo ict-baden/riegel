@@ -119,6 +119,13 @@ internal sealed class ReportsViewModel : PageViewModel
     public override void OnPlantChanged()
     {
         base.OnPlantChanged();
+        // Dieselbe Anlage mit denselben Einstellungen, nur neu geladen (vor dem Bericht neu ausgewertet, Register geändert):
+        // Auswahl und Eingaben auf der Seite bleiben
+        var shown = (Plant?.Folder, Plant?.Plant.FileSha256);
+        bool same = Plant is not null && shown == _shown;
+        _shown = shown;
+        var (host, group, import, remediation) = (_host?.Value, _group?.Value, _import?.Value, _remediationHost?.Value);
+        var picked = Plants.Where(p => p.IsChecked).Select(p => p.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var all = new Choice<string?>(null, Loc.T("Reports_All"));
         HostChoices.Clear();
         HostChoices.Add(all);
@@ -135,23 +142,35 @@ internal sealed class ReportsViewModel : PageViewModel
                 Imports.Add(new Choice<string?>(i.Id, Loc.P("Reports_ImportItem", i.Files.Count, Texts.DateTime(i.ImportedAtUtc), i.Files.Count)));
             Plants.Add(new PlantPick(plant.Folder, plant.Plant.Name, true));
             foreach (var folder in Session.RecentPlants.Where(f => !string.Equals(f, plant.Folder, StringComparison.OrdinalIgnoreCase)))
-                Plants.Add(new PlantPick(folder, Path.GetFileName(folder), false) { IsChecked = false });
-            var s = plant.Plant.Settings;
-            _asDelivered = s.ReportPreset == ReportPreset.AsDelivered;
-            ApplyPresetRoles();
-            Confidentiality = s.Confidentiality ?? Loc.C("Confidentiality_Default");
-            PerformedBy = s.PerformedBy ?? "";
-            var lang = UiLanguage.Normalize(s.ReportLanguage) is { Length: > 0 } l ? l : Session.ReportLanguage;
-            Language = Languages.FirstOrDefault(x => x.Value == lang) ?? Languages[0];
-            OutputFolder = Session.DefaultOutputFolder is { } d ? plant.IsDemo ? Texts.ShortPath(d) : d : "";
+                Plants.Add(new PlantPick(folder, Path.GetFileName(folder), false) { IsChecked = same && picked.Contains(folder) });
+            if (!same) ShowSettings(plant);
         }
-        Host = HostChoices[0];
-        Group = Groups[0];
-        Import = Imports[0];
-        RemediationHost = HostChoices[0];
-        Written.Clear();
-        _lastFolder = null;
+        Choice<string?> Keep(ObservableCollection<Choice<string?>> choices, string? value) => (same ? choices.FirstOrDefault(c => c.Value == value) : null) ?? choices[0];
+        Host = Keep(HostChoices, host);
+        Group = Keep(Groups, group);
+        Import = Keep(Imports, import);
+        RemediationHost = Keep(HostChoices, remediation);
+        if (!same)
+        {
+            Written.Clear();
+            _lastFolder = null;
+        }
         RaiseAll();
+    }
+
+    private (string? Folder, string? Sha256) _shown;
+
+    /// <summary>Vorbelegung aus den Einstellungen der Anlage.</summary>
+    private void ShowSettings(PlantContext plant)
+    {
+        var s = plant.Plant.Settings;
+        _asDelivered = s.ReportPreset == ReportPreset.AsDelivered;
+        ApplyPresetRoles();
+        Confidentiality = s.Confidentiality ?? Loc.C("Confidentiality_Default");
+        PerformedBy = s.PerformedBy ?? "";
+        var lang = UiLanguage.Normalize(s.ReportLanguage) is { Length: > 0 } l ? l : Session.ReportLanguage;
+        Language = Languages.FirstOrDefault(x => x.Value == lang) ?? Languages[0];
+        OutputFolder = Session.DefaultOutputFolder is { } d ? plant.IsDemo ? Texts.ShortPath(d) : d : "";
     }
 
     private void ApplyPresetRoles()

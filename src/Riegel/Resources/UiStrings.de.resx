@@ -949,6 +949,15 @@
   <data name="Main_NoPlantTitle" xml:space="preserve">
     <value>Diese Seite braucht eine geöffnete Anlage</value>
   </data>
+  <data name="Main_Outdated_one" xml:space="preserve">
+    <value>Register, Einstellungen oder Regelwerk geändert: Die Ergebnisse von {0} Rechner sind noch von vorher.</value>
+  </data>
+  <data name="Main_Outdated_other" xml:space="preserve">
+    <value>Register, Einstellungen oder Regelwerk geändert: Die Ergebnisse von {0} Rechnern sind noch von vorher.</value>
+  </data>
+  <data name="Main_OutdatedReadOnly" xml:space="preserve">
+    <value>Im Prüfermodus wird nicht neu ausgewertet.</value>
+  </data>
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Prüfermodus: In den Anlagenordner wird nichts geschrieben. Dokumente gehen nur in einen gewählten Ordner.</value>
   </data>
@@ -1477,6 +1486,12 @@
   <data name="Results_RegisterTailoring" xml:space="preserve">
     <value>Zuschnitt {0} – {1}</value>
   </data>
+  <data name="Results_ApprovedNotEvaluated" xml:space="preserve">
+    <value>Freigegeben, noch nicht ausgewertet</value>
+  </data>
+  <data name="Results_ChangedNotEvaluated" xml:space="preserve">
+    <value>Register geändert, noch nicht ausgewertet</value>
+  </data>
   <data name="Results_Remedy" xml:space="preserve">
     <value>Was zu tun ist</value>
   </data>
@@ -1827,6 +1842,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Nicht neu ausgewertet, der Export gehört nicht zum Lauf oder liegt nicht im Anlagenordner: {0}</value>
+  </data>
+  <data name="Notice_ReportOutdated" xml:space="preserve">
+    <value>Das Dokument zeigt Ergebnisse von vor der letzten Änderung an Registern, Einstellungen oder Regelwerk: {0}</value>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>vor {0} Tag</value>

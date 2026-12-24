@@ -41,6 +41,8 @@ public sealed class WalkthroughTests
         var vm = new MainViewModel(session, dialogs);
         try
         {
+            // Die Demo zeigt einen aufgeräumten Stand: kein Rechner wartet auf eine neue Auswertung
+            Assert.False(vm.HasOutdated, vm.OutdatedHosts);
             var plantFolder = session.Plant!.Folder;
             int imports = session.Plant.Imports.Count;
 
@@ -82,6 +84,22 @@ public sealed class WalkthroughTests
             var created = session.Plant!.Registers.Exceptions.Exceptions.Single(e => e.RuleId == row.RuleId && e.Scope.Machines.Contains(DemoData.ApprovedHost));
             Assert.False(RegisterRules.Complete(created.Approval)); // beantragt, bis die Genehmigung eingetragen ist
 
+            // Der Lauf ist noch der alte: Die Zeile zeigt „beantragt“, und ein zweites Strg+E öffnet den Eintrag, statt einen
+            // zweiten anzulegen
+            Assert.Equal(row.RuleId, vm.Results.Selected!.RuleId);
+            Assert.Equal(ResultStatus.Fail, vm.Results.Selected.Status);
+            Assert.True((vm.Results.Selected.Flags & ResultFlags.ExceptionPending) != 0);
+            Assert.True(vm.HasOutdated);
+            Assert.Contains(DemoData.ApprovedHost, vm.OutdatedHosts, StringComparison.Ordinal);
+            dialogs.OnShow = d =>
+            {
+                Assert.True(Assert.IsType<ExceptionDialogViewModel>(d).Title.Contains(created.Id, StringComparison.Ordinal));
+                return false;
+            };
+            Assert.True(Press(vm, Key.E).Handled);
+            Assert.Equal(nameof(ExceptionDialogViewModel), dialogs.Shown[^1]);
+            Assert.Equal(exceptions + 1, session.Plant!.Registers.Exceptions.Exceptions.Count);
+
             // Strg+4: Ausnahmen; Eintrag markieren (Leertaste) und Genehmigungsblatt erstellen
             Press(vm, Key.D4);
             Assert.Same(vm.Exceptions, vm.SelectedPage);
@@ -103,13 +121,29 @@ public sealed class WalkthroughTests
             await vm.Exceptions.ApproveCommand.ExecuteAsync();
             Assert.True(RegisterRules.Complete(session.Plant!.Registers.Exceptions.Exceptions.Single(e => e.Id == created.Id).Approval));
 
+            // Freigegeben, aber noch nicht ausgewertet: steht an der Zeile
+            vm.Results.SelectRule(row.RuleId);
+            Assert.Equal(ResultStatus.Fail, vm.Results.Selected!.Status);
+            Assert.Contains(Loc.T("Results_ApprovedNotEvaluated"), vm.Results.DetailFlags);
+            Assert.DoesNotContain(vm.Results.DetailFlags, f => f == Loc.C("Flag_ExceptionPending"));
+
             // Strg+R: Berichte, Fokus auf „Anlagenbericht erstellen“
             var (handled, focus) = Press(vm, Key.R);
             Assert.True(handled);
             Assert.Equal(MainViewModel.FocusRequest.ReportButton, focus);
             Assert.Same(vm.Reports, vm.SelectedPage);
+            vm.Reports.Csv = true;
             await vm.Reports.PlantReportCommand.ExecuteAsync();
             Assert.Contains(vm.Reports.Written, f => Path.GetFileName(f).StartsWith("Riegel-Report_", StringComparison.Ordinal));
+            Assert.True(vm.Reports.Csv); // die Auswahl der Seite übersteht die neue Auswertung davor
+
+            // Vor dem Bericht wurde neu ausgewertet: Die Ausnahme steht darin, und der Hinweis ist weg
+            Assert.False(vm.HasOutdated);
+            Assert.Equal(ResultStatus.Exception, session.Plant!.Machine(DemoData.ApprovedHost)!.Latest!.Results.Single(r => r.RuleId == row.RuleId).Status);
+            var csv = Directory.EnumerateFiles(Path.Combine(plantFolder, "reports"), "results.csv", SearchOption.AllDirectories).Single();
+            var line = File.ReadLines(csv).Single(l => l.Contains(DemoData.ApprovedHost, StringComparison.Ordinal) && l.Contains(row.RuleId, StringComparison.Ordinal));
+            Assert.Contains("exception", line, StringComparison.Ordinal);
+            Assert.Contains(created.Id, line, StringComparison.Ordinal);
             Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(plantFolder, "reports"), "Riegel-Report_*.pdf", SearchOption.AllDirectories));
             Assert.Empty(errors);
         }

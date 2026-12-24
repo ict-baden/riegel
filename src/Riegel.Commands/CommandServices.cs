@@ -18,6 +18,7 @@ internal sealed class CommandServices
     private IRegisterService? _registers;
     private IRunComparer? _comparison;
     private IRunService? _runs;
+    private IRunFreshness? _freshness;
     private IReportDataBuilder? _reportData;
     private IPdfWriter? _pdf;
     private ITabularWriter? _tabular;
@@ -40,6 +41,7 @@ internal sealed class CommandServices
     public IRegisterService Registers { get => _registers ?? _inner.Registers; init => _registers = value; }
     public IRunComparer Comparison { get => _comparison ?? _inner.Comparison; init => _comparison = value; }
     public IRunService Runs { get => _runs ?? _inner.Runs; init => _runs = value; }
+    public IRunFreshness Freshness { get => _freshness ?? _inner.Freshness; init => _freshness = value; }
     public IReportDataBuilder ReportData { get => _reportData ?? _inner.ReportData; init => _reportData = value; }
     public IPdfWriter Pdf { get => _pdf ?? _inner.Pdf; init => _pdf = value; }
     public ITabularWriter Tabular { get => _tabular ?? _inner.Tabular; init => _tabular = value; }

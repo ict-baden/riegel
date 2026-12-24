@@ -288,6 +288,7 @@ Data outputs (Excel, CSV, evidence pack, remediation).
 | `RGL-0572` | CatalogueNotBuiltIn | The packed catalogue {0} ({1}) differs from the released catalogue {0} known to this Riegel version ({2}): its rules were changed. |
 | `RGL-0573` | CatalogueNotReference | The packed catalogue {0} is not known to this Riegel version (built in: {1}), so its rules could not be compared with a reference and the pack is not verified. Verify it with the Riegel version that wrote it ({2}) or a newer one. |
 | `RGL-0574` | EngineChanged | {0}: evaluated differently since Riegel {1}, so this result is not verified – {2}. To check it, run verify with Riegel {3}, the version that evaluated the run. |
+| `RGL-0575` | RunOutdated | No evidence pack: settings, groups, baselines, registers or rule catalogue changed after the evaluation, so verify could not confirm the runs of {0}. Evaluate these machines again first (report --reevaluate, or “Evaluate again” in the app). |
 
 ## RGL-0600–0699
 
