@@ -73,6 +73,8 @@ internal sealed class WindowsPlatform : IPlatform
 
     public string CreateHandoffDirectory(string token) => Handoff.CreateDirectory(AppPaths.HandoffFolder, token);
 
+    public void CheckHandoffDirectory(string token) => Handoff.CheckDirectory(AppPaths.HandoffFolder, token);
+
     public HandoffResult RunElevatedCollect(string token, CancellationToken ct)
     {
         Handoff.ValidateToken(token);

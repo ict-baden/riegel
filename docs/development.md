@@ -208,6 +208,8 @@ on Windows 7 SP1 to 11 and Server 2008 R2 to 2025 with whatever .NET Framework i
 
   The bytes are the same on a development PC and on the runners (pinned compiler and reference assemblies,
   `Deterministic`, `PathMap`).
+- **Shared code:** `Collection/**` is compiled into Riegel too. A change that must not wait for a new collector version goes
+  under `#if NET` (Riegel only); it leaves the collector bytes as they are. Check the hash all the same.
 - **Limits:** only 2.0-layer references, at most 150 KB, no network APIs, only the WMI methods in the plan's
   `allowedWmiMethods` (source-scan tests).
 - Try it read-only: `src\Riegel.Collector\bin\Debug\net35\Riegel.Collector.exe --version`.

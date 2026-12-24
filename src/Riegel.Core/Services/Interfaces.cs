@@ -216,6 +216,12 @@ public interface IPlatform
     /// <summary>Erhöhte Seite: Übergabeordner selbst anlegen; lehnt vorhandene Ordner und Reparse-Punkte ab.</summary>
     string CreateHandoffDirectory(string token);
 
+    /// <summary>
+    /// Erhöhte Seite, unmittelbar vor dem Schreiben: Ist im Pfad des angelegten Übergabeordners inzwischen ein Reparse-Punkt,
+    /// wird abgelehnt – während der Erfassung hätte ihn jemand ersetzen können.
+    /// </summary>
+    void CheckHandoffDirectory(string token);
+
     /// <summary>Nicht erhöhte Seite: Riegel mit UAC starten und auf den Export warten.</summary>
     HandoffResult RunElevatedCollect(string token, CancellationToken ct);
 

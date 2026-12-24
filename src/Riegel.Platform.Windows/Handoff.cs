@@ -37,6 +37,13 @@ internal static class Handoff
         return full;
     }
 
+    /// <summary>Lehnt den angelegten Ordner ab, wenn er oder ein Teil seines Pfads inzwischen ein Reparse-Punkt ist.</summary>
+    public static void CheckDirectory(string root, string token)
+    {
+        ValidateToken(token);
+        RefuseReparsePoints(Path.GetFullPath(Path.Combine(root, token)));
+    }
+
     /// <summary>Jeder vorhandene Teil des Pfads (vom Laufwerk an) darf kein Reparse-Punkt sein.</summary>
     internal static void RefuseReparsePoints(string fullPath)
     {

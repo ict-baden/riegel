@@ -117,6 +117,8 @@ public sealed class NullPlatform : IPlatform
 
     public string CreateHandoffDirectory(string token) => throw NotSupported();
 
+    public void CheckHandoffDirectory(string token) => throw NotSupported();
+
     public HandoffResult RunElevatedCollect(string token, CancellationToken ct) => throw NotSupported();
 
     public void OpenWithShell(string path) => throw NotSupported();

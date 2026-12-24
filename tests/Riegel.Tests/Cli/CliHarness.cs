@@ -159,6 +159,11 @@ internal sealed class FakePlatform(Snapshot snapshot, string? handoffRoot = null
         return dir;
     }
 
+    public void CheckHandoffDirectory(string token)
+    {
+        if (!Handoffs.Contains(token)) throw new InvalidOperationException("Übergabeordner nicht angelegt");
+    }
+
     public HandoffResult RunElevatedCollect(string token, CancellationToken ct) => throw new NotSupportedException();
 
     public void OpenWithShell(string path) => throw new NotSupportedException();

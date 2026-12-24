@@ -59,7 +59,15 @@ namespace Riegel.Collector.Collection
                 {
                     if (Directory.Exists(Path))
                     {
+#if NET
+                        // Erhöht gestartet („Als Administrator prüfen“): Wer den Ordner inzwischen durch eine Verknüpfung ersetzt
+                        // hat, soll damit nichts löschen lassen. Dann bleibt sie stehen; sonst fallen nur die eigenen Dateien weg.
+                        // Der net35-Sammler 0.1.0 bleibt bytegleich und zieht mit seiner nächsten Version nach.
+                        if ((System.IO.File.GetAttributes(Path) & FileAttributes.ReparsePoint) != 0) return;
+                        foreach (string name in new[] { "secedit.inf", "secedit.log", "gpresult.xml" }) System.IO.File.Delete(File(name));
+#else
                         foreach (string file in Directory.GetFiles(Path)) System.IO.File.Delete(file);
+#endif
                         Directory.Delete(Path, false);
                     }
                     Removed = !Directory.Exists(Path);

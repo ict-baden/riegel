@@ -2,6 +2,7 @@
 using Riegel.Commands.Parsing;
 using Riegel.Commands.Resources;
 using Riegel.Core.Model;
+using Riegel.Core.Services;
 
 namespace Riegel.Commands.Commands;
 
@@ -54,18 +55,31 @@ internal static class CollectCommand
         try
         {
             snapshot = platform.CollectThisMachine(options, ctx.Cancel);
+            // Die Erfassung dauert: Der Ordner im Profil könnte inzwischen durch eine Verknüpfung ersetzt sein
+            if (token is not null) platform.CheckHandoffDirectory(token);
             path = SnapshotFile.Write(snapshot, folder, a.Has("--gzip"));
         }
         catch (Exception e) when (token is not null && e is RiegelException or IOException or UnauthorizedAccessException)
         {
             // Der erhöhte Prozess läuft unsichtbar: seine Fehlermeldung sähe niemand. Nur den Code übergeben, dann wie bisher enden.
-            WriteHandoffError(folder, e is RiegelException r ? r.Code : RglCodesCommon.IoError);
+            if (IsOwnFolder(platform, token!)) WriteHandoffError(folder, e is RiegelException r ? r.Code : RglCodesCommon.IoError);
             throw;
         }
         ctx.Line(CliStrings.Cli_CollectWritten, path, Hashes.Sha256File(path));
         bool incomplete = !snapshot.IsAdmin || snapshot.Items.Any(i => i.Status is ItemStatus.Denied);
         if (incomplete) ctx.Line(CliStrings.Cli_CollectIncomplete);
         return incomplete ? CommandApp.Warning : CommandApp.Ok;
+    }
+
+    /// <summary>Auch die Fehlerdatei nur schreiben, wenn der Übergabeordner noch der eigene ist.</summary>
+    private static bool IsOwnFolder(IPlatform platform, string token)
+    {
+        try
+        {
+            platform.CheckHandoffDirectory(token);
+            return true;
+        }
+        catch (Exception e) when (e is RiegelException or IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>Nur den Code in den eigenen, gerade angelegten Übergabeordner schreiben; scheitert das, bleibt es beim Exitcode.</summary>
