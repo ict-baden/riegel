@@ -34,8 +34,13 @@ Riegel (the MSI, `Riegel.exe` or the command line).
   `secret`, `token`, `credential`, `passphrase` or `community` (and `DefaultPassword`/`AltDefaultPassword` of any
   type) are written as "redacted" with only an empty/not-empty flag. Numeric switches with such names (for example
   `LocalAccountTokenFilterPolicy`, `LimitBlankPasswordUse`, `DisablePasswordSaving`) stay readable because rules
-  check them; they hold no secret. SNMP community names under `…\SNMP\Parameters\ValidCommunities` (and the trap
+  check them; they hold no secret. Value names under `…\SNMP\Parameters\ValidCommunities` (and the trap
   community subkeys under `…\SNMP\Parameters\TrapConfiguration`) become `redacted-<n>`.
+  **Limits of version 0.1.0:** the output of `secedit` and `gpresult` and the file `Registry.pol` are written as Windows returns
+  them, and an SNMP community that Group Policy sets stands in the *text* of a value and stays readable. If a policy sets a
+  password, a token or an SNMP community, the file on the stick contains it. Riegel redacts these places at
+  [import](file-formats.md#snapshot-riegelsnapshot1); until then, handle the file like the secret itself. `--minimal` leaves out
+  `secedit` and `gpresult`, not `Registry.pol`.
 - **Names become SIDs** on the target: user rights come as SIDs from the LSA, and the names that `secedit` writes into
   `[Privilege Rights]` are translated to `*S-…` before they leave the machine, so a German "Gast" and an English
   "Guest" give the same evidence.

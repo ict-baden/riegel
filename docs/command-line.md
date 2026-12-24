@@ -265,7 +265,7 @@ A folder argument is a builtin bundle when its name ends in `.riegel-builtin` or
 recursive) – so the folder of `collect --out` can be passed as it is. A folder with neither is `RGL-0470`. Files can
 be listed one by one as well; cmd does not expand `*`.
 
-An export that is already in the plant with a run (same SHA-256) is **skipped**: no new run, no new import record,
+An export that is already in the plant with a run (also stored [redacted](file-formats.md#stored-exports)) is **skipped**: no new run, no new import record,
 no new alert – the text output names it ("already in the plant with a run"). So a share folder can be imported again
 and again; only new exports count. If every export is known, nothing is written and the exit code is 0; `--brief`
 then prints one line, `RIEGEL OK - <plant>: no new exports (N already in the plant) | imported=0 skipped=N`, and
@@ -304,6 +304,8 @@ alone. Time alone changes nothing: an exception that has expired since does not 
 With `--evidence`, a run that `verify` could not confirm with the current plant (for example another `updateMaxDays` with
 an effect on the results) stops the report with `RGL-0575` before anything is written. A change of the registers alone does
 not: the pack contains them in the version the run used.
+If the stored export of a run still holds secrets in clear text (stored by Riegel 1.0.0), `report --evidence` warns on stderr and
+packs it as it is; with `--reevaluate` it stores a [redacted version](file-formats.md#stored-exports) first and packs that one.
 
 ## compare and approve
 

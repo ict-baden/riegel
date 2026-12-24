@@ -22,20 +22,10 @@ internal static class DerivedItems
     internal static Snapshot Process(Snapshot snapshot, ReadLimits limits)
     {
         bool synthetic = snapshot.Origin == SnapshotOrigin.Synthetic;
-        var items = new List<SnapshotItem>(snapshot.Items.Count + Keys.Length);
-        int rejected = 0;
-        foreach (var item in snapshot.Items)
-        {
-            if (item.Key.StartsWith("parsed:", StringComparison.OrdinalIgnoreCase) && !synthetic)
-            {
-                rejected++;
-                continue;
-            }
-            items.Add(Redact(item, limits));
-        }
-        if (rejected > 0)
+        var cleaned = WithoutSecrets(snapshot, limits).Snapshot;
+        if (snapshot.Items.Count - cleaned.Items.Count is > 0 and var rejected)
             Log.Warning(RglCodesParsing.ItemError(RglCodesParsing.ParsedItemRecomputed, rejected.ToString(CultureInfo.InvariantCulture)));
-        var cleaned = snapshot with { Items = items };
+        var items = new List<SnapshotItem>(cleaned.Items);
         var present = new HashSet<string>(items.Select(i => i.Key), StringComparer.OrdinalIgnoreCase);
         foreach (var key in Keys)
         {
@@ -47,6 +37,25 @@ internal static class DerivedItems
     }
 
     // ---------------------------------------------------------------- Schwärzen
+
+    /// <summary>
+    /// Der Export ohne Geheimnisse und (außer bei synthetischer Herkunft) ohne mitgelieferte <c>parsed:*</c>-Einträge.
+    /// Changed: Es gab etwas zu schwärzen. Verworfene <c>parsed:*</c>-Einträge allein zählen nicht – was darin geheim ist,
+    /// steht auch in den Rohdaten.
+    /// </summary>
+    internal static (Snapshot Snapshot, bool Changed) WithoutSecrets(Snapshot snapshot, ReadLimits limits)
+    {
+        bool synthetic = snapshot.Origin == SnapshotOrigin.Synthetic, changed = false;
+        var items = new List<SnapshotItem>(snapshot.Items.Count);
+        foreach (var item in snapshot.Items)
+        {
+            if (item.Key.StartsWith("parsed:", StringComparison.OrdinalIgnoreCase) && !synthetic) continue;
+            var clean = Redact(item, limits);
+            changed |= !ReferenceEquals(clean, item);
+            items.Add(clean);
+        }
+        return (snapshot with { Items = items }, changed);
+    }
 
     private static SnapshotItem Redact(SnapshotItem item, ReadLimits limits)
     {

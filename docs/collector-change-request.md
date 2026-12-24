@@ -18,8 +18,10 @@ and attach that release's `Riegel-Collector-ReadOnlyProof-<version>.txt` and `Ri
   ideally from a command prompt with *Run as administrator*; it ends by itself within seconds to a minute.
 - **Non-use:** it is not an agent, service, scheduled task or monitoring tool; it does not change, repair or harden
   anything; it opens no network connection and sends nothing anywhere; it does not read files of users or of the
-  plant software, no event logs other than the one Wininit event below, and no passwords (values with secret-like
-  names are redacted before writing). It is not intended to monitor the behaviour or performance of employees.
+  plant software, and no event logs other than the one Wininit event below. Registry values with secret-like names are
+  redacted before writing. The security template, the Group Policy result and the computer's `Registry.pol` are written as
+  Windows returns them: a password, token or SNMP community that a policy sets is in the file in clear text until Riegel
+  redacts it at import, so the file is to be handled as confidential and deleted from the stick afterwards. It is not intended to monitor the behaviour or performance of employees.
 
 ## Every item read
 

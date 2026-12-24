@@ -180,7 +180,7 @@ internal sealed class MachinesViewModel : PageViewModel
                 new(Loc.T("Machines_ImportedAt"), Texts.DateTime(run.ImportedAtUtc)),
                 new(Loc.T("Machines_Admin"), run.IsAdmin ? Loc.T("Common_Yes") : Loc.T("Common_No")),
             };
-            var file = Plant.Imports.SelectMany(i => i.Files).FirstOrDefault(f => f.RunId == run.Id || f.Sha256 == run.Snapshot.Sha256);
+            var file = Plant.Imports.SelectMany(i => i.Files).FirstOrDefault(f => f.IsSourceOf(run));
             if (file is not null)
             {
                 list.Add(new(Loc.T("Machines_Origin"), Texts.Origin(file.Origin)));

@@ -69,10 +69,29 @@ Item keys are compared case-insensitively and are unique within a snapshot.
 File name: `<HOST>_<yyyyMMddTHHmmssZ>.snapshot.json` (`.snapshot.json.gz` when gzipped), host name sanitised and
 upper-cased. Next to it `<file>.sha256` in sha256sum format: `<64 hex>␠␠<file name>\n` (`SnapshotFile`).
 
-**Secrets** are redacted at collection and again at import: value names matching (case-insensitive) `*password*`,
-`*passwd*`, `*pwd*`, `*secret*`, `*token*`, `*credential*`, `*passphrase*`, `*community*`, plus `DefaultPassword` and
-`AltDefaultPassword`, are written as `{ "t": "<type>", "redacted": true, "empty": <bool> }`. Under any key path
-containing `\SNMP\Parameters\ValidCommunities` the value *names* become `redacted-<n>`.
+**Secrets** in registry items are redacted at collection and again at import: values whose names match (case-insensitive)
+`*password*`, `*passwd*`, `*pwd*`, `*secret*`, `*token*`, `*credential*`, `*passphrase*`, `*community*`, plus
+`DefaultPassword` and `AltDefaultPassword`, are written as `{ "t": "<type>", "redacted": true, "empty": <bool> }`. Under any
+key path containing `\SNMP\Parameters\ValidCommunities` the value *names* become `redacted-<n>` and all data except numbers
+is redacted: the SNMP service keeps a community as a value name, Group Policy (`SNMP.admx`) as the text of the values `1`,
+`2`, …
+
+**What collector 0.1.0 leaves to the import.** It writes the raw data `raw:secedit-inf`, `raw:gpresult-xml` and
+`raw:registry-pol` as Windows returns them, and below `ValidCommunities` it replaces the names but not the text of a value. A
+password, token or SNMP community set by a policy is therefore in clear text in the file on the stick. Riegel redacts these
+places at import, stores only the [redacted version](#stored-exports) in the plant folder, and reads every export this way:
+
+- `[Registry Values]` of the security template and `Registry.pol`: the data of values as above (also of `**soft.` entries), and
+  the names of SNMP communities.
+- `gpresult`: `RegistrySetting` values as above; in Group Policy Preferences (registry, environment variables, INI files) the
+  `value` of a secret-like `name` or `property` and every attribute such as `cpassword`; in administrative templates the texts
+  and lists whose label sounds like a secret (the fragments above, `SNMP`, and the word for password in German, French, Spanish
+  and Chinese). The form of the preferences follows Microsoft's specification [MS-GPPREF]; a capture from a real domain is
+  still open.
+- Raw data that cannot be read could hold secrets nobody finds: its content is dropped, the item keeps `status: error`.
+
+Not covered are secrets in other places, for example a password in the command line of a service or in a policy value whose
+name says nothing.
 
 **Pseudonymisation** (`--pseudonymize`, opt-in): local user names, `Winlogon\DefaultUserName`, group member names and
 profile path segments are replaced by `user-<first 8 hex of HMAC-SHA256(key = MachineGuid bytes, lower-invariant
@@ -156,7 +175,7 @@ The constants for these keys are in `ItemKeys` (`ItemKeys.Registry(path)`, `Item
 - **Secrets:** DWORD and QWORD values with a secret-like name (`LimitBlankPasswordUse`, `EnablePlainTextPassword`,
   `DisablePasswordSaving`, `fPromptForPassword` …) stay readable – they are switches that rules check, not secrets
   (deliberately, although their names look like secrets). `DefaultPassword` and `AltDefaultPassword` are always
-  redacted, whatever their type. Under
+  redacted at collection, whatever their type. Under
   `…\SNMP\Parameters\TrapConfiguration` the subkey names become `redacted-<n>` as the value names under
   `ValidCommunities` do.
 - **Derived items** (`parsed:*`, computed by the reader): `parsed:gpresult` may carry `policies: [ { name, gpo } ]`
@@ -418,7 +437,7 @@ Any folder; layout and write rules:
   tailoring.json                    riegel.tailoring/1
   measures.json                     riegel.measures/1
   baselines/<id>.json               riegel.baseline/1 (with source and import time)
-  snapshots/<host>/<file>.snapshot.json (+ .sha256)
+  snapshots/<host>/<file>.snapshot.json (+ .sha256), <HOST>_<time>-<sha8>.snapshot.json (stored exports)
   imports/<yyyyMMddTHHmmssZ>-<6hex>.import.json   riegel.import/1
   runs/<host>/<runId>.results.json  riegel.run/1
   approved/<host>.json              riegel.approved/1
@@ -488,6 +507,20 @@ six characters of SHA-256 over the UTF-8 text of the snapshot SHA-256, the catal
 tailoring and measures SHA-256s and the evaluation time (as written in JSON: `yyyy-MM-ddTHH:mm:ssZ`, fractional
 seconds only when present), joined with line feeds. The same inputs give the same ID and the same bytes.
 
+### Stored exports
+
+`snapshots/<host>/` holds each imported export under its usual name, byte for byte, with one exception: if there is something
+to redact (see *Secrets* [above](#snapshot-riegelsnapshot1)), Riegel stores the redacted version – the same export written by
+Riegel, not gzipped, without the `parsed:*` items the reader computes anyway. The same export always gives the same bytes. The
+sidecar, the run (`snapshot.sha256`) and the evidence pack refer to the stored file; the import record keeps the SHA-256 of the
+file that was imported.
+
+Riegel 1.0.0 stored every export as it was. Such a file stays unchanged, because runs and approved states refer to its SHA-256.
+The next evaluation of the export (*Evaluate again*, `--reevaluate`) stores the redacted version next to it as
+`<HOST>_<yyyyMMddTHHmmssZ>-<first 8 hex of its SHA-256>.snapshot.json`; the new run refers to that file and is a re-evaluation
+(`reEvaluationOf`) of the same export. An import recognises an export in either version; a *different* export with the same host
+name and second is refused (`RGL-0405`).
+
 ## Approved state and import records
 
 `approved/<host>.json` (`riegel.approved/1`): `{ schema, hostName, runId, snapshotSha256, resultsSha256,
@@ -495,7 +528,8 @@ catalogueVersion, registers, approval }` (`approval.approvalRecord` is required 
 
 `imports/<ts>-<6hex>.import.json` (`riegel.import/1`): `{ schema, id, importedAtUtc, collectedByRole?, witnessRole?,
 operatorRole?, files: [ { fileName, sha256, sidecarOk, hostName, collectedAtUtc, collectorName, collectorVersion,
-collectorExeSha256?, isAdmin, options, origin, runId? } ] }`.
+collectorExeSha256?, isAdmin, options, origin, runId? } ] }`. `sha256` is the hash of the imported file; it differs from the
+file in `snapshots/` when Riegel [redacted](#stored-exports) the export.
 
 ## Customer baselines (`riegel.baseline/1`)
 
@@ -712,7 +746,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 - **ImportOptions** (record): `string? CollectedByRole`, `string? WitnessRole`, `string? OperatorRole`, `bool Evaluate`, `ReadLimits? Limits`, `bool SkipKnown` (skip exports already in the plant with a run; if all are known, no import record is written and the returned record has no files)
 - **ImportRecord** (record): `string Schema`, `string Id`, `DateTimeOffset ImportedAtUtc`, `string? CollectedByRole`, `string? WitnessRole`, `string? OperatorRole`, `IReadOnlyList<ImportedFile> Files`
 - **ImportedBaseline** (record): `BaselineRef Baseline`, `bool ContentIncluded`, `IReadOnlyList<Rule> Rules`
-- **ImportedFile** (record): `string FileName`, `string Sha256`, `bool SidecarOk`, `string HostName`, `DateTimeOffset CollectedAtUtc`, `string CollectorName`, `string CollectorVersion`, `string? CollectorExeSha256`, `bool IsAdmin`, `CollectionOptions Options`, `SnapshotOrigin Origin`, `string? RunId`
+- **ImportedFile** (record): `string FileName`, `string Sha256`, `bool SidecarOk`, `string HostName`, `DateTimeOffset CollectedAtUtc`, `string CollectorName`, `string CollectorVersion`, `string? CollectorExeSha256`, `bool IsAdmin`, `CollectionOptions Options`, `SnapshotOrigin Origin`, `string? RunId`, `bool IsSourceOf(Run run)`
 - **InventoryCheck** (record : CheckSpec): `InventoryRenderer Renderer`, `IReadOnlyList<string> Items`
 - **InventoryRenderer** (enum): LocalAdmins, RemoteAccessTools, RdpState, DefenderExclusions, Shares, AdminShares, NetworkFacts, AppControlState, Wireless
 - **IssueSeverity** (enum): Warning, Error
@@ -907,7 +941,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 - **IRemediationWriter** (interface): `RemediationOutput Write(Run r, Snapshot s, ICatalogue c, RegisterSet reg, string outDir, string lang)`
 - **IReportDataBuilder** (interface): `ReportData Build(ReportRequest r)`, `SummaryData BuildSummary(IReadOnlyList<Plant> plants, DateOnly d, string lang)`, `TargetConfigData BuildTargetConfig(Plant p, string? groupId, string lang)`, `ApprovalSheetData BuildApprovalSheet(Plant p, IReadOnlyList<string>? ids, string lang)`, `CollectionRecordData BuildCollectionRecord(Plant p, string importId, string lang)`
 - **IRunComparer** (interface): `RunComparison Compare(Run? from, Snapshot? fromSnapshot, Run to, Snapshot toSnapshot, ComparisonBasis b)`, `SampleComparison CompareSnapshots(Snapshot packed, Snapshot fresh)`
-- **IRunFreshness** (interface): `IReadOnlyList<RunFreshness> Check(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<Run> NotReproducible(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<RuleResult> WithRegisters(Plant p, Run run, RegisterSet current)`
+- **IRunFreshness** (interface): `IReadOnlyList<RunFreshness> Check(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<Run> NotReproducible(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<Run> Unredacted(Plant p, IReadOnlyList<Run> runs)`, `IReadOnlyList<RuleResult> WithRegisters(Plant p, Run run, RegisterSet current)`
 - **IRunService** (interface): `Run EvaluateAndStore(Plant p, string snapshotPath, RunOptions o)`, `Run EvaluateOnly(Snapshot s, RunOptions o)`
 - **IScoring** (interface): `(RunSummary, IReadOnlyList<CategoryScore>) Score(IReadOnlyList<RuleResult> r, ICatalogue c, Run? previous, bool isDc)`
 - **ISnapshotReader** (interface): `Snapshot Read(string path, ReadLimits l)`, `HashCheck VerifySidecar(string path)`, `Snapshot FromBuiltinBundle(string folder, ReadLimits l)`

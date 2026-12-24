@@ -1854,6 +1854,9 @@ Mit Nein zuerst auf der Seite „Rechner“ die Rolle zuordnen (Gruppen und Roll
   <data name="Notice_RoleTemplateImported" xml:space="preserve">
     <value>Geltungsbereich: {0}.</value>
   </data>
+  <data name="Notice_ExportUnredacted" xml:space="preserve">
+    <value>Die abgelegten Exporte dieser Rechner enthalten noch Geheimnisse im Klartext und liegen so im Nachweispaket: {0}. „Neu auswerten“ außerhalb des Prüfermodus legt geschwärzte Fassungen ab; danach das Paket neu erstellen.</value>
+  </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>Das Dokument zeigt Ergebnisse von vor der letzten Änderung an Registern, Einstellungen oder Regelwerk: {0}</value>
   </data>

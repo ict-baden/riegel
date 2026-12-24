@@ -7,6 +7,7 @@ using Riegel.Core.Services;
 using Riegel.Core.Settings;
 using Riegel.Platform.Windows;
 using Riegel.Session;
+using Riegel.Tests.Cli;
 using Riegel.Tests.TestSupport;
 using Riegel.UI;
 using Riegel.ViewModels;
@@ -135,5 +136,41 @@ public sealed class ReportFreshnessAppTests
         var e = await Assert.ThrowsAsync<RiegelException>(() => session.GenerateAsync(request));
         Assert.Equal(RglCodesDataOutputs.RunOutdated, e.Code);
         Assert.False(Directory.Exists(request.OutDir));
+    });
+
+    /// <summary>
+    /// Export mit Geheimnissen, ungeschwärzt abgelegt von Riegel 1.0.0: Vor dem Nachweispaket wertet Riegel neu aus und packt die
+    /// geschwärzte Fassung; im Prüfermodus bleibt nur die Warnung.
+    /// </summary>
+    [Fact]
+    public void Nachweispaket_mit_ungeschwaerzt_abgelegtem_Export() => With(async (session, vm, _, temp) =>
+    {
+        var folder = session.Plant!.Folder;
+        var export = StoredSecretsTests.WithSecrets(DateTimeOffset.UtcNow.AddDays(-1)).WriteTo(temp.Sub("geheim"));
+        await session.ImportAsync([export], null, null, writeRecord: false);
+        OldStorage.Restore(folder, export);
+        var notices = new List<(NoticeKind Kind, string Text)>();
+        session.Notice += (kind, text) => notices.Add((kind, text));
+
+        await session.OpenAsync(folder, readOnly: true);
+        Assert.True(HoldsSecret(await session.GenerateAsync(Report(temp, evidence: true))));
+        Assert.Equal((NoticeKind.Warning, Loc.F("Notice_ExportUnredacted", Host)), notices[^1]);
+
+        await session.OpenAsync(folder, readOnly: false);
+        notices.Clear();
+        var files = await session.GenerateAsync(Report(temp, evidence: true));
+        Assert.DoesNotContain(notices, n => n.Kind == NoticeKind.Warning);
+        Assert.False(HoldsSecret(files));
+        Assert.Equal(VerifyStatus.Reproduced, Verify(files));
+        // Herkunft und Sammler stehen im Importnachweis der ungeschwärzten Datei
+        vm.Machines.Selected = vm.Machines.Rows.Single(r => r.Host == Host);
+        Assert.Contains(vm.Machines.Collection, x => x.Key == Loc.T("Machines_Origin"));
+
+        static bool HoldsSecret(IReadOnlyList<string> files)
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(files.Single(f => f.EndsWith(".zip", StringComparison.Ordinal)));
+            return zip.Entries.Where(e => e.FullName.EndsWith(".snapshot.json", StringComparison.Ordinal))
+                .Any(e => new StreamReader(e.Open()).ReadToEnd().Contains("geheim-inf", StringComparison.Ordinal));
+        }
     });
 }

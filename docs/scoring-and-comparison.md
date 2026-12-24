@@ -74,7 +74,8 @@ snapshot, catalogue and registers, so batch imports and re-evaluations never col
 - **Previous run:** the newest run of a *different* snapshot of the same machine whose collection time is not later
   than this snapshot's (ordered by `CollectedAtUtc`, then evaluation time). A batch import of old exports in any order
   therefore finds the right predecessor.
-- **Re-evaluation:** evaluating the same snapshot again (same SHA-256, e.g. with a new catalogue or changed registers)
+- **Re-evaluation:** evaluating the same snapshot again (same SHA-256 or same collection time, e.g. with a new catalogue or
+  changed registers, or the [redacted version](file-formats.md#stored-exports) of an export stored earlier)
   creates a run with `reEvaluationOf` = the first run of that snapshot. Within the same second its evaluation time moves on
   by one second, so that the later evaluation is always the newest run. It is not a new state of the machine: its
   previous run is still the run of the preceding snapshot.

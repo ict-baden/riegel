@@ -133,6 +133,12 @@ public interface IRunFreshness
     IReadOnlyList<Run> NotReproducible(Plant p, IReadOnlyList<Run> runs);
 
     /// <summary>
+    /// Läufe, deren Export noch Geheimnisse im Klartext enthält, weil ihn eine ältere Version ungeschwärzt abgelegt hat: So käme
+    /// er ins Nachweispaket. Eine neue Auswertung legt die geschwärzte Fassung an.
+    /// </summary>
+    IReadOnlyList<Run> Unredacted(Plant p, IReadOnlyList<Run> runs);
+
+    /// <summary>
     /// Die Ergebnisse eines Laufs mit den Registern <paramref name="current"/> statt denen des Laufs (Status, Kennzeichen,
     /// Einträge): zeigt, was inzwischen beantragt oder freigegeben ist, bevor der Rechner neu ausgewertet wurde.
     /// </summary>

@@ -225,8 +225,6 @@ internal sealed class EvidenceWriter(RiegelServices services, Func<ICatalogue> c
     {
         var imports = Path.Combine(folder, "imports");
         if (!Directory.Exists(imports)) return;
-        var runIds = runs.Select(x => x.Run.Id).ToHashSet(StringComparer.Ordinal);
-        var shas = runs.Select(x => x.Run.Snapshot.Sha256.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(imports, "*.import.json").Order(StringComparer.Ordinal))
         {
             var id = Path.GetFileName(file)[..^".import.json".Length];
@@ -237,7 +235,7 @@ internal sealed class EvidenceWriter(RiegelServices services, Func<ICatalogue> c
             ImportRecord record;
             try { record = RiegelJson.Deserialize<ImportRecord>(bytes); }
             catch (RiegelException) { continue; }
-            if (record.Files.Any(f => (f.RunId is { } rid && runIds.Contains(rid)) || shas.Contains(f.Sha256.ToLowerInvariant())))
+            if (record.Files.Any(f => runs.Any(x => f.IsSourceOf(x.Run))))
                 add(EvidenceLayout.Import(id), bytes);
         }
     }

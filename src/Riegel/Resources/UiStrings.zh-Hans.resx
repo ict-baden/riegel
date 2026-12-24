@@ -1855,6 +1855,9 @@
   <data name="Notice_RoleTemplateImported" xml:space="preserve">
     <value>适用范围：{0}。</value>
   </data>
+  <data name="Notice_ExportUnredacted" xml:space="preserve">
+    <value>这些计算机的已存导出文件仍包含明文机密信息，并原样包含在证据包中：{0}。在审核员模式之外使用“重新评估”可保存脱敏副本；随后请重新创建证据包。</value>
+  </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>文档显示的是登记册、设置或规则目录最近一次更改之前的结果：{0}</value>
   </data>

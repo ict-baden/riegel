@@ -86,13 +86,18 @@ internal sealed class SnapshotReader : ISnapshotReader
         if (!info.Exists) throw RiegelException.Common(RglCodesCommon.NotFound, path);
         if (info.Length > l.MaxSnapshotBytes) throw RglCodesParsing.Error(RglCodesParsing.SnapshotTooLarge, info.Name, l.MaxSnapshotBytes);
         var raw = TextFiles.ReadCapped(path, l.MaxSnapshotBytes, RglCodesParsing.SnapshotTooLarge);
-        if (raw.Length < 2 || raw[0] != 0x1F || raw[1] != 0x8B)
-        {
-            if (path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, info.Name);
-            return raw;
-        }
+        if (!IsGzip(raw) && path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, info.Name);
+        return Unpack(raw, info.Name, l);
+    }
+
+    private static bool IsGzip(byte[] raw) => raw is [0x1F, 0x8B, ..];
+
+    /// <summary>Inhalt einer Exportdatei; gzip gedeckelt entpackt.</summary>
+    internal static byte[] Unpack(byte[] raw, string source, ReadLimits l)
+    {
+        if (!IsGzip(raw)) return raw;
         // Kopf (10 Bytes) und Abschluss (CRC32 und Länge, 8 Bytes) braucht jede gzip-Datei (RFC 1952)
-        if (raw.Length < 18) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, info.Name);
+        if (raw.Length < 18) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, source);
         try
         {
             using var gzip = new GZipStream(new MemoryStream(raw), CompressionMode.Decompress);
@@ -101,15 +106,15 @@ internal sealed class SnapshotReader : ISnapshotReader
             int read;
             while ((read = gzip.Read(chunk, 0, chunk.Length)) > 0)
             {
-                if (buffer.Length + read > l.MaxSnapshotBytes) throw RglCodesParsing.Error(RglCodesParsing.SnapshotTooLarge, info.Name, l.MaxSnapshotBytes);
+                if (buffer.Length + read > l.MaxSnapshotBytes) throw RglCodesParsing.Error(RglCodesParsing.SnapshotTooLarge, source, l.MaxSnapshotBytes);
                 buffer.Write(chunk, 0, read);
             }
-            if (buffer.Length == 0) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, info.Name);
+            if (buffer.Length == 0) throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, source);
             return buffer.ToArray();
         }
         catch (InvalidDataException)
         {
-            throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, info.Name);
+            throw RglCodesParsing.Error(RglCodesParsing.GzipInvalid, source);
         }
     }
 

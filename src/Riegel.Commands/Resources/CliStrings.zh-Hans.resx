@@ -769,6 +769,12 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   <data name="Cli_ReevaluateSkipped" xml:space="preserve">
     <value>警告：未重新评估 {0} – {1}</value>
   </data>
+  <data name="Cli_ExportUnredacted_one" xml:space="preserve">
+    <value>警告：{0} 台计算机的已存导出文件仍包含明文机密信息，并将原样放入证据包：{1}。report --evidence --reevaluate 会保存脱敏副本并将其打包。</value>
+  </data>
+  <data name="Cli_ExportUnredacted_other" xml:space="preserve">
+    <value>警告：{0} 台计算机的已存导出文件仍包含明文机密信息，并将原样放入证据包：{1}。report --evidence --reevaluate 会保存脱敏副本并将其打包。</value>
+  </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>警告：评估之后登记册、设置、基线或规则目录已更改；{0} 台计算机的结果是更改前的：{1}。请使用 report --reevaluate 重新评估。</value>
   </data>

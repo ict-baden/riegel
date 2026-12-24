@@ -116,7 +116,7 @@ internal sealed class PlantView
     /// <summary>Import-Nachweis, in dem ein Lauf entstand (oder der seinen Export brachte).</summary>
     public string? ImportOf(Run run) =>
         Imports.FirstOrDefault(i => i.Files.Any(f => f.RunId == run.Id || (run.ReEvaluationOf is not null && f.RunId == run.ReEvaluationOf)))?.Id
-        ?? Imports.FirstOrDefault(i => i.Files.Any(f => string.Equals(f.Sha256, run.Snapshot.Sha256, StringComparison.OrdinalIgnoreCase)))?.Id;
+        ?? Imports.FirstOrDefault(i => i.Files.Any(f => f.IsSourceOf(run)))?.Id;
 
     /// <summary>Gruppe eines Rechners laut Anlage.</summary>
     public MachineGroup? GroupOf(string host)

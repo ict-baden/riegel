@@ -1855,6 +1855,9 @@ Elija No para asignar antes la función en la página de equipos (Grupos y funci
   <data name="Notice_RoleTemplateImported" xml:space="preserve">
     <value>Alcance: {0}.</value>
   </data>
+  <data name="Notice_ExportUnredacted" xml:space="preserve">
+    <value>Las exportaciones guardadas de estos equipos todavía contienen secretos en texto claro y están así en el paquete de evidencias: {0}. «Evaluar de nuevo» fuera del modo auditor guarda copias con los secretos ocultos; después cree de nuevo el paquete.</value>
+  </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>El documento muestra resultados anteriores al último cambio de registros, ajustes o catálogo de reglas: {0}</value>
   </data>

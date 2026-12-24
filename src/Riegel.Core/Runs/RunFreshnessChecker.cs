@@ -8,6 +8,7 @@ using Riegel.Core.Localization;
 using Riegel.Core.Model;
 using Riegel.Core.Registers;
 using Riegel.Core.Services;
+using Riegel.Core.Snapshots;
 
 namespace Riegel.Core.Runs;
 
@@ -27,6 +28,7 @@ internal sealed class RunFreshnessChecker(RiegelServices services) : IRunFreshne
     private const int MaxParallel = 4;
 
     private readonly ConcurrentDictionary<string, bool> _evaluationChanged = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> _unredacted = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<RunFreshness> Check(Plant p, IReadOnlyList<Run> runs)
     {
@@ -47,6 +49,20 @@ internal sealed class RunFreshnessChecker(RiegelServices services) : IRunFreshne
             var used = run.Registers == current.Hashes ? current : AsUsed(run.Registers, p);
             return used is null || Differ(run, services.Registers.Apply(run.Results, used, p, run.HostName, run.EvaluationDate)) ? run : null;
         }).OfType<Run>()];
+    }
+
+    public IReadOnlyList<Run> Unredacted(Plant p, IReadOnlyList<Run> runs) =>
+        runs.Count == 0 ? [] : [.. Each(runs, run => _unredacted.GetOrAdd(run.Snapshot.Sha256, _ => HoldsSecrets(p, run)) ? run : null).OfType<Run>()];
+
+    private bool HoldsSecrets(Plant p, Run run)
+    {
+        // Ein fehlender oder unlesbarer Export kommt auch in kein Nachweispaket
+        try
+        {
+            var export = services.Plants.RunSnapshotPath(p, run);
+            return SnapshotRedaction.Redacted(File.ReadAllBytes(export), Path.GetFileName(export), ReadLimits.Default) is not null;
+        }
+        catch (Exception e) when (e is RiegelException or IOException or UnauthorizedAccessException) { return false; }
     }
 
     private static List<T> Each<T>(IReadOnlyList<Run> runs, Func<Run, T> check)

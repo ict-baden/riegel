@@ -7,6 +7,7 @@ using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Plants;
 using Riegel.Core.Services;
+using Riegel.Core.Snapshots;
 
 namespace Riegel.Core.Runs;
 
@@ -14,7 +15,7 @@ namespace Riegel.Core.Runs;
 /// Auswerten und speichern (spec 2.7, 2.8, 7.6): Export lesen, Fakten ableiten, Regeln auswerten, Register anwenden,
 /// mit dem vorigen Lauf (bzw. dem freigegebenen Stand) vergleichen, Flags der Zeitbasis setzen, werten, speichern.
 /// <list type="bullet">
-/// <item>Vorheriger Lauf = neuester Lauf eines anderen Exports mit CollectedAtUtc ≤ dem eigenen; derselbe Export
+/// <item>Vorheriger Lauf = neuester Lauf eines anderen Exports mit CollectedAtUtc &lt; dem eigenen; derselbe Export
 /// erneut ausgewertet ergibt <c>reEvaluationOf</c> (kein neuer Stand).</item>
 /// <item>Regression: Vergleichsbasis pass, exception, notApplicable oder outOfScope, jetzt fail – außer die Basis war
 /// exception und nur deren Ausnahme ist abgelaufen. Regel ohne Ergebnis in der Basis: <c>NewRule</c>.</item>
@@ -46,7 +47,7 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
             // Bordmittel-Paket: als Export gespeichert, das Paket selbst nie
             snapshot = services.Snapshots.FromBuiltinBundle(snapshotPath, limits);
             var bytes = RiegelJson.SerializeToUtf8Bytes(snapshot);
-            var path = store ? PlantFiles.StoreSnapshot(folder!, snapshot, bytes, gzip: false) : null;
+            var path = store ? PlantFiles.StoreSnapshot(folder!, snapshot, bytes, gzip: false, limits) : null;
             reference = new FileRef(path is null ? SnapshotFile.FileName(snapshot.Machine.HostName, snapshot.CollectedAtUtc) : PlantFiles.Relative(folder!, path)!,
                 Hashes.Sha256Hex(bytes));
         }
@@ -55,11 +56,19 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
             snapshot = services.Snapshots.Read(snapshotPath, limits);
             var sha = Hashes.Sha256File(snapshotPath);
             var inside = folder is null ? null : PlantFiles.Relative(folder, snapshotPath);
-            if (inside is null && store)
+            if (store)
             {
-                var stored = PlantFiles.StoreSnapshot(folder!, snapshot, File.ReadAllBytes(snapshotPath),
-                    snapshotPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase));
-                inside = PlantFiles.Relative(folder!, stored);
+                // Rohdaten mit Geheimnissen: Der Lauf gehört zur geschwärzten Fassung, auch wenn der Export schon ungeschwärzt
+                // in der Anlage liegt (abgelegt von einer älteren Version; die Datei bleibt, frühere Läufe verweisen auf sie)
+                var content = File.ReadAllBytes(snapshotPath);
+                var redacted = SnapshotRedaction.Redacted(content, Path.GetFileName(snapshotPath), limits);
+                if (inside is null || redacted is not null)
+                {
+                    var stored = PlantFiles.StoreSnapshot(folder!, snapshot, redacted ?? content,
+                        redacted is null && snapshotPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase), limits);
+                    inside = PlantFiles.Relative(folder!, stored);
+                    if (redacted is not null) (snapshot, sha) = (services.Snapshots.Read(stored, limits), Hashes.Sha256Hex(redacted));
+                }
             }
             reference = new FileRef(inside ?? Path.GetFileName(snapshotPath), sha);
         }
@@ -95,9 +104,11 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
         var hashes = registers?.Hashes ?? RegisterHashes.Empty;
         var id = RunIds.Create(now, snapshotRef.Sha256, catalogue.Sha256, hashes);
         var known = plant?.Folder is null ? [] : services.Plants.ListRuns(plant, host);
+        // Ungeschwärzt und geschwärzt abgelegt hat derselbe Export verschiedene Prüfsummen; je Rechner gibt es einen je Zeitpunkt
+        bool SameExport(RunInfo r) => r.SnapshotSha256 == snapshotRef.Sha256 || r.CollectedAtUtc == s.CollectedAtUtc;
         // Zwei Auswertungen desselben Exports im selben Augenblick (Skript, feste Uhr der Demo): Die neue muss auch als
         // neueste gelten, sonst entschiede die Prüfziffer der ID. Gleiche Eingaben ergeben weiter denselben Lauf.
-        if (store && known.LastOrDefault(r => r.SnapshotSha256 == snapshotRef.Sha256) is { } last && last.Id != id
+        if (store && known.LastOrDefault(SameExport) is { } last && last.Id != id
             && last.EvaluatedAtUtc >= now && last.EvaluatedAtUtc - now < MaxClockStep)
         {
             now = last.EvaluatedAtUtc.AddSeconds(1);
@@ -118,10 +129,10 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
         if (plant?.Folder is not null)
         {
             var runs = known.Where(r => r.Id != id).ToList();
-            var original = runs.Where(r => r.SnapshotSha256 == snapshotRef.Sha256)
+            var original = runs.Where(SameExport)
                 .OrderBy(r => r.EvaluatedAtUtc).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
             reEvaluationOf = original is null ? null : original.ReEvaluationOf ?? original.Id;
-            var previousInfo = runs.Where(r => r.SnapshotSha256 != snapshotRef.Sha256 && r.CollectedAtUtc <= s.CollectedAtUtc)
+            var previousInfo = runs.Where(r => !SameExport(r) && r.CollectedAtUtc <= s.CollectedAtUtc)
                 .OrderBy(r => r.CollectedAtUtc).ThenBy(r => r.EvaluatedAtUtc).ThenBy(r => r.Id, StringComparer.Ordinal).LastOrDefault();
             previous = previousInfo is null ? null : services.Plants.LoadRun(plant, previousInfo.Id);
             approved = services.Plants.LoadApproved(plant, host);

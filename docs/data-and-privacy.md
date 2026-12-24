@@ -45,8 +45,12 @@ baselines are never started.
 | Execution traces | Prefetch, AmCache/ShimCache | that a program ran (written by Windows) | Windows |
 | Security log events | Windows Security log | 4688 (process creation, if audited), 4798/4799 (group memberships enumerated), privilege use – the IDs per runner are in the read-only proof | the log's retention |
 
-The collector writes nothing else, starts only `secedit` and `gpresult` (none with `--minimal`), and never reads
-passwords: values with secret-like names are written as "redacted" ([File formats › Item encodings](file-formats.md#item-encodings)).
+The collector writes nothing else and starts only `secedit` and `gpresult` (none with `--minimal`). Registry values with
+secret-like names are written as "redacted". **The raw data of `secedit`, `gpresult` and `Registry.pol` is written as Windows
+returns it** (collector 0.1.0 and `collect`): if a policy sets a password, a token or an SNMP community, it is in clear text in
+the snapshot on the stick. Riegel redacts these places at import and does not store them in the plant folder
+([File formats › Secrets](file-formats.md#snapshot-riegelsnapshot1)). Treat the file on the stick as confidential and delete it
+after the import. Redaction while collecting needs a new collector version and is planned for it.
 
 ## Built-in-commands bundle
 
@@ -68,13 +72,21 @@ The plant folder is the customer's evidence record. Riegel writes into it only o
 | `riegel-plant.json` | plant, groups, machines, machine identity (type, serial and order number, delivery date, builder, location), settings | names only if someone types them into free-text fields |
 | `exceptions.json`, `tailoring.json`, `measures.json` | registers: rule, scope, reason, justification, reference, approving **role**, date, approval record; measures with owner role, due date, ticket | `approvedByName` is optional and empty unless entered; free texts |
 | `history\…` | append-only copies of every saved register, plant file and approved state | as above |
-| `snapshots\<host>\*.snapshot.json` + `.sha256` | the imported exports | see below |
+| `snapshots\<host>\*.snapshot.json` + `.sha256` | the imported exports, redacted ([stored exports](file-formats.md#stored-exports)) | see below |
 | `imports\*.import.json` | import record: time, file hashes, collecting role, witness role, operator role | roles only |
 | `runs\<host>\*.results.json` | one result per rule with expected and actual value, value source, evidence keys | actual values can name accounts (e.g. members of the local Administrators group) |
 | `approved\<host>.json` | approved state: run, hashes, approving role, date, approval record | `approvedByName` if entered |
 | `baselines\<id>.json` | imported customer baselines | none |
 | `reports\<timestamp>\`, `remediation\<host>\<run>\` | generated documents | as the reports |
 | `.riegel.lock` | lock file while registers are written | none |
+
+**Exports stored by Riegel 1.0.0** are unchanged copies of the imported files and can still hold such secrets. Riegel does not
+change them, because runs and approved states refer to their SHA-256. *Evaluate again* in the app, `report --reevaluate
+--evidence` or `import <plant>\snapshots --plant <plant> --reevaluate` stores a redacted version next to the newest export of each
+machine, and the evidence pack then contains that one. The app does this on its own before it writes a pack; `report --evidence`
+without `--reevaluate` and the auditor mode warn with the machine names. The old file can be deleted once the earlier runs of
+this export are no longer needed: without it they cannot be compared or evaluated any more. Evidence packs that you have
+already handed over do not change: check them if your policies contain secrets.
 
 ## What a snapshot contains
 
@@ -110,7 +122,8 @@ domain member is still open. Network data in it: the **default gateway address**
 - **PDF and Excel** contain host names, findings with actual values (which can name accounts), the registers and the
   machine identity. The default confidentiality marking is on every page.
 - **The evidence pack** (`Riegel-Evidence_<plant>_<date>.zip`) contains the newest snapshot and run per machine, the
-  registers as used, the plant file, the catalogue and the documents – it is as confidential as the plant folder.
+  registers as used, the plant file, the catalogue and the documents – it is as confidential as the plant folder. The
+  snapshot is the stored one, without the secrets Riegel redacts at import.
   Customer baselines go in only as metadata unless `--include-baseline-content` is given.
 - **Remediation files** contain old values of the machine for the rollback `.reg`; they never contain values that were
   redacted.

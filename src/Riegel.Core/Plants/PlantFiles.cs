@@ -2,6 +2,7 @@
 using System.Text;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
+using Riegel.Core.Snapshots;
 
 namespace Riegel.Core.Plants;
 
@@ -171,13 +172,13 @@ internal static class PlantFiles
     }
 
     /// <summary>
-    /// Export in <c>snapshots/&lt;host&gt;/</c> ablegen (Name nach <see cref="SnapshotFile.FileName"/>) und Begleitdatei
-    /// mit dem SHA-256 der abgelegten Datei schreiben. Liegt dort schon dieselbe Datei, bleibt sie; eine andere Datei
-    /// mit demselben Namen ist RGL-0405. Gibt den vollständigen Pfad zurück.
+    /// Export in <c>snapshots/&lt;host&gt;/</c> ablegen (Name nach <see cref="SnapshotTarget(string, Snapshot, byte[], bool, ReadLimits)"/>)
+    /// und Begleitdatei mit dem SHA-256 der abgelegten Datei schreiben. Liegt dort schon dieselbe Datei, bleibt sie; ein
+    /// anderer Export mit demselben Namen ist RGL-0405. Gibt den vollständigen Pfad zurück.
     /// </summary>
-    public static string StoreSnapshot(string folder, Snapshot snapshot, byte[] content, bool gzip)
+    public static string StoreSnapshot(string folder, Snapshot snapshot, byte[] content, bool gzip, ReadLimits limits)
     {
-        var target = SnapshotTarget(folder, snapshot, gzip);
+        var target = SnapshotTarget(folder, snapshot, content, gzip, limits);
         var sha = Hashes.Sha256Hex(content);
         if (File.Exists(target))
         {
@@ -198,6 +199,29 @@ internal static class PlantFiles
     public static string SnapshotTarget(string folder, Snapshot snapshot, bool gzip) =>
         Path.Combine(HostDirectory(Path.Combine(folder, Snapshots), snapshot.Machine.HostName),
             SnapshotFile.FileName(snapshot.Machine.HostName, snapshot.CollectedAtUtc, gzip));
+
+    /// <summary>
+    /// Ablageort für genau diesen Inhalt. Liegt unter dem üblichen Namen derselbe Export mit weniger Schwärzung (abgelegt von
+    /// einer älteren Version), bleibt er unverändert – Läufe und freigegebene Stände hängen an seinem SHA-256 –, und
+    /// der neue Inhalt kommt daneben: <c>&lt;HOST&gt;_&lt;Zeit&gt;-&lt;sha8&gt;.snapshot.json</c>. Ein anderer Export: RGL-0405.
+    /// </summary>
+    public static string SnapshotTarget(string folder, Snapshot snapshot, byte[] content, bool gzip, ReadLimits limits)
+    {
+        var target = SnapshotTarget(folder, snapshot, gzip);
+        var sha = Hashes.Sha256Hex(content);
+        if (!File.Exists(target) || Hashes.Sha256File(target) == sha) return target;
+        if (!SameExport(target, content, limits)) throw RglCodesWorkflow.Error(RglCodesWorkflow.SnapshotConflict, Relative(folder, target));
+        var extension = gzip ? SnapshotFile.GzipExtension : SnapshotFile.Extension;
+        return target[..^extension.Length] + "-" + Hashes.Short(sha) + extension;
+    }
+
+    /// <summary>Enthält die Datei denselben Export wie <paramref name="content"/>, höchstens verschieden geschwärzt? Eine unlesbare nicht.</summary>
+    public static bool SameExport(string file, byte[] content, ReadLimits limits)
+    {
+        if (new FileInfo(file).Length > limits.MaxSnapshotBytes) return false;
+        try { return SnapshotRedaction.SameExport(File.ReadAllBytes(file), content, Path.GetFileName(file), limits); }
+        catch (RiegelException) { return false; }
+    }
 
     /// <summary>JSON eines Riegel-Typs (wie <see cref="RiegelJson.SerializeToUtf8Bytes{T}"/>) atomar schreiben; gibt den SHA-256 zurück.</summary>
     public static string WriteJson<T>(string path, T value, out byte[] bytes)

@@ -791,6 +791,14 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
     <value>Warning: {0} was not evaluated again – {1}</value>
     <comment>stderr; {0} = machine, {1} = code and reason</comment>
   </data>
+  <data name="Cli_ExportUnredacted_one" xml:space="preserve">
+    <value>Warning: the stored export of {0} machine still contains secrets in clear text, and the evidence pack contains it as it is: {1}. report --evidence --reevaluate stores a redacted copy and packs that one.</value>
+    <comment>plural form for 1; stderr, {0} = number, {1} = machine names</comment>
+  </data>
+  <data name="Cli_ExportUnredacted_other" xml:space="preserve">
+    <value>Warning: the stored exports of {0} machines still contain secrets in clear text, and the evidence pack contains them as they are: {1}. report --evidence --reevaluate stores redacted copies and packs those.</value>
+    <comment>plural form for other counts</comment>
+  </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of {0} machine are from before: {1}. Evaluate it again with report --reevaluate.</value>
     <comment>plural form for 1; stderr, {0} = number, {1} = machine names</comment>

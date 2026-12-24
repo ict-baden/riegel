@@ -481,8 +481,19 @@ internal sealed partial class AppSession
         Report(NoticeKind.Success, Loc.P("Notice_DocumentWritten", files.Count, files.Count, d.OutDir));
         if (d.Kind is DocumentKind.PlantReport or DocumentKind.Evidence && OutdatedIn(plant, d) is { Count: > 0 } outdated)
             Report(NoticeKind.Warning, Loc.F("Notice_ReportOutdated", string.Join(", ", outdated)));
+        if (await UnredactedInAsync(plant, d) is { Count: > 0 } unredacted)
+            Report(NoticeKind.Warning, Loc.F("Notice_ExportUnredacted", string.Join(", ", unredacted)));
         return files;
     }
+
+    private static bool HasEvidence(DocumentRequest d) => d.Kind == DocumentKind.Evidence || (d.Kind == DocumentKind.PlantReport && d.Evidence);
+
+    private static List<Run> LatestIn(PlantContext plant, DocumentRequest d) =>
+        [.. plant.Machines.Where(m => d.Hosts is null || d.Hosts.Contains(m.HostName, StringComparer.OrdinalIgnoreCase)).Select(m => m.Latest).OfType<Run>()];
+
+    /// <summary>Rechner, deren Export mit Geheimnissen im Klartext in das Nachweispaket käme (abgelegt von einer älteren Version).</summary>
+    private async Task<IReadOnlyList<string>> UnredactedInAsync(PlantContext plant, DocumentRequest d) => !HasEvidence(d) ? []
+        : await Work(Loc.T("Busy_Report"), () => plant.Services.Freshness.Unredacted(plant.Plant, LatestIn(plant, d)).Select(r => r.HostName).ToList());
 
     private static List<string> OutdatedIn(PlantContext plant, DocumentRequest d) =>
         [.. plant.OutdatedHosts.Where(h => d.Hosts is null || d.Hosts.Contains(h, StringComparer.OrdinalIgnoreCase))];
@@ -490,20 +501,23 @@ internal sealed partial class AppSession
     /// <summary>
     /// Bericht und Nachweispaket zeigen gespeicherte Läufe: Rechner, deren Lauf nicht mehr zur Anlage passt, vorher neu
     /// auswerten. Im Prüfermodus geht das nicht; der Bericht entsteht dann mit einem Hinweis, ein Paket, das verify nicht
-    /// bestätigen könnte, gar nicht (RGL-0575).
+    /// bestätigen könnte, gar nicht (RGL-0575). Für das Paket ebenso Rechner, deren Export noch ungeschwärzt abliegt.
     /// </summary>
     private async Task<PlantContext> RefreshForAsync(PlantContext plant, DocumentRequest d)
     {
         if (d.Kind is not (DocumentKind.PlantReport or DocumentKind.Evidence)) return plant;
-        if (!plant.ReadOnly && OutdatedIn(plant, d) is { Count: > 0 } outdated)
+        if (!plant.ReadOnly)
         {
-            await ReEvaluateAsync(outdated);
-            plant = RequirePlant();
+            List<string> again = [.. OutdatedIn(plant, d).Union(await UnredactedInAsync(plant, d), StringComparer.OrdinalIgnoreCase)];
+            if (again.Count > 0)
+            {
+                await ReEvaluateAsync(again);
+                plant = RequirePlant();
+            }
         }
-        if (d.Kind == DocumentKind.Evidence || d.Evidence)
+        if (HasEvidence(d))
         {
-            var runs = plant.Machines.Where(m => d.Hosts is null || d.Hosts.Contains(m.HostName, StringComparer.OrdinalIgnoreCase)).Select(m => m.Latest).OfType<Run>().ToList();
-            var changed = await Work(Loc.T("Busy_Report"), () => plant.Services.Freshness.NotReproducible(plant.Plant, runs));
+            var changed = await Work(Loc.T("Busy_Report"), () => plant.Services.Freshness.NotReproducible(plant.Plant, LatestIn(plant, d)));
             if (changed.Count > 0)
                 throw new RiegelException(RglCodesDataOutputs.RunOutdated,
                     RglCodesDataOutputs.Message(RglCodesDataOutputs.RunOutdated, string.Join(", ", changed.Select(r => r.HostName))));

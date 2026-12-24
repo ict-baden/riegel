@@ -775,6 +775,12 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   <data name="Cli_ReevaluateSkipped" xml:space="preserve">
     <value>Advertencia: {0} no se ha vuelto a evaluar – {1}</value>
   </data>
+  <data name="Cli_ExportUnredacted_one" xml:space="preserve">
+    <value>Advertencia: la exportación guardada de {0} equipo todavía contiene secretos en texto claro y se incluye así en el paquete de evidencias: {1}. report --evidence --reevaluate guarda una copia con los secretos ocultos y empaqueta esa.</value>
+  </data>
+  <data name="Cli_ExportUnredacted_other" xml:space="preserve">
+    <value>Advertencia: las exportaciones guardadas de {0} equipos todavía contienen secretos en texto claro y se incluyen así en el paquete de evidencias: {1}. report --evidence --reevaluate guarda copias con los secretos ocultos y empaqueta esas.</value>
+  </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>Advertencia: los registros, los ajustes, las líneas base o el catálogo de reglas cambiaron después de la evaluación; los resultados de {0} equipo son anteriores: {1}. Evalúelo de nuevo con report --reevaluate.</value>
   </data>

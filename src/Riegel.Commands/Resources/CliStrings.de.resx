@@ -774,6 +774,12 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   <data name="Cli_ReevaluateSkipped" xml:space="preserve">
     <value>Warnung: {0} wurde nicht neu ausgewertet – {1}</value>
   </data>
+  <data name="Cli_ExportUnredacted_one" xml:space="preserve">
+    <value>Warnung: Der abgelegte Export von {0} Rechner enthält noch Geheimnisse im Klartext und kommt so ins Nachweispaket: {1}. report --evidence --reevaluate legt eine geschwärzte Fassung ab und packt diese ein.</value>
+  </data>
+  <data name="Cli_ExportUnredacted_other" xml:space="preserve">
+    <value>Warnung: Die abgelegten Exporte von {0} Rechnern enthalten noch Geheimnisse im Klartext und kommen so ins Nachweispaket: {1}. report --evidence --reevaluate legt geschwärzte Fassungen ab und packt diese ein.</value>
+  </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>Warnung: Register, Einstellungen, Baselines oder Regelwerk wurden nach der Auswertung geändert; die Ergebnisse von {0} Rechner sind von vorher: {1}. Mit report --reevaluate neu auswerten.</value>
   </data>

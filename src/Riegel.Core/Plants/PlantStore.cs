@@ -3,6 +3,7 @@ using System.Text;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Services;
+using Riegel.Core.Snapshots;
 
 namespace Riegel.Core.Plants;
 
@@ -82,7 +83,7 @@ internal sealed class PlantStore(RiegelServices services) : IPlantStore
             {
                 var snapshot = services.Snapshots.FromBuiltinBundle(source, limits);
                 prepared.Add(new PreparedImport(Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source))),
-                    snapshot, BundleSha256(source, limits), false, RiegelJson.SerializeToUtf8Bytes(snapshot), false));
+                    snapshot, BundleSha256(source, limits), false, RiegelJson.SerializeToUtf8Bytes(snapshot), false, false));
                 continue;
             }
             if (!File.Exists(source)) throw RiegelException.Common(RglCodesCommon.NotFound, source);
@@ -94,34 +95,32 @@ internal sealed class PlantStore(RiegelServices services) : IPlantStore
             // die Datei darf sich zwischen Prüfen und Ablegen nicht ändern
             if (!string.Equals(Hashes.Sha256Hex(content), check.Actual, StringComparison.OrdinalIgnoreCase))
                 throw RiegelException.Common(RglCodesCommon.HashMismatch, source);
+            // Enthält der Export Geheimnisse in Rohdaten, kommt nur die geschwärzte Fassung in die Anlage
+            bool gzip = source.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
+            var redacted = SnapshotRedaction.Redacted(content, Path.GetFileName(source), limits);
             prepared.Add(new PreparedImport(Path.GetFileName(source), read, check.Actual, check.Status == HashCheckStatus.Ok,
-                content, source.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)));
+                redacted ?? content, gzip && redacted is null, gzip));
         }
+
+        // Derselbe Export zweimal angegeben (auch ungeschwärzt und geschwärzt nebeneinander im Ordner eines Rechners): einmal genügt
+        prepared = [.. prepared.DistinctBy(item => Hashes.Sha256Hex(item.Content))];
 
         // Namenskonflikte vorab: ein anderer Export unter demselben Namen (im Ordner oder in diesem Import)
         var targets = new Dictionary<string, string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         foreach (var item in prepared)
         {
-            var target = PlantFiles.SnapshotTarget(folder, item.Snapshot, item.Gzip);
+            var target = PlantFiles.SnapshotTarget(folder, item.Snapshot, item.Content, item.Gzip, limits);
             var sha = Hashes.Sha256Hex(item.Content);
-            if ((targets.TryGetValue(target, out var other) && other != sha) || (File.Exists(target) && Hashes.Sha256File(target) != sha))
+            if (targets.TryGetValue(target, out var other) && other != sha)
                 throw RglCodesWorkflow.Error(RglCodesWorkflow.SnapshotConflict, PlantFiles.Relative(folder, target));
             targets[target] = sha;
         }
 
-        // Schon importierte Exporte (gleicher SHA-256, mit Lauf) auf Wunsch überspringen – sonst entstünden bei jedem
-        // wiederkehrenden Import eines Ordners neue Läufe, Importnachweise und Alarme (Prüfung vom 2026-10-20)
+        // Schon importierte Exporte (mit Lauf) auf Wunsch überspringen – sonst entstünden bei jedem wiederkehrenden Import
+        // eines Ordners neue Läufe, Importnachweise und Alarme (Prüfung vom 2026-10-20)
         if (o.SkipKnown)
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            prepared = [.. prepared.Where(item =>
-            {
-                var sha = Hashes.Sha256Hex(item.Content);
-                if (!seen.Add(sha)) return false;
-                var target = PlantFiles.SnapshotTarget(folder, item.Snapshot, item.Gzip);
-                return !(File.Exists(target) && ListRuns(p, item.Snapshot.Machine.HostName)
-                    .Any(r => string.Equals(r.SnapshotSha256, sha, StringComparison.OrdinalIgnoreCase)));
-            })];
+            prepared = [.. prepared.Where(item => !IsKnown(p, folder, item, limits))];
             if (prepared.Count == 0)
                 return new ImportRecord(SchemaIds.Import, FileNames.Timestamp(now) + "-000000", now, Clean(o.CollectedByRole), Clean(o.WitnessRole),
                     Clean(o.OperatorRole) ?? p.Settings.OperatorRole, []);
@@ -138,7 +137,7 @@ internal sealed class PlantStore(RiegelServices services) : IPlantStore
         var files = new List<ImportedFile>();
         foreach (var item in prepared)
         {
-            var stored = PlantFiles.StoreSnapshot(folder, item.Snapshot, item.Content, item.Gzip);
+            var stored = PlantFiles.StoreSnapshot(folder, item.Snapshot, item.Content, item.Gzip, limits);
             string? runId = null;
             if (o.Evaluate)
                 runId = services.Runs.EvaluateAndStore(p, stored, new RunOptions(ImportedAtUtc: now, Language: language, Limits: limits, ImportId: id)).Id;
@@ -152,7 +151,21 @@ internal sealed class PlantStore(RiegelServices services) : IPlantStore
         return record;
     }
 
-    private sealed record PreparedImport(string FileName, Snapshot Snapshot, string Sha256, bool SidecarOk, byte[] Content, bool Gzip);
+    /// <param name="Sha256">Prüfsumme der Quelle (Importnachweis).</param>
+    /// <param name="Content">Was abgelegt wird, gepackt wenn <paramref name="Gzip"/>.</param>
+    /// <param name="SourceGzip">Die Quelle ist gepackt: So heißt die Datei, wenn eine ältere Version sie unverändert abgelegt hat.</param>
+    private sealed record PreparedImport(string FileName, Snapshot Snapshot, string Sha256, bool SidecarOk, byte[] Content, bool Gzip, bool SourceGzip);
+
+    /// <summary>Liegt der Export mit einem Lauf in der Anlage – so, wie er jetzt abgelegt würde, oder weniger geschwärzt von einer älteren Version?</summary>
+    private bool IsKnown(Plant p, string folder, PreparedImport item, ReadLimits limits)
+    {
+        var runs = ListRuns(p, item.Snapshot.Machine.HostName).Select(r => r.SnapshotSha256).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (runs.Count == 0) return false;
+        var sha = Hashes.Sha256Hex(item.Content);
+        return new[] { PlantFiles.SnapshotTarget(folder, item.Snapshot, item.Content, item.Gzip, limits), PlantFiles.SnapshotTarget(folder, item.Snapshot, item.SourceGzip) }
+            .Distinct().Where(File.Exists)
+            .Any(file => Hashes.Sha256File(file) is var stored && runs.Contains(stored) && (stored == sha || PlantFiles.SameExport(file, item.Content, limits)));
+    }
 
     /// <summary>
     /// Prüfsumme eines Bordmittel-Pakets: SHA-256 über die Zeilen „&lt;sha256&gt;␠␠&lt;relativer Pfad&gt;“ aller Dateien,

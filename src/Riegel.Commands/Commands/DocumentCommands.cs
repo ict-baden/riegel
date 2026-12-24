@@ -99,7 +99,8 @@ internal static class DocumentCommands
     /// <summary>
     /// Der Bericht zeigt gespeicherte Läufe. Passt einer nicht mehr zu Registern, Einstellungen oder Regelwerk, wird er mit
     /// <c>--reevaluate</c> neu ausgewertet, sonst gibt es eine Warnung. Ein Nachweispaket, das <c>verify</c> nicht bestätigen
-    /// könnte, entsteht nicht (RGL-0575).
+    /// könnte, entsteht nicht (RGL-0575). Enthält der Export eines Laufs noch Geheimnisse im Klartext, gilt für das Paket
+    /// dasselbe wie für einen veralteten Lauf: neu auswerten oder warnen.
     /// </summary>
     private static void Refresh(CommandContext ctx, Plant plant, IReadOnlyList<string>? hosts, string language, bool reevaluate, bool evidence)
     {
@@ -109,12 +110,15 @@ internal static class DocumentCommands
             .Select(r => s.Plants.LoadRun(plant, r.Id))];
         List<Run> Outdated(List<Run> runs) => [.. runs.Zip(s.Freshness.Check(plant, runs)).Where(x => x.Second.Outdated).Select(x => x.First)];
 
+        IReadOnlyList<Run> Unredacted(List<Run> runs) => evidence ? s.Freshness.Unredacted(plant, runs) : [];
+
         var runs = Latest();
         var outdated = Outdated(runs);
-        if (reevaluate && outdated.Count > 0)
+        var unredacted = Unredacted(runs);
+        if (reevaluate && outdated.Count + unredacted.Count > 0)
         {
             var done = new List<string>();
-            foreach (var run in outdated)
+            foreach (var run in outdated.Union(unredacted).ToList())
             {
                 ctx.Cancel.ThrowIfCancellationRequested();
                 string export;
@@ -130,11 +134,14 @@ internal static class DocumentCommands
             if (done.Count > 0) ctx.Note("{0}", Plural.Text("Cli_Reevaluated", done.Count, CommandContext.N(done.Count), CheckOutput.Ids(done)));
             runs = Latest();
             outdated = Outdated(runs);
+            unredacted = Unredacted(runs);
         }
         if (evidence && s.Freshness.NotReproducible(plant, runs) is { Count: > 0 } changed)
             throw new RiegelException(RglCodesDataOutputs.RunOutdated, RglCodesDataOutputs.Message(RglCodesDataOutputs.RunOutdated, CheckOutput.Ids(changed.Select(r => r.HostName))));
         if (outdated.Count > 0)
             ctx.Note("{0}", Plural.Text("Cli_ReportOutdated", outdated.Count, CommandContext.N(outdated.Count), CheckOutput.Ids(outdated.Select(r => r.HostName))));
+        if (unredacted.Count > 0)
+            ctx.Note("{0}", Plural.Text("Cli_ExportUnredacted", unredacted.Count, CommandContext.N(unredacted.Count), CheckOutput.Ids(unredacted.Select(r => r.HostName))));
     }
 
     private static readonly OptionSpec[] SummaryOptions =

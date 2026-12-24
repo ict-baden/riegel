@@ -66,11 +66,18 @@ public sealed record ImportRecord(string Schema, string Id, DateTimeOffset Impor
 }
 
 /// <summary>Ein importierter Export.</summary>
+/// <param name="Sha256">Prüfsumme der importierten Datei; die Ablage in <c>snapshots/</c> hat eine andere, wenn Riegel sie geschwärzt hat.</param>
 /// <param name="SidecarOk">Die .sha256-Datei passte.</param>
 /// <param name="RunId">Lauf, der beim Import entstand.</param>
 public sealed record ImportedFile(string FileName, string Sha256, bool SidecarOk, string HostName,
     DateTimeOffset CollectedAtUtc, string CollectorName, string CollectorVersion, string? CollectorExeSha256,
-    bool IsAdmin, CollectionOptions Options, SnapshotOrigin Origin, string? RunId);
+    bool IsAdmin, CollectionOptions Options, SnapshotOrigin Origin, string? RunId)
+{
+    /// <summary>Brachte diese Datei den Export des Laufs?</summary>
+    public bool IsSourceOf(Run run) =>
+        RunId == run.Id || string.Equals(Sha256, run.Snapshot.Sha256, StringComparison.OrdinalIgnoreCase)
+        || (CollectedAtUtc == run.CollectedAtUtc && string.Equals(HostName, run.HostName, StringComparison.OrdinalIgnoreCase));
+}
 
 /// <summary>Vergleich zweier Läufe oder eines Laufs mit dem freigegebenen Stand bzw. einer Stichprobe (spec 2.14).</summary>
 public sealed record RunComparison(string HostName, string? FromRunId, string ToRunId, ComparisonBasis Basis,

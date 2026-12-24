@@ -1869,6 +1869,10 @@ Choose No to assign the role on the Machines page first (Groups and roles).</val
     <value>Scope: {0}.</value>
     <comment>{0} = names of the groups, or Scope_All</comment>
   </data>
+  <data name="Notice_ExportUnredacted" xml:space="preserve">
+    <value>The stored exports of these machines still contain secrets in clear text and are in the evidence pack as they are: {0}. “Evaluate again” outside auditor mode stores redacted copies; then create the pack again.</value>
+    <comment>{0} = machine names</comment>
+  </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>The document shows results from before the last change of registers, settings or rule catalogue: {0}</value>
     <comment>{0} = machine names</comment>

@@ -1855,6 +1855,9 @@ Choisissez Non pour attribuer d’abord le rôle sur la page des machines (Group
   <data name="Notice_RoleTemplateImported" xml:space="preserve">
     <value>Périmètre : {0}.</value>
   </data>
+  <data name="Notice_ExportUnredacted" xml:space="preserve">
+    <value>Les exports enregistrés de ces machines contiennent encore des secrets en clair et figurent tels quels dans le dossier de preuves : {0}. « Réévaluer » hors du mode auditeur enregistre des copies masquées ; recréez ensuite le dossier.</value>
+  </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>Le document montre des résultats antérieurs à la dernière modification des registres, des réglages ou du catalogue de règles : {0}</value>
   </data>

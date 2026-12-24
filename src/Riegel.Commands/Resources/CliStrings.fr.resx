@@ -777,6 +777,12 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   <data name="Cli_ReevaluateSkipped" xml:space="preserve">
     <value>Avertissement : {0} n'a pas été réévaluée – {1}</value>
   </data>
+  <data name="Cli_ExportUnredacted_one" xml:space="preserve">
+    <value>Avertissement : l'export enregistré de {0} machine contient encore des secrets en clair et entre tel quel dans le dossier de preuves : {1}. report --evidence --reevaluate enregistre une copie masquée et l'utilise pour le dossier.</value>
+  </data>
+  <data name="Cli_ExportUnredacted_other" xml:space="preserve">
+    <value>Avertissement : les exports enregistrés de {0} machines contiennent encore des secrets en clair et entrent tels quels dans le dossier de preuves : {1}. report --evidence --reevaluate enregistre des copies masquées et les utilise pour le dossier.</value>
+  </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>Avertissement : les registres, les réglages, les référentiels ou le catalogue de règles ont changé après l'évaluation ; les résultats de {0} machine datent d'avant : {1}. Réévaluez-la avec report --reevaluate.</value>
   </data>

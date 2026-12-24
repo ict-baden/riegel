@@ -32,7 +32,7 @@ files in the plant folder.
 | `README.txt` | how to check the hashes, run `verify` and `compare-snapshot`, the integrity statement (report language, German and English) and the baseline note (UTF-8, CRLF) |
 | `<report files>` | the PDF, Excel and CSV files of the report, in the root of the pack |
 | `runs/<host>/<runId>.results.json` | the newest run of each machine (`riegel.run/1`), byte for byte as stored in the plant folder |
-| `snapshots/<host>/<file>.snapshot.json` (+ `.sha256`) | the export each run evaluated; the SHA-256 must match the run, the sidecar is written in sha256sum format |
+| `snapshots/<host>/<file>.snapshot.json` (+ `.sha256`) | the export each run evaluated, as stored in the plant folder ([redacted](file-formats.md#stored-exports) when it held secrets; the import record has the SHA-256 of the imported file); the SHA-256 must match the run, the sidecar is written in sha256sum format |
 | `registers/<kind>_<sha8>.json` | `exceptions`, `tailoring` and `measures` in every version a packed run or the report used: the current file or the copy in `history/<kind>/<ts>_<sha8>.json`, checked by the full SHA-256 |
 | `plant/riegel-plant.json` | the plant (groups, machines, ESU flags, settings); `verify` needs it to apply the registers |
 | `catalogue/riegel-catalogue-<version>.json` | the whole catalogue as one `riegel.catalogue/1` document with rules, lifecycle, build, capability and data tables |
