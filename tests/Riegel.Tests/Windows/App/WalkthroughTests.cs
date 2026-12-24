@@ -96,6 +96,8 @@ public sealed class WalkthroughTests
                 Assert.True(Assert.IsType<ExceptionDialogViewModel>(d).Title.Contains(created.Id, StringComparison.Ordinal));
                 return false;
             };
+            // Der erste Befehl läuft nach dem Neuladen noch zu Ende; so lange nimmt er kein zweites Strg+E an
+            await Sta.Until(() => vm.Results.ExceptionCommand.CanExecute(null), "Befehl wieder frei");
             Assert.True(Press(vm, Key.E).Handled);
             Assert.Equal(nameof(ExceptionDialogViewModel), dialogs.Shown[^1]);
             Assert.Equal(exceptions + 1, session.Plant!.Registers.Exceptions.Exceptions.Count);

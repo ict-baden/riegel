@@ -150,6 +150,10 @@ Flow: snapshot (collector or bundle) → `ISnapshotReader` (limits, redaction, `
 `IRunComparer` (previous run, approved state, drift) → `IReportDataBuilder` → PDF, Excel, CSV, evidence pack,
 remediation.
 
+Reports and packs read **stored** runs. `IRunFreshness` tells whether a run still fits the registers, settings, baselines and
+catalogue of its plant; the command line and the app ask it before they write a report or a pack. A new plant setting that
+changes results belongs into `RunService.ContextFor` and into the cache key of `RunFreshnessChecker`.
+
 ## How the code was built
 
 Release 0.1.0 was built in work packages that each owned their folders and were merged in the order scaffold →

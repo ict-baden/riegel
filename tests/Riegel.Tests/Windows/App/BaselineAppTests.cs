@@ -171,6 +171,33 @@ public sealed class BaselineAppTests
         Assert.Contains("kunde:K9", Rules());
     });
 
+    /// <summary>Der Vorschlag ist immer frei – auch wenn der Name den Kurznamen (40 Zeichen) schon füllt oder keine lateinischen Zeichen hat.</summary>
+    [Theory]
+    [InlineData("kunde", "kunde 2", "kunde-2")]
+    [InlineData("Vorgaben der Instandhaltung für alle Linien im Werk Süd", null, null)]
+    [InlineData("基线", "基线 2", "2")]
+    [InlineData("riegel", "riegel 2", "riegel-2")]
+    public void Vorgeschlagener_Name_ist_frei(string name, string? suggested, string? id)
+    {
+        var file = new BaselineFile(SchemaIds.Baseline, PlantBaselines.IdOf(name), name, null, null, null, null, []);
+        var imported = new ImportedBaseline(new BaselineRef(file.Id, name, BaselineSourceKind.Csv, "aa", "x.csv", DateTimeOffset.UtcNow, 0), []);
+        var dialog = new BaselineDialogViewModel(new BaselineConflict(file, imported, [file.Id]));
+        Assert.True(dialog.CanAccept, dialog.Name);
+        Assert.NotEqual(file.Id, PlantBaselines.IdOf(dialog.Name));
+        if (suggested is not null) Assert.Equal((suggested, id), (dialog.Name, PlantBaselines.IdOf(dialog.Name)));
+    }
+
+    /// <summary>Lässt sich eine Baseline nicht entfernen, sagt die Oberfläche das, statt „entfernt“ zu melden.</summary>
+    [Fact]
+    public void Nicht_entfernte_Baseline_ist_ein_Fehler() => Sta.Run(async () =>
+    {
+        using var plant = new TempPlant();
+        using var session = Session();
+        await session.OpenAsync(plant.Folder, readOnly: false);
+        var e = await Assert.ThrowsAsync<RiegelException>(() => session.RemoveBaselineAsync("fehlt"));
+        Assert.Equal("RGL-0464", e.Code);
+    });
+
     /// <summary>Eine JSON-Quelle bringt ihre ID mit: Unter anderem Namen bekommt sie eine neue.</summary>
     [Fact]
     public void Zweite_Fassung_einer_JSON_Baseline_unter_anderem_Namen() => Sta.Run(async () =>

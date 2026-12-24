@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using Riegel.Core.Evaluation;
 using Riegel.Core.Evidence;
 using Riegel.Core.Localization;
@@ -48,8 +49,16 @@ internal sealed class RunFreshnessChecker(RiegelServices services) : IRunFreshne
         }).OfType<Run>()];
     }
 
-    private static List<T> Each<T>(IReadOnlyList<Run> runs, Func<Run, T> check) =>
-        [.. runs.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(MaxParallel, Environment.ProcessorCount)).Select(check)];
+    private static List<T> Each<T>(IReadOnlyList<Run> runs, Func<Run, T> check)
+    {
+        try { return [.. runs.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(MaxParallel, Environment.ProcessorCount)).Select(check)]; }
+        catch (AggregateException e)
+        {
+            // Ein Fehler soll seinen RGL-Code behalten, nicht als Sammelausnahme ankommen
+            ExceptionDispatchInfo.Throw(e.Flatten().InnerExceptions[0]);
+            throw;
+        }
+    }
 
     // ---------------------------------------------------------------- Register
 

@@ -33,6 +33,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - **Schlusszeile von `check` und `import`:** Zwei Exporte desselben Rechners hießen „für 2 Rechner“. Jetzt steht dort „für 2 Exporte, 1 Rechner“.
 - **`check --plant` legt bei einem Tippfehler keine leere Anlage mehr an:** Fehlt ein Export, passt seine Prüfsumme nicht oder lässt er sich nicht lesen, endet der Befehl, bevor er einen neuen Anlagenordner anlegt.
 - **„Fehlende Bereiche: –“ trotz unvollständiger Prüfung:** Die Übersicht für die Geschäftsführung nennt jetzt die fünf häufigsten fehlenden Bereiche, der Rechnerbericht Prüfumfang und Bereiche dieses Rechners statt der ganzen Anlage. Fehlt kein Bereich, entfällt der Halbsatz.
+- **„Neu auswerten“ nennt auch Rechner, deren Export nicht mehr im Anlagenordner liegt.** Bisher wurden sie ohne Hinweis übergangen.
 
 ### Regelwerk 2026.12
 - Build-Tabelle bis 11.12.2026 (66 Updates seit dem 13.10.2026, auch außerplanmäßige und Hotpatches) für Windows 10 1607 bis 22H2, Windows 11 23H2 bis 26H2 und 26H1 und Server 2016 bis 2025. Die Begründung von FW-11 nennt, welche Regeln für alle Ports zählen. Sonst sind die Regeln unverändert.
@@ -77,6 +78,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - **Last line of `check` and `import`:** two exports of the same machine were "for 2 machines". It now says "for 2 exports, 1 machine".
 - **`check --plant` no longer creates an empty plant after a typo:** if an export is missing, does not match its checksum or cannot be read, the command ends before it creates a new plant folder.
 - **"Missing areas: –" despite an incomplete check:** the management one-pager now names the five most frequent missing areas, and the machine report names the checked share and areas of that machine instead of the whole plant. If no area is missing, the phrase is left out.
+- **"Evaluate again" also names machines whose export is no longer in the plant folder.** They used to be passed over without a word.
 
 #### Rule catalogue 2026.12
 - Build table up to 2026-12-11 (66 updates since 2026-10-13, including out-of-band updates and hotpatches) for Windows 10 1607 to 22H2, Windows 11 23H2 to 26H2 and 26H1, and Server 2016 to 2025. The rationale of FW-11 says which rules for all ports count. The rules are otherwise unchanged.

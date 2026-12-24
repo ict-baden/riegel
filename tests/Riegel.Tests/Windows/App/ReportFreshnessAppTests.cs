@@ -80,6 +80,19 @@ public sealed class ReportFreshnessAppTests
         Assert.Null(vm.OutdatedText);
     });
 
+    /// <summary>Fehlt der Export, lässt sich der Rechner nicht neu auswerten; er wurde ohne Hinweis übergangen.</summary>
+    [Fact]
+    public void Rechner_ohne_Export_wird_genannt() => With(async (session, vm, _, _) =>
+    {
+        await session.SaveExceptionAsync(Exception("EX-0001", session.Plant!.Machine(Host)!.Latest!.Results.First(r => r.Status == ResultStatus.Fail).RuleId, All));
+        Directory.Delete(Path.Combine(session.Plant.Folder, "snapshots"), recursive: true);
+        var notices = new List<(NoticeKind Kind, string Text)>();
+        session.Notice += (kind, text) => notices.Add((kind, text));
+        await vm.ReEvaluateCommand.ExecuteAsync();
+        Assert.Equal(NoticeKind.Warning, notices[^1].Kind);
+        Assert.Contains(Host + " (RGL-0002)", notices[^1].Text, StringComparison.Ordinal);
+    });
+
     [Fact]
     public void Nachweispaket_nach_geaenderter_Einstellung_laesst_sich_nachpruefen() => With(async (session, vm, _, temp) =>
     {

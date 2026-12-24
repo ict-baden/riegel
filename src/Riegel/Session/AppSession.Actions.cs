@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
 using System.Security.Cryptography;
+using Riegel.Commands;
 using Riegel.Core.Baselines;
 using Riegel.Core.Diagnostics;
 using Riegel.Core.Evidence;
@@ -190,7 +191,11 @@ internal sealed partial class AppSession
                     skipped.Add($"{m.HostName} ({e.Code})");
                     continue;
                 }
-                if (path is null) continue;
+                if (path is null)
+                {
+                    skipped.Add($"{m.HostName} ({RglCodesCommon.NotFound})");
+                    continue;
+                }
                 plant.Services.Runs.EvaluateAndStore(plant.Plant, path, new RunOptions(ImportedAtUtc: run.ImportedAtUtc, Language: language));
                 n++;
             }
@@ -347,7 +352,8 @@ internal sealed partial class AppSession
     public async Task RemoveBaselineAsync(string id)
     {
         var plant = RequireWritable();
-        await Work(Loc.T("Busy_Saving"), () => { PlantBaselines.Remove(plant.Plant, id); });
+        if (!await Work(Loc.T("Busy_Saving"), () => PlantBaselines.Remove(plant.Plant, id)))
+            throw new RiegelException(RglCodesCli.BaselineNotFound, RglCodesCli.Message(RglCodesCli.BaselineNotFound, id));
         await ReloadAsync();
         Report(NoticeKind.Success, Loc.F("Notice_BaselineRemoved", id));
     }

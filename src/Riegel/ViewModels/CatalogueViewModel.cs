@@ -228,10 +228,16 @@ internal sealed class BaselineDialogViewModel : ObservableObject, IDialogViewMod
     public BaselineDialogViewModel(BaselineConflict conflict)
     {
         _conflict = conflict;
-        var name = conflict.Existing.Name;
-        int n = 2;
-        while (IsTaken($"{name} {n}")) n++;
-        _name = $"{name} {n}";
+        _name = Suggest(conflict.Existing.Name);
+    }
+
+    /// <summary>„Name 2“, „Name 3“ …; gekürzt, wo die Zahl sonst nicht mehr in den Kurznamen (höchstens 40 Zeichen) passt.</summary>
+    private string Suggest(string name)
+    {
+        for (int n = 2; n < 1000; n++)
+            for (int length = name.Length; length > 0; length--)
+                if ($"{name[..length].TrimEnd()} {n}" is var candidate && !IsTaken(candidate)) return candidate;
+        return "";
     }
 
     public string Title => Loc.F("BaselineDialog_Title", _conflict.Existing.Name);

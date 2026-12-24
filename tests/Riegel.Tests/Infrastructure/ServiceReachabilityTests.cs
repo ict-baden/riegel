@@ -30,7 +30,7 @@ public sealed class ServiceReachabilityTests
     {
         var s = RiegelServices.CreateDefault(new NullPlatform());
         object[] all = [s.Platform, s.Clock, s.Catalogue, s.Facts, s.Evaluator, s.Snapshots, s.Attribution, s.Baselines, s.Plants, s.Registers,
-                        s.Comparison, s.Scoring, s.Runs, s.ReportData, s.Pdf, s.Tabular, s.Evidence, s.Remediation];
+                        s.Comparison, s.Scoring, s.Runs, s.Freshness, s.ReportData, s.Pdf, s.Tabular, s.Evidence, s.Remediation];
         Assert.All(all, Assert.NotNull);
         Assert.False(s.Platform.CanCollect);
     }
@@ -93,6 +93,8 @@ public sealed class ServiceReachabilityTests
         {
             var run = s.Plants.LoadRun(opened, runs[^1].Id);
             Assert.NotNull(s.Registers.Apply(run.Results, registers, opened, run.HostName, new DateOnly(2026, 10, 18)));
+            Assert.False(Assert.Single(s.Freshness.Check(opened, [run])).Outdated);
+            Assert.Empty(s.Freshness.NotReproducible(opened, [run]));
             var snapshot = s.Snapshots.Read(snapshotPath, ReadLimits.Default);
             Assert.NotNull(s.Comparison.Compare(null, null, run, snapshot, ComparisonBasis.Previous));
             Assert.NotNull(s.Comparison.CompareSnapshots(snapshot, snapshot));
