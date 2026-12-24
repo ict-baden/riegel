@@ -2,6 +2,7 @@
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Model.Reports;
+using Riegel.Core.Registers;
 
 namespace Riegel.Session;
 
@@ -182,8 +183,7 @@ internal sealed class PlantContext
     public EntryInfo Info(ExceptionEntry e)
     {
         var issues = IssuesOf(RegisterKind.Exceptions, e.Id);
-        var state = issues.Any(i => i.Severity == IssueSeverity.Error) ? RegisterEntryState.Invalid
-            : RegisterRules.StateOf(e.Approval, ContentHashes.Of(e), Today, Plant.Settings.WarnDays);
+        var state = RegisterApproval.StateOf(e, Catalogue, Plant, Today, RegisterApproval.InvalidIds(issues, RegisterKind.Exceptions));
         var hosts = RegisterRules.Hosts(e.Scope, Plant, Hosts);
         var flags = RegisterFlags.None;
         var results = LatestResults(e.RuleId).Where(x => hosts.Contains(x.Host, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -199,8 +199,7 @@ internal sealed class PlantContext
     public EntryInfo Info(TailoringEntry t)
     {
         var issues = IssuesOf(RegisterKind.Tailoring, t.Id);
-        var state = issues.Any(i => i.Severity == IssueSeverity.Error) ? RegisterEntryState.Invalid
-            : RegisterRules.StateOf(t.Approval, ContentHashes.Of(t), Today, Plant.Settings.WarnDays);
+        var state = RegisterApproval.StateOf(t, Catalogue, Plant, Today, RegisterApproval.InvalidIds(issues, RegisterKind.Tailoring));
         var hosts = RegisterRules.Hosts(t.Scope, Plant, Hosts);
         var flags = Catalogue.Find(t.RuleId)?.State == RuleState.Retired ? RegisterFlags.RuleRetired : RegisterFlags.None;
         if (Registers.Tailoring.Entries.Any(o => o.Id != t.Id && string.Equals(o.RuleId, t.RuleId, StringComparison.OrdinalIgnoreCase)

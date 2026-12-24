@@ -95,6 +95,10 @@ public static class SampleData
     private static Approval Approved(DateOnly on, DateOnly reviewBy, string record, ExceptionEntry? forHash = null) =>
         new(RoleIsb, null, on, reviewBy, record, forHash is null ? null : ContentHashes.Of(forHash));
 
+    /// <summary>Freigabe an den Inhalt binden, wie es „approve“ tut; ohne Inhalts-Hash gilt ein Eintrag als beantragt.</summary>
+    private static Approval Bound(Approval a, string contentSha256) =>
+        a is { ApprovedOn: not null, ApprovedContentSha256: null } ? a with { ApprovedContentSha256 = contentSha256 } : a;
+
     private static RegisterScope Machine(string host) => new([host], [], false);
 
     /// <summary>EX-0001 gültig, -0002 beantragt, -0003 nach Freigabe geändert, -0004 läuft bald ab, -0005 abgelaufen,
@@ -113,7 +117,7 @@ public static class SampleData
             "Altes Engineering-Werkzeug scheitert an SMB-Signierung; Zugriff nur aus dem Leitstandnetz.",
             "Zugriff auf Port 445 nur aus dem Leitstandnetz (Firewall-Regel FW-L3-07)", null, "0");
         var changedApproved = changed with { Approval = Approved(new DateOnly(2026, 5, 4), new DateOnly(2027, 5, 4), "CHG-DEMO-0003", changed) };
-        return
+        IReadOnlyList<ExceptionEntry> entries =
         [
             valid with { Approval = Approved(new DateOnly(2026, 4, 20), new DateOnly(2027, 4, 20), "CHG-DEMO-0001", valid) },
             Entry("EX-0002", "CRED-18", Machine(Engineering), ReasonCategory.TechnicalNecessity,
@@ -142,23 +146,28 @@ public static class SampleData
                 Approval = new Approval(RoleIsb, null, new DateOnly(2026, 4, 2), new DateOnly(2027, 4, 2), "CHG-DEMO-0007", null),
             },
         ];
+        return [.. entries.Select(e => e with { Approval = Bound(e.Approval, ContentHashes.Of(e)) })];
     }
 
     /// <summary>TL-0001 gültig, TL-0002 beantragt, TL-0003 abgelaufen.</summary>
-    public static IReadOnlyList<TailoringEntry> Tailoring() =>
-    [
-        new("TL-0001", "DEF-03", new RegisterScope([], ["g-hmi"], false),
-            "Bedienstationen sind ohne Internetzugang; Cloud-Schutz ist in der Soll-Konfiguration dieser Rolle nicht vorgesehen.",
-            new Approval(RoleIsb, null, new DateOnly(2026, 4, 20), new DateOnly(2027, 4, 20), "CHG-DEMO-0002", null),
-            new DateOnly(2026, 4, 1), RoleOwner, null, "Vorschlag – vor Übernahme prüfen"),
-        new("TL-0002", "ENC-04", new RegisterScope([], ["g-hmi"], false),
-            "Fest eingebaute Bedienpulte: ein Kennwort vor dem Start ist für diese Rolle nicht vorgesehen.",
-            Approval.None, new DateOnly(2026, 9, 15), RoleOwner, null, null),
-        new("TL-0003", "RDP-08", Machine(Historian),
-            "Historian-Sitzungen laufen dauerhaft für die Datenübernahme; Leerlaufgrenze nicht im Prüfumfang.",
-            new Approval(RoleIsb, null, new DateOnly(2023, 9, 1), new DateOnly(2026, 9, 1), "CHG-DEMO-0008", null),
-            new DateOnly(2023, 8, 15), RoleOwner, null, null),
-    ];
+    public static IReadOnlyList<TailoringEntry> Tailoring()
+    {
+        IReadOnlyList<TailoringEntry> entries =
+        [
+            new("TL-0001", "DEF-03", new RegisterScope([], ["g-hmi"], false),
+                "Bedienstationen sind ohne Internetzugang; Cloud-Schutz ist in der Soll-Konfiguration dieser Rolle nicht vorgesehen.",
+                new Approval(RoleIsb, null, new DateOnly(2026, 4, 20), new DateOnly(2027, 4, 20), "CHG-DEMO-0002", null),
+                new DateOnly(2026, 4, 1), RoleOwner, null, "Vorschlag – vor Übernahme prüfen"),
+            new("TL-0002", "ENC-04", new RegisterScope([], ["g-hmi"], false),
+                "Fest eingebaute Bedienpulte: ein Kennwort vor dem Start ist für diese Rolle nicht vorgesehen.",
+                Approval.None, new DateOnly(2026, 9, 15), RoleOwner, null, null),
+            new("TL-0003", "RDP-08", Machine(Historian),
+                "Historian-Sitzungen laufen dauerhaft für die Datenübernahme; Leerlaufgrenze nicht im Prüfumfang.",
+                new Approval(RoleIsb, null, new DateOnly(2023, 9, 1), new DateOnly(2026, 9, 1), "CHG-DEMO-0008", null),
+                new DateOnly(2023, 8, 15), RoleOwner, null, null),
+        ];
+        return [.. entries.Select(t => t with { Approval = Bound(t.Approval, ContentHashes.Of(t)) })];
+    }
 
     /// <summary>M-0001 geplant, M-0002 überfällig, M-0003 erledigt (Regel weiter offen), M-0004 verworfen.</summary>
     public static IReadOnlyList<MeasureEntry> Measures() =>

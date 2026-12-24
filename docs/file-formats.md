@@ -984,7 +984,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 ### `Riegel.Core.Registers`
 
 - **RegistersFactory** (static class): `static IRegisterService Create(RiegelServices services)`
-- **RegisterApproval** (static class): `static void ThrowIfInvalid(IEnumerable<ValidationIssue> issuesAfterApproval, RegisterKind kind, IEnumerable<string> ids)` (RGL-0448: only valid entries are approved), `static IReadOnlySet<string> InvalidIds(IEnumerable<ValidationIssue> issues, RegisterKind kind)`
+- **RegisterApproval** (static class): `static void ThrowIfInvalid(IEnumerable<ValidationIssue> issuesAfterApproval, RegisterKind kind, IEnumerable<string> ids)` (RGL-0448: only valid entries are approved), `static IReadOnlySet<string> InvalidIds(IEnumerable<ValidationIssue> issues, RegisterKind kind)`, `static RegisterEntryState StateOf(ExceptionEntry e, ICatalogue c, Plant p, DateOnly today, IReadOnlySet<string> invalid)` (also for `TailoringEntry`: the state as the evaluation sees it, for lists and the app)
 
 ### `Riegel.Core.Remediation`
 

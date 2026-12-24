@@ -120,14 +120,14 @@ internal static class RegisterCommands
         int warnDays = a.Int("--days", 0, 3650) ?? plant.Settings.WarnDays;
         var today = ctx.Services.Today;
         var registers = ctx.Services.Registers.Load(plant);
-        // Was validate als ungültig meldet, ist hier „ungültig“ – auch mit vollständiger Freigabe
-        var invalid = RegisterApproval.InvalidIds(ctx.Services.Registers.Validate(registers, ctx.Catalogue(plant), plant, today), kind);
-        RegisterEntryState State(string id, Approval approval, string content) =>
-            invalid.Contains(id) ? RegisterEntryState.Invalid : EntryState(approval, content, today, warnDays);
+        // Derselbe Zustand wie in Auswertung und Bericht; was validate als ungültig meldet, ist auch hier „ungültig“
+        var catalogue = ctx.Catalogue(plant);
+        var invalid = RegisterApproval.InvalidIds(ctx.Services.Registers.Validate(registers, catalogue, plant, today), kind);
+        var asOf = plant with { Settings = plant.Settings with { WarnDays = warnDays } };
         var rows = kind == RegisterKind.Exceptions
-            ? registers.Exceptions.Exceptions.Select(e => new Row(e.Id, e.RuleId, Scope(e.Scope), State(e.Id, e.Approval, ContentHashes.Of(e)),
+            ? registers.Exceptions.Exceptions.Select(e => new Row(e.Id, e.RuleId, Scope(e.Scope), RegisterApproval.StateOf(e, catalogue, asOf, today, invalid),
                 e.Approval.ReviewBy, ReasonText(e.Category), e.Justification, Entry: e, Tailored: null)).ToList()
-            : registers.Tailoring.Entries.Select(e => new Row(e.Id, e.RuleId, Scope(e.Scope), State(e.Id, e.Approval, ContentHashes.Of(e)),
+            : registers.Tailoring.Entries.Select(e => new Row(e.Id, e.RuleId, Scope(e.Scope), RegisterApproval.StateOf(e, catalogue, asOf, today, invalid),
                 e.Approval.ReviewBy, null, e.Reason, Entry: null, Tailored: e)).ToList();
         if (expiringOnly) rows = rows.Where(r => r.State is RegisterEntryState.Expiring or RegisterEntryState.Expired).ToList();
         rows = rows.OrderBy(r => r.Id, StringComparer.Ordinal).ToList();
@@ -169,23 +169,6 @@ internal static class RegisterCommands
 
     private sealed record Row(string Id, string RuleId, string Scope, RegisterEntryState State, DateOnly? ReviewBy, string? Reason,
         string Text, ExceptionEntry? Entry, TailoringEntry? Tailored);
-
-    /// <summary>
-    /// Zustand eines Eintrags für die Anzeige (spec 2.11): ohne vollständige Freigabe beantragt; Inhalt nach der
-    /// Freigabe geändert; Prüftermin vorbei abgelaufen; innerhalb von warnDays läuft ab; sonst gültig. Was darüber
-    /// hinaus ungültig ist, meldet <c>validate</c>.
-    /// </summary>
-    internal static RegisterEntryState EntryState(Approval approval, string contentSha256, DateOnly today, int warnDays)
-    {
-        if (string.IsNullOrWhiteSpace(approval.ApprovedByRole) || approval.ApprovedOn is null || approval.ReviewBy is null ||
-            string.IsNullOrWhiteSpace(approval.ApprovalRecord))
-            return RegisterEntryState.Pending;
-        if (approval.ApprovedContentSha256 is { Length: > 0 } approved && !string.Equals(approved, contentSha256, StringComparison.OrdinalIgnoreCase))
-            return RegisterEntryState.ChangedAfterApproval;
-        if (approval.ReviewBy.Value < today) return RegisterEntryState.Expired;
-        if (approval.ReviewBy.Value.DayNumber - today.DayNumber <= warnDays) return RegisterEntryState.Expiring;
-        return RegisterEntryState.Valid;
-    }
 
     // ================= approval-sheet =================
 

@@ -2,7 +2,9 @@
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
 using Riegel.Session;
+using Riegel.Tests.Registers;
 using Riegel.Tests.TestSupport;
+using static Riegel.Tests.Plants.WorkflowKit;
 
 namespace Riegel.Tests.Windows.App;
 
@@ -20,16 +22,21 @@ public sealed class RegisterRulesTests
 
     private static IReadOnlyList<string> Codes(IEnumerable<ValidationIssue> issues) => [.. issues.Select(i => i.Code)];
 
-    [Fact]
-    public void Zustand_aus_der_Freigabe()
+    /// <summary>
+    /// Die Oberfläche nennt denselben Zustand wie die Auswertung (Fälle wie in RegisterStateTests): eine Freigabe ohne
+    /// Inhalts-Hash oder mit einem Datum in der Zukunft stand dort als gültig.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(RegisterStateTests.Cases), MemberType = typeof(RegisterStateTests))]
+    public void Zustand_wie_in_der_Auswertung(string name, RegisterEntryState expected)
     {
-        Assert.Equal(RegisterEntryState.Pending, RegisterRules.StateOf(Approval.None, "a", Today, 30));
-        Assert.Equal(RegisterEntryState.Valid, RegisterRules.StateOf(Approved(Today.AddMonths(-1), Today.AddMonths(6), "a"), "a", Today, 30));
-        Assert.Equal(RegisterEntryState.Expiring, RegisterRules.StateOf(Approved(Today.AddMonths(-11), Today.AddDays(10), "a"), "a", Today, 30));
-        Assert.Equal(RegisterEntryState.Expired, RegisterRules.StateOf(Approved(Today.AddMonths(-13), Today.AddDays(-1), "a"), "a", Today, 30));
-        Assert.Equal(RegisterEntryState.ChangedAfterApproval, RegisterRules.StateOf(Approved(Today.AddMonths(-1), Today.AddMonths(6), "a"), "b", Today, 30));
-        Assert.True(RegisterRules.Effective(RegisterEntryState.Expiring));
-        Assert.False(RegisterRules.Effective(RegisterEntryState.Pending));
+        using var plant = new TempPlant();
+        var (exception, tailoring) = RegisterStateTests.Entries(name);
+        plant.WriteRegisters(Set([exception], [tailoring]));
+        var services = AppServices.From(Services());
+        var context = PlantContext.Load(services, services.Plants.Open(plant.Folder, readOnly: false), isDemo: false);
+        Assert.Equal(expected, context.Info(context.Registers.Exceptions.Exceptions.Single()).State);
+        Assert.Equal(expected, context.Info(context.Registers.Tailoring.Entries.Single()).State);
     }
 
     [Fact]

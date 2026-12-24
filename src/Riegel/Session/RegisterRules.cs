@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
 using Riegel.Core.Model;
-using Riegel.Core.Model.Reports;
 
 namespace Riegel.Session;
 
 /// <summary>
 /// Regeln für Registereinträge, wie die Oberfläche sie anzeigt und in den Dialogen prüft (spec 2.11–2.13):
-/// Geltungsbereich, Zustand einer Freigabe, Pflichtfelder. Verbindlich bewertet der Arbeitsablauf
-/// (<c>IRegisterService.Apply</c>/<c>Validate</c>); hier geht es um sofortige Rückmeldung beim Bearbeiten und um die
-/// Filter der Register-Seiten.
+/// Geltungsbereich, Pflichtfelder, Vollständigkeit einer Freigabe. Verbindlich bewertet der Arbeitsablauf
+/// (<c>IRegisterService.Apply</c>/<c>Validate</c>, Zustand der Einträge: <c>RegisterApproval.StateOf</c>); hier geht es um
+/// sofortige Rückmeldung beim Bearbeiten und um die Filter der Register-Seiten.
 /// </summary>
 internal static class RegisterRules
 {
@@ -18,6 +17,9 @@ internal static class RegisterRules
     /// <summary>Prüftermin höchstens 36 Monate, Warnung ab 12 Monaten nach der Freigabe.</summary>
     public const int MaxReviewMonths = 36;
     public const int WarnReviewMonths = 12;
+
+    /// <summary>Akzeptierter Wert „nicht gesetzt“; diese Schreibweise gilt in jeder Sprache (docs/exceptions.md).</summary>
+    public const string NotSetValue = "(not set)";
 
     /// <summary>Gilt der Geltungsbereich für diesen Rechner?</summary>
     public static bool InScope(RegisterScope scope, string host, string? groupId) =>
@@ -44,23 +46,6 @@ internal static class RegisterRules
     /// <summary>Freigabe vollständig (Rolle, Datum, Prüftermin, Nachweis)?</summary>
     public static bool Complete(Approval a) =>
         !string.IsNullOrWhiteSpace(a.ApprovedByRole) && a.ApprovedOn is not null && a.ReviewBy is not null && !string.IsNullOrWhiteSpace(a.ApprovalRecord);
-
-    /// <summary>
-    /// Zustand eines Eintrags mit Freigabe: beantragt, nach Freigabe geändert, abgelaufen, läuft bald ab, gültig. Ungültig
-    /// kommt aus der Prüfung (<see cref="IssuesFor(ExceptionEntry, Rule?, PlantSettings)"/>).
-    /// </summary>
-    public static RegisterEntryState StateOf(Approval a, string contentSha256, DateOnly today, int warnDays)
-    {
-        if (!Complete(a)) return RegisterEntryState.Pending;
-        if (a.ApprovedContentSha256 is { Length: > 0 } hash && !string.Equals(hash, contentSha256, StringComparison.OrdinalIgnoreCase))
-            return RegisterEntryState.ChangedAfterApproval;
-        if (a.ReviewBy < today) return RegisterEntryState.Expired;
-        if (a.ReviewBy <= today.AddDays(warnDays)) return RegisterEntryState.Expiring;
-        return RegisterEntryState.Valid;
-    }
-
-    /// <summary>Wirksam für die Auswertung (gültig oder läuft bald ab)?</summary>
-    public static bool Effective(RegisterEntryState state) => state is RegisterEntryState.Valid or RegisterEntryState.Expiring;
 
     private static ValidationIssue Issue(RegisterKind kind, string? id, IssueSeverity severity, string code, string? field) =>
         new(kind, id, severity, code, field, RglCodesApp.Text(code));
