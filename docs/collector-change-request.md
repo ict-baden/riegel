@@ -17,8 +17,10 @@ and attach that release's `Riegel-Collector-ReadOnlyProof-<version>.txt` and `Ri
   evaluation elsewhere (hardening evidence, periodic review, audit, insurer questionnaire). Started by a person,
   ideally from a command prompt with *Run as administrator*; it ends by itself within seconds to a minute.
 - **Non-use:** it is not an agent, service, scheduled task or monitoring tool; it does not change, repair or harden
-  anything; it opens no network connection and sends nothing anywhere; it does not read files of users or of the
-  plant software, and no event logs other than the one Wininit event below. Registry values with secret-like names are
+  anything; it opens no network connection itself and sends nothing anywhere; it does not read files of users or of the
+  plant software, and no event logs other than the one Wininit event below. On a domain member, Windows itself may ask a domain
+  controller to translate account names and SIDs (members of the two local groups below, `secedit`, `gpresult`), as for every
+  program that asks for them; this traffic has not been measured ([V9](limitations.md#verification-tasks-v1v9)). Registry values with secret-like names are
   redacted before writing. The security template, the Group Policy result and the computer's `Registry.pol` are written as
   Windows returns them: a password, token or SNMP community that a policy sets is in the file in clear text until Riegel
   redacts it at import, so the file is to be handled as confidential and deleted from the stick afterwards. It is not intended to monitor the behaviour or performance of employees.

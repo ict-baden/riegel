@@ -8,7 +8,8 @@
 [Demo plant](#demo-plant) · [Start options](#start-options)
 
 `Riegel.exe` without arguments opens the window. It reads configuration and writes only into the plant folder, the
-output folder you choose and its own data folder; it changes no configuration and opens no network connections.
+output folder you choose and its own data folder; it changes no configuration and opens no network connections itself
+([Data and privacy](data-and-privacy.md#no-network)).
 The window follows the Windows light or dark theme (or the one chosen in [Settings](#settings)) and every action can be
 reached with the keyboard.
 

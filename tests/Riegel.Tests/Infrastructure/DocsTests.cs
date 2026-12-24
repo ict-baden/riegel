@@ -63,7 +63,56 @@ public sealed partial class DocsTests
         Assert.True(problems.Count == 0, "Links ins Leere:\n" + string.Join("\n", problems));
     }
 
+    /// <summary>Anker in README und docs/ treffen eine Überschrift der Seite, auch wenn eine Überschrift umbenannt wird.</summary>
+    [Fact]
+    public void Anker_treffen_eine_Ueberschrift()
+    {
+        var problems = new List<string>();
+        var anchors = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(Docs, "*.md").Append(Path.Combine(RepoPaths.Root, "README.md")))
+        {
+            foreach (Match m in Link().Matches(File.ReadAllText(file)))
+            {
+                var target = m.Groups["t"].Value.Trim();
+                int hash = target.IndexOf('#');
+                if (hash < 0 || target.Contains("://", StringComparison.Ordinal)) continue;
+                var page = hash == 0 ? file : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, Uri.UnescapeDataString(target[..hash])));
+                if (!page.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || !File.Exists(page)) continue;
+                if (!anchors.TryGetValue(page, out var known)) anchors[page] = known = Anchors(File.ReadAllText(page));
+                if (!known.Contains(Uri.UnescapeDataString(target[(hash + 1)..]))) problems.Add($"{Path.GetFileName(file)}: {target}");
+            }
+        }
+        Assert.True(problems.Count == 0, "Anker ohne Überschrift:\n" + string.Join("\n", problems));
+    }
+
+    /// <summary>Anker einer Seite wie GitHub: klein, ohne Satzzeichen außer „-“ und „_“, Leerzeichen zu „-“, Wiederholungen mit „-1“; dazu id/name in HTML.</summary>
+    private static HashSet<string> Anchors(string text)
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match m in Heading().Matches(CodeBlock().Replace(text, "")))
+        {
+            var title = MarkdownLink().Replace(m.Groups[1].Value.Trim(), "$1").ToLowerInvariant();
+            var slug = new string([.. title.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_')]).Replace(' ', '-');
+            var unique = slug;
+            for (int i = 1; !result.Add(unique); i++) unique = $"{slug}-{i}";
+        }
+        foreach (Match m in HtmlAnchor().Matches(text)) result.Add(m.Groups[1].Value);
+        return result;
+    }
+
     // Markdown-Links ](ziel) und HTML-Attribute href="ziel" / src="ziel" / srcset="ziel"
     [GeneratedRegex(@"(?:\]\((?<t>[^)\s]+)\)|(?:href|src|srcset)=""(?<t>[^""]+)"")")]
     private static partial Regex Link();
+
+    [GeneratedRegex(@"^#{1,6} (.+)$", RegexOptions.Multiline)]
+    private static partial Regex Heading();
+
+    [GeneratedRegex(@"^```.*?^```", RegexOptions.Multiline | RegexOptions.Singleline)]
+    private static partial Regex CodeBlock();
+
+    [GeneratedRegex(@"\[([^\]]*)\]\([^)]*\)")]
+    private static partial Regex MarkdownLink();
+
+    [GeneratedRegex(@"<a\s+(?:id|name)=""([^""]+)""[^>]*>")]
+    private static partial Regex HtmlAnchor();
 }

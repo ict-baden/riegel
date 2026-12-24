@@ -19,8 +19,9 @@ What Riegel reads, which files it writes, where they live, what personal data th
   folder you choose and its own data folder `%LocalAppData%\Riegel`. *Check this PC* passes its snapshot through a
   temporary folder (`%TEMP%\Riegel-Erfassung-<8 hex>` or `handoff\<token>` in the data folder) and deletes it after the
   import; the demo plant lives in `%TEMP%` while Riegel runs ([On the analysis PC](#on-the-analysis-pc)).
-- It opens **no network connection** and sends **no data to ICT Baden**: no telemetry, no update check, no crash
-  reports.
+- It opens **no network connection** itself and sends **no data to ICT Baden**: no telemetry, no update check, no crash
+  reports. On a domain member, Windows may ask a domain controller for account names during a collection
+  ([No network](#no-network)).
 - Snapshots, registers and reports describe the security configuration of the customer's machines and contain host
   names, local account names and SIDs. Treat them as **confidential**; the PDF marks every page "Confidential – contains
   security configuration" (in the report language) by default.
@@ -34,6 +35,15 @@ opens Riegel's privacy notice on the ICT Baden website, <https://ict-baden.de/da
 details behind it. A plant folder
 may lie on a share; Windows then reads and writes it over SMB as for any file. Files from snapshots, imports or
 baselines are never started.
+
+**On a domain member, Windows may contact a domain controller during a collection.** The collector and *Check this PC*
+ask Windows for the names and SIDs of accounts and of the members of the local groups *Administrators* and *Remote
+Desktop Users*, and start `secedit` and `gpresult` (not with `--minimal`). Names and SIDs that Windows does not know from the
+machine itself it looks up at the domain controllers
+([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-lookupaccountsidw)), as for every
+program that asks for them. Riegel does not open this connection, does not choose its target and cannot turn it off. A
+machine outside a domain has no domain controller to ask. What is really sent during a collection has not been measured
+([V9](limitations.md#verification-tasks-v1v9)).
 
 ## On the checked machine
 

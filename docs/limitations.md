@@ -5,7 +5,7 @@
 What Riegel does not do, what is only verified on CI runners and fixtures, and what can only be tested later on
 real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) instead of a pass or a fail.
 
-**Contents:** [Scope](#scope) · [How it was tested](#how-it-was-tested) · [Verification tasks V1–V8](#verification-tasks-v1v8) ·
+**Contents:** [Scope](#scope) · [How it was tested](#how-it-was-tested) · [Verification tasks V1–V9](#verification-tasks-v1v9) ·
 [Only testable later, on real machines](#only-testable-later-on-real-machines) · [Collector](#collector) ·
 [Built-in-commands bundles](#built-in-commands-bundles) · [Rules](#rules) · [Secrets in snapshots](#secrets-in-snapshots) · [Evaluation](#evaluation) ·
 [Reports and outputs](#reports-and-outputs) · [Languages](#languages) · [Releases and signing](#releases-and-signing)
@@ -39,7 +39,7 @@ real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) ins
   `Registry.pol`).
 - No test changes the configuration of the machine it runs on.
 
-## Verification tasks V1–V8
+## Verification tasks V1–V9
 
 | # | Question | Result |
 |---|---|---|
@@ -51,6 +51,7 @@ real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) ins
 | V6 | PDF/A with PDFsharp-MigraDoc 6.2.4? | **No**: the output is untagged, so PDF/A is not offered (`--pdfa` fails with RGL-0520). |
 | V7 | `NetUserEnum`, `MSNdis_PhysicalMediumType`, `GetSecurityDescriptor` without admin; WSC API from net35; Wininit event 12 | The first two work without admin on all runners. `GetSecurityDescriptor` without admin was verified only on a workstation: the runners have only administrative shares, which have no share security object. The WSC API works from net35 on Windows 11 x64 and Arm64 and is not registered on servers (as Microsoft documents). Event 12 carries the protection level (`4`). |
 | V8 | Does `HNetCfg.FwPolicy2` return GPO-deployed rules? | The COM rule count equals the local store on all runners, which have no GPO rules. Rules from a **domain** GPO: **unverified** (no domain in CI). |
+| V9 | What does Windows send to a domain controller during a collection on a domain member? | **Unverified** – not measured (no domain in CI). Windows may look up account names and SIDs there ([Data and privacy](data-and-privacy.md#no-network)). |
 
 ## Only testable later, on real machines
 
@@ -67,6 +68,7 @@ first customer pilot on OT or validated machines, like signing:
 - Third-party antivirus, Defender passive mode and EDR block mode, and EDR reactions to a collection (the collector does
   discovery-like things: tell the SOC before a collection round).
 - FW-11 with firewall rules deployed by a domain GPO (V8).
+- The network traffic between a domain member and its domain controller during a collection (V9).
 - Conflicts with real plant software, and Windows Update agent behaviour (the collector queries the update history only
   when `wuauserv` already runs).
 - Temporary RSoP WMI namespaces created by `gpresult` (**unverified**).

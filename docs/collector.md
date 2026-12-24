@@ -14,8 +14,10 @@
 
 `Riegel.Collector.exe` is a small program (about 125 KB) that reads the security configuration of one Windows
 machine and writes one snapshot file next to itself or into the folder you name. It installs nothing, changes no
-configuration and opens no network connection; Windows itself records that a program ran, and `gpresult` can make
-Windows start the Group Policy Client service on demand ([What it leaves behind](#what-it-leaves-behind)). The snapshot is evaluated later, on another PC, with
+configuration and opens no network connection itself; Windows itself records that a program ran, and `gpresult` can make
+Windows start the Group Policy Client service on demand ([What it leaves behind](#what-it-leaves-behind)). On a domain
+member, Windows may ask a domain controller for account names that the collector requests
+([Data and privacy](data-and-privacy.md#no-network)). The snapshot is evaluated later, on another PC, with
 Riegel (the MSI, `Riegel.exe` or the command line).
 
 - **Runs on** Windows 7 SP1 to Windows 11 and Windows Server 2008 R2 SP1 to 2025, x86, x64 and Arm64, with the .NET
@@ -323,6 +325,7 @@ Windows 11 Pro 25H2 x64 workstation (read-only). Every release repeats V1–V3 i
 | V5 | UNC start under CLR 2; 2008 R2 without the 3.5.1 feature | **unverified** – lab test before the first customer pilot on OT or validated machines |
 | V7 | `NetUserEnum` level 2, `MSNdis_PhysicalMediumType`, `GetSecurityDescriptor` without admin; WSC API from net35; Wininit event 12 data | `NetUserEnum` level 2 and `MSNdis_PhysicalMediumType` work without administrator rights on all three runners and the workstation. `GetSecurityDescriptor` works without administrator rights for a normal share on the workstation; the runners have only administrative shares (`ADMIN$`, `C$`, `IPC$`), for which Windows has no share security object (WMI "not found", also for administrators). The WSC API works from the net35 build on Windows 11 (x64 and Arm64); on Server 2022/2025 the class is not registered and the item is "not collected", as Microsoft documents (no server support). Event 12 of Wininit carries one data value, the protection level (`4`, found on the Arm64 runner and the workstation); on the servers, without LSA protection, there is none after the last boot (`found: false`) |
 | V8 | Does `HNetCfg.FwPolicy2` return GPO-deployed rules? | The rule count from COM equals the count in the local registry store on all three runners (314, 348, 502); there are no GPO firewall rules on runners (`SOFTWARE\Policies\Microsoft\WindowsFirewall\FirewallRules` absent). Whether COM returns rules deployed by a **domain** GPO remains **unverified** (no domain on runners; Limitations) |
+| V9 | What does Windows send to a domain controller during a collection on a domain member? | **unverified** – not measured (no domain on runners); Windows may look up account names and SIDs there ([Data and privacy](data-and-privacy.md#no-network)) |
 
 Two runner facts the fixtures keep: on `windows-11-arm`, `gpresult` answers "Access Denied" even to an elevated
 administrator, so an elevated collection there ends with exit code 1 (`raw:gpresult-xml` is an error); and without
