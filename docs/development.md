@@ -252,10 +252,11 @@ and the change to the CHANGELOG. Entries of released versions stay.
   `NODE_PATH` pointing at an existing installation). `-Review` renders all five languages into a temporary folder and
   prints layout findings (`[layout]`: single-line texts that are cut off, and list column headers narrower than their
   title – list columns grow to their header in every language); `-SkipBanner` skips the banner. WPF needs an interactive desktop session.
-- **Report pages:** `Riegel.exe --demo-report <folder>` (with `RIEGEL_LANGUAGE=en`, `de`, `zh-Hans`), then render the
-  pages with [pypdfium2](https://pypi.org/project/pypdfium2/) in a virtual environment (licence BSD-3-Clause and
-  Apache-2.0 plus the PDFium dependency licences, per its package metadata; never PyMuPDF, which is AGPL) into
-  `docs/assets/reports` – see [Reports › Example pages](reports.md#example-pages).
+- **Report pages:** `python tools/screenshots/make-report-pages.py` runs `Riegel.exe --demo-report` in English, German and
+  Chinese and renders the pages of [Reports › Example pages](reports.md#example-pages) into `docs/assets/reports`. It needs a
+  Release build and, in a virtual environment outside the repository, [pypdfium2](https://pypi.org/project/pypdfium2/)
+  (licence BSD-3-Clause and Apache-2.0 plus the PDFium dependency licences, per its package metadata; never PyMuPDF, which
+  is AGPL) and [Pillow](https://pypi.org/project/pillow/) (MIT-CMU). Neither is shipped.
 
 ## Recorded fixtures
 
@@ -363,6 +364,10 @@ and never fail the build. On `main` the rolling release
    `Directory.Build.props` `<Version>`; the collector version and hash when the collector changes; versioned file
    names in README and docs examples (`ReleaseNotesTests` checks them against the newest section). The catalogue
    version is not a release step: it changes with every change to the catalogue (below).
+   Then commit, build Release and make the pictures again, as they show version, commit and catalogue:
+   `tools/screenshots/make-report-pages.py` and, in a signed-in Windows session, `tools/screenshots/make-assets.ps1`
+   ([above](#demo-screenshots-and-report-pages)). Look at every new picture, set version and catalogue in
+   [Reports › Example pages](reports.md#example-pages) (`ReleaseNotesTests` checks the text, not the pictures) and commit them.
 2. Push `main` with `[voll]` in the commit message (or start the build by hand), wait for a green build (it updates
    `latest`; release-check verifies it), check the asset list. Push the tag only afterwards, not together with `main`:
    the tag build tests the MSI as an update from this `latest`.
