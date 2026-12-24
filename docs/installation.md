@@ -143,7 +143,8 @@ raised right after the tag.
 - **Group Policy:** put the MSI on a share the computer accounts can read and assign it under *Computer Configuration ›
   Policies › Software Settings › Software installation*.
 - **Presets:** `%ProgramData%\ICT-Baden\Riegel\defaults.json` sets defaults for every user (language, plant folder,
-  thresholds); the app shows them as *vorgegeben* (preset). See [Settings](settings.md).
+  thresholds); the app shows them as *vorgegeben* (preset). Create the folder as administrator and let only administrators
+  write into it: [Settings › Permissions of the folder](settings.md#permissions-of-the-folder).
 - Every build replaces the previous one (major upgrade); there is no need to uninstall first.
 
 Deploy the MSI to analysis PCs only – never to plant machines.

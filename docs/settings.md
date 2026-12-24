@@ -3,7 +3,8 @@
 # Settings
 
 **Contents:** [Where settings live](#where-settings-live) · [settings.json](#settingsjson) ·
-[defaults.json for all users](#defaultsjson-for-all-users) · [Which value wins](#which-value-wins) ·
+[defaults.json for all users](#defaultsjson-for-all-users) · [Permissions of the folder](#permissions-of-the-folder) ·
+[Which value wins](#which-value-wins) ·
 [Plant settings](#plant-settings) · [Environment variables](#environment-variables) · [Data folder](#data-folder)
 
 Riegel keeps very little per user: language, theme, a default folder, report language, the defaults for new plants and
@@ -69,6 +70,32 @@ Win32 app or SOTI; Riegel never writes it.
 ```
 
 The Settings page marks every value that comes from `defaults.json` as *preset* and shows where the file is read from.
+
+### Permissions of the folder
+
+Windows lets every user create folders below `%ProgramData%`, and whoever creates one controls it. The MSI does not create
+`ICT-Baden\Riegel`, and Riegel does not check who wrote `defaults.json`. So create the folder **as an administrator** before
+users can, and let only administrators and SYSTEM write into it (command prompt, *Run as administrator*):
+
+```bat
+mkdir "%ProgramData%\ICT-Baden\Riegel"
+icacls "%ProgramData%\ICT-Baden\Riegel" /setowner *S-1-5-32-544
+icacls "%ProgramData%\ICT-Baden\Riegel" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
+icacls "%ProgramData%\ICT-Baden\Riegel"
+```
+
+The SIDs stand for SYSTEM, Administrators and Users in every language of Windows; the last command shows the result. Then
+copy `defaults.json` into the folder. If `ICT-Baden` or `Riegel` is already there and belongs to a user account
+(`dir /q "%ProgramData%"`), find out why first: the owner can change the permissions again.
+
+- **Group Policy:** file preferences of the computer configuration run as SYSTEM. Set the permissions of the folder under
+  *Computer Configuration › Policies › Windows Settings › Security Settings › File System*.
+- **Intune:** install the Win32 app in the *system* context and put the commands above into its install script.
+- **Linux:** `/etc/ictbaden/riegel` belongs to root like the rest of `/etc`.
+
+A `defaults.json` from somebody else could set the language, the theme, the default language of documents, the folder
+where *Open plant* starts and the values for new plants. It does not change the settings, registers or results of an
+existing plant.
 
 ## Which value wins
 
