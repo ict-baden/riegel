@@ -38,6 +38,7 @@ internal sealed class MainViewModel : ObservableObject
 
         NavigateCommand = new RelayCommand(p => { if (p is PageViewModel page) Select(page); });
         CloseNoticeCommand = new RelayCommand(() => Notice = null);
+        ShowBaselinesCommand = new RelayCommand(() => Select(Catalogue));
         session.PlantChanged += OnPlantChanged;
         session.Notice += OnNotice;
         session.PageRequested += OnPageRequested;
@@ -94,6 +95,7 @@ internal sealed class MainViewModel : ObservableObject
 
     public RelayCommand NavigateCommand { get; }
     public RelayCommand CloseNoticeCommand { get; }
+    public RelayCommand ShowBaselinesCommand { get; }
 
     public PageViewModel SelectedPage => _selected;
 
@@ -118,6 +120,11 @@ internal sealed class MainViewModel : ObservableObject
         : p.IsDemo ? Loc.T("Main_DemoBanner") : null;
 
     public bool HasModeBanner => ModeBanner is not null;
+
+    /// <summary>Unbrauchbare Baseline: bleibt über allen Seiten stehen, bis sie entfernt ist (mit Code und ihrer ID).</summary>
+    public string? BaselineProblem => Session.Plant?.BaselineProblem;
+
+    public bool HasBaselineProblem => BaselineProblem is not null;
 
     public string WindowTitle => Session.Plant is { } p ? $"{p.Plant.Name} – Riegel" + (p.IsDemo ? " – " + Loc.T("Mode_Demo") : p.ReadOnly ? " – " + Loc.T("Mode_ReadOnly") : "") : "Riegel";
 
@@ -173,7 +180,9 @@ internal sealed class MainViewModel : ObservableObject
     private void OnPlantChanged()
     {
         foreach (var p in AllPages) p.OnPlantChanged();
-        foreach (var n in new[] { nameof(PlantTitle), nameof(PlantDetail), nameof(ModeBanner), nameof(HasModeBanner), nameof(WindowTitle) }) Raise(n);
+        foreach (var n in new[] { nameof(PlantTitle), nameof(PlantDetail), nameof(ModeBanner), nameof(HasModeBanner), nameof(BaselineProblem),
+                     nameof(HasBaselineProblem), nameof(WindowTitle) })
+            Raise(n);
     }
 
     // ---------------------------------------------------------------- Tastenkürzel

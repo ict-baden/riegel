@@ -199,6 +199,44 @@
   <data name="Approval_Title" xml:space="preserve">
     <value>Enter approval</value>
   </data>
+  <data name="BaselineDialog_Existing_one" xml:space="preserve">
+    <value>In the plant: {0} requirement from {1}, imported {2}</value>
+    <comment>plural form for 1; {0} = number of requirements, {1} = file or folder name, {2} = import time</comment>
+  </data>
+  <data name="BaselineDialog_Existing_other" xml:space="preserve">
+    <value>In the plant: {0} requirements from {1}, imported {2}</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="BaselineDialog_Imported_one" xml:space="preserve">
+    <value>New: {0} requirement from {1}</value>
+    <comment>plural form for 1; {0} = number of requirements, {1} = file or folder name</comment>
+  </data>
+  <data name="BaselineDialog_Imported_other" xml:space="preserve">
+    <value>New: {0} requirements from {1}</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="BaselineDialog_Intro" xml:space="preserve">
+    <value>This plant already has a baseline with this name and different content. Nothing is replaced without your choice.</value>
+  </data>
+  <data name="BaselineDialog_Name" xml:space="preserve">
+    <value>Name of the baseline</value>
+  </data>
+  <data name="BaselineDialog_NameTaken" xml:space="preserve">
+    <value>The short name “{0}” is already in use in this plant.</value>
+    <comment>{0} = short name (ID) derived from the entered name</comment>
+  </data>
+  <data name="BaselineDialog_OtherName" xml:space="preserve">
+    <value>Import under another name</value>
+  </data>
+  <data name="BaselineDialog_Replace" xml:space="preserve">
+    <value>Replace the existing one</value>
+  </data>
+  <data name="BaselineDialog_ReplaceHint" xml:space="preserve">
+    <value>Requirements that no longer exist are dropped, and exceptions for them become invalid. Earlier runs keep their results.</value>
+  </data>
+  <data name="BaselineDialog_Title" xml:space="preserve">
+    <value>Baseline “{0}” already exists</value>
+  </data>
   <data name="ApproveRun_Intro" xml:space="preserve">
     <value>After commissioning, SAT or a vendor visit: later runs are compared with this approved state (“worse since approval”).</value>
   </data>
@@ -919,6 +957,10 @@
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Auditor mode: nothing is written to the plant folder. Documents go only to a folder you choose.</value>
   </data>
+  <data name="Main_ShowBaselines" xml:space="preserve">
+    <value>Show baselines</value>
+    <comment>button in the bar about an unusable baseline; opens the rule catalogue page with the list of baselines</comment>
+  </data>
   <data name="MeasureDialog_Intro" xml:space="preserve">
     <value>The finding stays open and is flagged “remediation planned” until the rule is met. A passed due date counts as overdue.</value>
   </data>
@@ -999,6 +1041,9 @@
   </data>
   <data name="Notice_BaselineImported" xml:space="preserve">
     <value>Baseline {0} imported.</value>
+  </data>
+  <data name="Notice_BaselineKnown" xml:space="preserve">
+    <value>Baseline {0} is already in the plant with the same content; nothing was changed.</value>
   </data>
   <data name="Notice_BaselineRemoved" xml:space="preserve">
     <value>Baseline {0} removed.</value>

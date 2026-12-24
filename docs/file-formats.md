@@ -947,7 +947,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 ### `Riegel.Core.Baselines`
 
 - **BaselinesFactory** (static class): `static IBaselineImporter Create(RiegelServices services)`
-- **PlantBaselines** (static class): `static string Save(Plant plant, ImportedBaseline imported, string language, ICatalogueProvider catalogues, IBaselineImporter importer, bool replace = false, ReadLimits? limits = null)` (checks the baseline as every later command reads it, then writes `baselines/<id>.json`), `static bool Remove(Plant plant, string id)` (without reading it), `static IReadOnlyList<BaselineFile> List(Plant plant, ReadLimits? limits = null)`, `static ICatalogue Catalogue(Plant plant, ICatalogueProvider catalogues, IBaselineImporter importer, ReadLimits? limits = null)` – shared by the command line, the app and the evaluation
+- **PlantBaselines** (static class): `static string Save(Plant plant, ImportedBaseline imported, string language, ICatalogueProvider catalogues, IBaselineImporter importer, bool replace = false, ReadLimits? limits = null)` (checks the baseline as every later command reads it, then writes `baselines/<id>.json`), `static bool IsSame(BaselineFile stored, ImportedBaseline imported)` (same source SHA-256 and same rules), `static string IdOf(string name)`, `static ImportedBaseline Rename(ImportedBaseline imported, string name)`, `static bool Remove(Plant plant, string id)` (without reading it), `static IReadOnlyList<BaselineFile> List(Plant plant, ReadLimits? limits = null)`, `static ICatalogue Catalogue(Plant plant, ICatalogueProvider catalogues, IBaselineImporter importer, ReadLimits? limits = null)` – shared by the command line, the app and the evaluation
 
 ### `Riegel.Core.Catalogue`
 

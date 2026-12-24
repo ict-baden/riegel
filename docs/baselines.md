@@ -64,6 +64,11 @@ page is not legal advice.
 - **Checked before it is stored:** the import combines the new baseline with the catalogue and the other baselines of the
   plant, as every later command does. If a rule cannot be evaluated (for example an operator that does not fit the value
   type), the import ends with the code of that rule (such as `RGL-0203`) and writes nothing.
+- **Importing under a name that exists:** the command line refuses it (`RGL-0016`); remove the old baseline first or use
+  another `--name`. The app does nothing when source and rules are the same, otherwise it asks: import under another name
+  (suggested, the name can be edited) or replace the existing baseline. A `riegel.baseline/1` file brings its own ID; under
+  another name the app gives it a new one, so two versions fit into one plant. After replacing, exceptions for rules that no
+  longer exist are invalid (`RGL-0422`).
 - The import records the source SHA-256 (for a folder: SHA-256 over the `sha256sum`-style list of the files it read),
   the source file name, the import time and the rule count (`BaselineRef`). The plant folder keeps the import as
   `baselines/<id>.json`.
@@ -71,7 +76,7 @@ page is not legal advice.
 **A plant that stopped working after an import with Riegel 1.0.0** (almost every command ends with `RGL-0203` or another
 code from `RGL-0200` to `RGL-0212`): that version stored baselines it could not evaluate, for example GPO backups with
 REG_BINARY values. The message names the baseline; remove it (`baseline remove <id> --plant <folder>`, or on the rule
-catalogue page of the app) and import its source again. Exceptions for its rules still apply, because the rule IDs do not
+catalogue page of the app, which opens such a plant and keeps the message above every page) and import its source again. Exceptions for its rules still apply, because the rule IDs do not
 change.
 
 ## GPO backups

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Collections.ObjectModel;
+using Riegel.Core.Baselines;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
 using Riegel.Session;
@@ -101,7 +102,8 @@ internal sealed class CatalogueViewModel : PageViewModel
 
     private void Load()
     {
-        var catalogue = Plant?.Catalogue ?? Session.Services.Catalogue.LoadEmbedded();
+        // Die Regelliste zeigt das mitgelieferte Regelwerk; Baselines stehen darunter in ihrer eigenen Liste
+        var catalogue = Session.Services.Catalogue.LoadEmbedded();
         if (ReferenceEquals(catalogue, _catalogue)) return;
         _catalogue = catalogue;
         var language = AppSession.Language;
@@ -181,14 +183,21 @@ internal sealed class CatalogueViewModel : PageViewModel
     {
         var file = Dialogs.PickFiles(Loc.T("Catalogue_ImportBaseline"), Loc.T("Catalogue_BaselineFilter"), multiple: false).FirstOrDefault();
         if (file is null) return;
-        await Session.ImportBaselineAsync(file, Path.GetFileNameWithoutExtension(file));
+        await Session.ImportBaselineAsync(file, Path.GetFileNameWithoutExtension(file), Resolve);
     }
 
     private async Task ImportBaselineFolderAsync()
     {
         var folder = Dialogs.PickFolder(Loc.T("Catalogue_ImportGpo"));
         if (folder is null) return;
-        await Session.ImportBaselineAsync(folder, Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar)));
+        await Session.ImportBaselineAsync(folder, Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar)), Resolve);
+    }
+
+    /// <summary>Den Namen gibt es schon mit anderem Inhalt: anderer Name, ersetzen oder abbrechen.</summary>
+    private BaselineChoice? Resolve(BaselineConflict conflict)
+    {
+        var dialog = new BaselineDialogViewModel(conflict);
+        return Dialogs.Show(dialog) ? dialog.Result : null;
     }
 
     private async Task RemoveBaselineAsync()
@@ -203,5 +212,63 @@ internal sealed class CatalogueViewModel : PageViewModel
         Load();
         if (Rows.FirstOrDefault(r => r.Rule.OtNote is not null) is { } row) Selected = row;
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Rückfrage beim Import, wenn es den Kurznamen in der Anlage schon mit anderem Inhalt gibt: unter anderem Namen ablegen
+/// (Vorschlag) oder die vorhandene Baseline ersetzen.
+/// </summary>
+internal sealed class BaselineDialogViewModel : ObservableObject, IDialogViewModel
+{
+    private readonly BaselineConflict _conflict;
+    private string _name;
+    private bool _replace;
+
+    public BaselineDialogViewModel(BaselineConflict conflict)
+    {
+        _conflict = conflict;
+        var name = conflict.Existing.Name;
+        int n = 2;
+        while (IsTaken($"{name} {n}")) n++;
+        _name = $"{name} {n}";
+    }
+
+    public string Title => Loc.F("BaselineDialog_Title", _conflict.Existing.Name);
+
+    public string ExistingText => Loc.P("BaselineDialog_Existing", _conflict.Existing.Rules.Count, _conflict.Existing.Rules.Count,
+        _conflict.Existing.SourceFileName ?? "–", Texts.DateTime(_conflict.Existing.ImportedAtUtc));
+
+    public string ImportedText => Loc.P("BaselineDialog_Imported", _conflict.Imported.Rules.Count, _conflict.Imported.Rules.Count,
+        _conflict.Imported.Baseline.SourceFileName ?? "–");
+
+    public string Name { get => _name; set { if (Set(ref _name, value)) RaiseState(); } }
+
+    public bool Replace { get => _replace; set { if (Set(ref _replace, value)) { Raise(nameof(OtherName)); RaiseState(); } } }
+
+    public bool OtherName { get => !_replace; set => Replace = !value; }
+
+    /// <summary>Hinweis, wenn auch der andere Name schon vergeben ist.</summary>
+    public string? Error => OtherName && IsTaken(Name) ? Loc.F("BaselineDialog_NameTaken", PlantBaselines.IdOf(Name)) : null;
+
+    public BaselineChoice? Result { get; private set; }
+
+    public bool CanAccept => Replace || (!string.IsNullOrWhiteSpace(Name) && !IsTaken(Name));
+
+    public bool Accept()
+    {
+        if (!CanAccept) return false;
+        Result = new BaselineChoice(Replace ? null : Name.Trim());
+        return true;
+    }
+
+    /// <summary>Der Kurzname zählt: „Kunde A“ und „kunde-a“ sind derselbe; „riegel“ ist das eigene Regelwerk.</summary>
+    private bool IsTaken(string name) =>
+        !string.IsNullOrWhiteSpace(name) && PlantBaselines.IdOf(name) is var id && (id == "riegel" || _conflict.UsedIds.Contains(id, StringComparer.OrdinalIgnoreCase));
+
+    private void RaiseState()
+    {
+        Raise(nameof(Error));
+        Raise(nameof(CanAccept));
     }
 }

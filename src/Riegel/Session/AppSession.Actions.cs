@@ -22,6 +22,13 @@ internal sealed record DocumentRequest(DocumentKind Kind, string OutDir, string 
     bool IncludeBaselineContent = false, IReadOnlyList<string>? Hosts = null, string? GroupId = null, string? ImportId = null,
     IReadOnlyList<string>? PlantFolders = null, PlantSettings? Settings = null, IReadOnlyList<string>? Ids = null);
 
+/// <summary>Import einer Baseline, deren Kurznamen es in der Anlage schon mit anderem Inhalt gibt.</summary>
+/// <param name="UsedIds">Alle vergebenen Kurznamen.</param>
+internal sealed record BaselineConflict(BaselineFile Existing, ImportedBaseline Imported, IReadOnlyList<string> UsedIds);
+
+/// <summary>Entscheidung dazu: unter <paramref name="Name"/> ablegen, ohne Namen die vorhandene ersetzen.</summary>
+internal sealed record BaselineChoice(string? Name);
+
 /// <summary>Alles, was schreibt (Register, Anlage, Importe, Läufe, Freigaben, Dokumente) – mit den Regeln für Prüfermodus und Demo.</summary>
 internal sealed partial class AppSession
 {
@@ -289,14 +296,38 @@ internal sealed partial class AppSession
 
     // ---------------------------------------------------------------- Baselines
 
-    /// <summary>Kunden-Baseline importieren und als baselines/&lt;id&gt;.json ablegen (spec 2.15).</summary>
-    public async Task ImportBaselineAsync(string path, string name)
+    /// <summary>
+    /// Kunden-Baseline importieren und als baselines/&lt;id&gt;.json ablegen (spec 2.15). Liegt sie schon genau so da, geschieht
+    /// nichts. Gibt es den Namen mit anderem Inhalt, entscheidet <paramref name="resolve"/> (null = abbrechen); ohne ihn bleibt
+    /// die vorhandene, und der Import endet wie in der Befehlszeile mit RGL-0016.
+    /// </summary>
+    public async Task ImportBaselineAsync(string path, string name, Func<BaselineConflict, BaselineChoice?>? resolve = null)
     {
         var plant = RequireWritable();
+        ImportedBaseline Import(string title) => plant.Services.Baselines.Import(path, title, ReadLimits.Default);
+        var imported = await Work(Loc.T("Busy_Importing"), () => Import(name));
+        bool replace = false;
+        if (plant.Baselines.FirstOrDefault(b => string.Equals(b.Id, imported.Baseline.Id, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        {
+            if (PlantBaselines.IsSame(existing, imported))
+            {
+                Report(NoticeKind.Info, Loc.F("Notice_BaselineKnown", existing.Name));
+                return;
+            }
+            if (resolve is not null)
+            {
+                if (resolve(new BaselineConflict(existing, imported, [.. plant.Baselines.Select(b => b.Id)])) is not { } choice) return;
+                if (choice.Name is { } other)
+                {
+                    name = other;
+                    imported = await Work(Loc.T("Busy_Importing"), () => PlantBaselines.Rename(Import(other), other));
+                }
+                else replace = true;
+            }
+        }
         await Work(Loc.T("Busy_Importing"), () =>
         {
-            var imported = plant.Services.Baselines.Import(path, name, ReadLimits.Default);
-            PlantBaselines.Save(plant.Plant, imported, Language, plant.Services.Catalogue, plant.Services.Baselines, replace: true);
+            PlantBaselines.Save(plant.Plant, imported, Language, plant.Services.Catalogue, plant.Services.Baselines, replace);
         });
         await ReloadAsync();
         Report(NoticeKind.Success, Loc.F("Notice_BaselineImported", name));

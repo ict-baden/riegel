@@ -200,6 +200,39 @@
   <data name="Approval_Title" xml:space="preserve">
     <value>登记批准</value>
   </data>
+  <data name="BaselineDialog_Existing_one" xml:space="preserve">
+    <value>装置中：{0} 项要求，来自 {1}，导入于 {2}</value>
+  </data>
+  <data name="BaselineDialog_Existing_other" xml:space="preserve">
+    <value>装置中：{0} 项要求，来自 {1}，导入于 {2}</value>
+  </data>
+  <data name="BaselineDialog_Imported_one" xml:space="preserve">
+    <value>新基线：{0} 项要求，来自 {1}</value>
+  </data>
+  <data name="BaselineDialog_Imported_other" xml:space="preserve">
+    <value>新基线：{0} 项要求，来自 {1}</value>
+  </data>
+  <data name="BaselineDialog_Intro" xml:space="preserve">
+    <value>该装置中已有同名但内容不同的基线。未经您选择，不会替换任何内容。</value>
+  </data>
+  <data name="BaselineDialog_Name" xml:space="preserve">
+    <value>基线名称</value>
+  </data>
+  <data name="BaselineDialog_NameTaken" xml:space="preserve">
+    <value>该装置中已存在短名称“{0}”。</value>
+  </data>
+  <data name="BaselineDialog_OtherName" xml:space="preserve">
+    <value>以其他名称导入</value>
+  </data>
+  <data name="BaselineDialog_Replace" xml:space="preserve">
+    <value>替换现有基线</value>
+  </data>
+  <data name="BaselineDialog_ReplaceHint" xml:space="preserve">
+    <value>不再存在的要求将被移除，其例外随之失效。以前的运行保留其结果。</value>
+  </data>
+  <data name="BaselineDialog_Title" xml:space="preserve">
+    <value>基线“{0}”已存在</value>
+  </data>
   <data name="ApproveRun_Intro" xml:space="preserve">
     <value>在调试、现场验收（SAT）或厂商来访之后：之后的运行将与此批准状态比较（“自批准以来恶化”）。</value>
   </data>
@@ -920,6 +953,9 @@
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>审核员模式：不会向装置文件夹写入任何内容。文档只保存到您选择的文件夹。</value>
   </data>
+  <data name="Main_ShowBaselines" xml:space="preserve">
+    <value>显示基线</value>
+  </data>
   <data name="MeasureDialog_Intro" xml:space="preserve">
     <value>在规则满足之前，发现项保持未关闭并标记为“已计划修复”。超过截止日期即视为逾期。</value>
   </data>
@@ -1000,6 +1036,9 @@
   </data>
   <data name="Notice_BaselineImported" xml:space="preserve">
     <value>基线 {0} 已导入。</value>
+  </data>
+  <data name="Notice_BaselineKnown" xml:space="preserve">
+    <value>基线 {0} 已在装置中且内容相同；未做任何更改。</value>
   </data>
   <data name="Notice_BaselineRemoved" xml:space="preserve">
     <value>基线 {0} 已删除。</value>

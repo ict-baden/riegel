@@ -152,7 +152,8 @@ pre-translations; the document says so on the cover and in every footer.
 
 All rules with category, kind (check or inventory), severity, applicability, check type, suggested reason for
 exceptions, references and the sources and licences of the texts. *Imported customer baselines* takes a GPO backup
-folder or an own `riegel.baseline/1` file (JSON or CSV); each baseline gets its own score section.
+folder or an own `riegel.baseline/1` file (JSON or CSV); each baseline gets its own score section. If the plant already has
+a baseline with that name and other content, Riegel asks whether to use another name or to replace it.
 
 ## Settings
 

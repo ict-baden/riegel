@@ -61,6 +61,38 @@ public sealed class PlantBaselinesTests
         }
     }
 
+    /// <summary>Auch eine abgelegte Datei, die sich nicht lesen lässt, nennt der Fehler mit ihrer ID und dem Ausweg.</summary>
+    [Fact]
+    public void Unlesbare_abgelegte_Baseline_nennt_ihre_ID()
+    {
+        using var plant = new TempPlant();
+        Directory.CreateDirectory(plant.PathOf("baselines"));
+        File.WriteAllText(plant.PathOf("baselines/kaputt.json"), "{ kein JSON");
+        var e = Assert.Throws<RiegelException>(() => PlantBaselines.Catalogue(plant.Plant, Services.Catalogue, Services.Baselines));
+        Assert.Equal(RglCodesCommon.InvalidJson, e.Code);
+        Assert.Contains("baseline remove kaputt", e.Message, StringComparison.Ordinal);
+        Assert.True(PlantBaselines.Remove(plant.Plant, "kaputt"));
+    }
+
+    [Fact]
+    public void Gleiche_Quelle_ergibt_denselben_Inhalt_auch_nach_dem_Ablegen()
+    {
+        using var temp = new TempFolder();
+        using var plant = new TempPlant();
+        ImportedBaseline Import(string path, string name = "kunde") => Services.Baselines.Import(path, name, ReadLimits.Default);
+        var one = Csv(temp, "K1,Vorgabe,high,registry,HKLM\\SOFTWARE\\Policies\\Kunde,W,eq,0x1,dword\n");
+        PlantBaselines.Save(plant.Plant, Import(one), "de", Services.Catalogue, Services.Baselines);
+        var stored = PlantBaselines.List(plant.Plant).Single();
+        Assert.True(PlantBaselines.IsSame(stored, Import(one)));
+        Assert.False(PlantBaselines.IsSame(stored, Import(Csv(temp, "K1,Vorgabe,high,registry,HKLM\\SOFTWARE\\Policies\\Kunde,W,eq,2,dword\n"))));
+        // Gleiche Quelle, aber eine frühere Version legte sie anders ab: nicht dasselbe, ein neuer Import soll sie ersetzen können
+        Assert.False(PlantBaselines.IsSame(stored with { Rules = [stored.Rules[0] with { Severity = Severity.Low }] }, Import(one)));
+
+        var renamed = PlantBaselines.Rename(Import(one), "Kunde Ä");
+        Assert.Equal(("kunde-ae", "Kunde Ä"), (renamed.Baseline.Id, renamed.Baseline.Name));
+        Assert.Equal(("IMP-kunde-ae-K1", "kunde-ae"), (renamed.Rules.Single().Id, renamed.Rules.Single().RuleSetId));
+    }
+
     [Fact]
     public void Was_die_abgelegte_Datei_nicht_mehr_lesbar_machte_wird_nicht_gespeichert()
     {

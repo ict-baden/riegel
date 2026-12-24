@@ -199,6 +199,39 @@
   <data name="Approval_Title" xml:space="preserve">
     <value>Genehmigung eintragen</value>
   </data>
+  <data name="BaselineDialog_Existing_one" xml:space="preserve">
+    <value>In der Anlage: {0} Vorgabe aus {1}, importiert {2}</value>
+  </data>
+  <data name="BaselineDialog_Existing_other" xml:space="preserve">
+    <value>In der Anlage: {0} Vorgaben aus {1}, importiert {2}</value>
+  </data>
+  <data name="BaselineDialog_Imported_one" xml:space="preserve">
+    <value>Neu: {0} Vorgabe aus {1}</value>
+  </data>
+  <data name="BaselineDialog_Imported_other" xml:space="preserve">
+    <value>Neu: {0} Vorgaben aus {1}</value>
+  </data>
+  <data name="BaselineDialog_Intro" xml:space="preserve">
+    <value>In dieser Anlage liegt schon eine Baseline mit diesem Namen und anderem Inhalt. Ohne Ihre Wahl wird nichts ersetzt.</value>
+  </data>
+  <data name="BaselineDialog_Name" xml:space="preserve">
+    <value>Name der Baseline</value>
+  </data>
+  <data name="BaselineDialog_NameTaken" xml:space="preserve">
+    <value>Den Kurznamen „{0}“ gibt es in dieser Anlage schon.</value>
+  </data>
+  <data name="BaselineDialog_OtherName" xml:space="preserve">
+    <value>Unter anderem Namen importieren</value>
+  </data>
+  <data name="BaselineDialog_Replace" xml:space="preserve">
+    <value>Vorhandene ersetzen</value>
+  </data>
+  <data name="BaselineDialog_ReplaceHint" xml:space="preserve">
+    <value>Vorgaben, die es danach nicht mehr gibt, fallen weg; Ausnahmen dazu werden ungültig. Frühere Läufe behalten ihre Ergebnisse.</value>
+  </data>
+  <data name="BaselineDialog_Title" xml:space="preserve">
+    <value>Baseline „{0}“ gibt es schon</value>
+  </data>
   <data name="ApproveRun_Intro" xml:space="preserve">
     <value>Nach Inbetriebnahme, SAT oder Herstellerbesuch: Spätere Läufe werden mit diesem freigegebenen Stand verglichen („verschlechtert seit der Freigabe“).</value>
   </data>
@@ -919,6 +952,9 @@
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Prüfermodus: In den Anlagenordner wird nichts geschrieben. Dokumente gehen nur in einen gewählten Ordner.</value>
   </data>
+  <data name="Main_ShowBaselines" xml:space="preserve">
+    <value>Baselines anzeigen</value>
+  </data>
   <data name="MeasureDialog_Intro" xml:space="preserve">
     <value>Der Befund bleibt offen und trägt „Behebung geplant“, bis die Regel erfüllt ist. Ein überschrittener Termin zählt als überfällig.</value>
   </data>
@@ -999,6 +1035,9 @@
   </data>
   <data name="Notice_BaselineImported" xml:space="preserve">
     <value>Baseline {0} importiert.</value>
+  </data>
+  <data name="Notice_BaselineKnown" xml:space="preserve">
+    <value>Baseline {0} liegt schon mit demselben Inhalt in der Anlage; nichts wurde geändert.</value>
   </data>
   <data name="Notice_BaselineRemoved" xml:space="preserve">
     <value>Baseline {0} entfernt.</value>

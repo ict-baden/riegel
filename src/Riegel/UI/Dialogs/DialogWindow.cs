@@ -23,6 +23,7 @@ internal sealed class DialogWindow : Window, IThemedWindow
         [typeof(GroupsDialogViewModel)] = () => new GroupsDialogView(),
         [typeof(ImportDialogViewModel)] = () => new ImportDialogView(),
         [typeof(NewPlantDialogViewModel)] = () => new NewPlantDialogView(),
+        [typeof(BaselineDialogViewModel)] = () => new BaselineDialogView(),
     };
 
     private readonly IDialogViewModel _vm;

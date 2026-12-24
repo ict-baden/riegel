@@ -200,6 +200,39 @@
   <data name="Approval_Title" xml:space="preserve">
     <value>Registrar aprobación</value>
   </data>
+  <data name="BaselineDialog_Existing_one" xml:space="preserve">
+    <value>En la planta: {0} requisito de {1}, importada {2}</value>
+  </data>
+  <data name="BaselineDialog_Existing_other" xml:space="preserve">
+    <value>En la planta: {0} requisitos de {1}, importada {2}</value>
+  </data>
+  <data name="BaselineDialog_Imported_one" xml:space="preserve">
+    <value>Nueva: {0} requisito de {1}</value>
+  </data>
+  <data name="BaselineDialog_Imported_other" xml:space="preserve">
+    <value>Nueva: {0} requisitos de {1}</value>
+  </data>
+  <data name="BaselineDialog_Intro" xml:space="preserve">
+    <value>Esta planta ya tiene una línea base con este nombre y otro contenido. No se reemplaza nada sin su elección.</value>
+  </data>
+  <data name="BaselineDialog_Name" xml:space="preserve">
+    <value>Nombre de la línea base</value>
+  </data>
+  <data name="BaselineDialog_NameTaken" xml:space="preserve">
+    <value>El nombre corto «{0}» ya existe en esta planta.</value>
+  </data>
+  <data name="BaselineDialog_OtherName" xml:space="preserve">
+    <value>Importar con otro nombre</value>
+  </data>
+  <data name="BaselineDialog_Replace" xml:space="preserve">
+    <value>Reemplazar la existente</value>
+  </data>
+  <data name="BaselineDialog_ReplaceHint" xml:space="preserve">
+    <value>Los requisitos que ya no existan desaparecen y sus excepciones dejan de ser válidas. Las ejecuciones anteriores conservan sus resultados.</value>
+  </data>
+  <data name="BaselineDialog_Title" xml:space="preserve">
+    <value>La línea base «{0}» ya existe</value>
+  </data>
   <data name="ApproveRun_Intro" xml:space="preserve">
     <value>Tras la puesta en marcha, la SAT o una visita del fabricante: las ejecuciones posteriores se comparan con este estado aprobado («empeorado desde la aprobación»).</value>
   </data>
@@ -920,6 +953,9 @@
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Modo auditor: no se escribe nada en la carpeta de la planta. Los documentos solo van a una carpeta elegida.</value>
   </data>
+  <data name="Main_ShowBaselines" xml:space="preserve">
+    <value>Mostrar líneas base</value>
+  </data>
   <data name="MeasureDialog_Intro" xml:space="preserve">
     <value>El hallazgo sigue abierto y se marca como «corrección planificada» hasta que se cumpla la regla. Una fecha superada cuenta como vencida.</value>
   </data>
@@ -1000,6 +1036,9 @@
   </data>
   <data name="Notice_BaselineImported" xml:space="preserve">
     <value>Línea base {0} importada.</value>
+  </data>
+  <data name="Notice_BaselineKnown" xml:space="preserve">
+    <value>La línea base {0} ya está en la planta con el mismo contenido; no se ha cambiado nada.</value>
   </data>
   <data name="Notice_BaselineRemoved" xml:space="preserve">
     <value>Línea base {0} eliminada.</value>

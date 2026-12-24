@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using Riegel.Core.Baselines;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Model.Reports;
@@ -28,7 +29,7 @@ internal sealed class PlantContext
 {
     private PlantContext(AppServices services, Plant plant, ICatalogue catalogue, RegisterSet registers,
         IReadOnlyList<ValidationIssue> issues, IReadOnlyList<MachineState> machines, IReadOnlyList<ImportRecord> imports,
-        IReadOnlyList<BaselineFile> baselines, bool isDemo)
+        IReadOnlyList<BaselineFile> baselines, string? baselineProblem, bool isDemo)
     {
         Services = services;
         Plant = plant;
@@ -38,18 +39,28 @@ internal sealed class PlantContext
         Machines = machines;
         Imports = imports;
         Baselines = baselines;
+        BaselineProblem = baselineProblem;
         IsDemo = isDemo;
         Today = services.Today;
     }
 
     public AppServices Services { get; }
     public Plant Plant { get; }
+
+    /// <summary>Eingebetteter Katalog plus die Baselines der Anlage; mit <see cref="BaselineProblem"/> nur der eingebettete.</summary>
     public ICatalogue Catalogue { get; }
     public RegisterSet Registers { get; }
     public IReadOnlyList<ValidationIssue> Issues { get; }
     public IReadOnlyList<MachineState> Machines { get; }
     public IReadOnlyList<ImportRecord> Imports { get; }
     public IReadOnlyList<BaselineFile> Baselines { get; }
+
+    /// <summary>
+    /// Meldung mit Code und ID, wenn eine Baseline der Anlage unbrauchbar ist: Auswerten und Berichte scheitern dann, bis sie
+    /// entfernt ist. Die Anlage öffnet sich trotzdem, sonst ließe sie sich hier nicht entfernen.
+    /// </summary>
+    public string? BaselineProblem { get; }
+
     public bool IsDemo { get; }
     public DateOnly Today { get; }
 
@@ -59,7 +70,14 @@ internal sealed class PlantContext
     /// <summary>Anlage laden (Hintergrund-Thread).</summary>
     public static PlantContext Load(AppServices services, Plant plant, bool isDemo)
     {
-        var catalogue = services.Catalogue.LoadEmbedded();
+        ICatalogue catalogue;
+        string? baselineProblem = null;
+        try { catalogue = PlantBaselines.Catalogue(plant, services.Catalogue, services.Baselines); }
+        catch (RiegelException e)
+        {
+            catalogue = services.Catalogue.LoadEmbedded();
+            baselineProblem = e.ToString();
+        }
         var registers = services.Registers.Load(plant);
         var issues = services.Registers.Validate(registers, catalogue, plant, services.Today);
 
@@ -88,7 +106,7 @@ internal sealed class PlantContext
         var order = plant.Machines.Select((m, i) => (m.HostName, i)).ToDictionary(x => x.HostName, x => x.i, StringComparer.OrdinalIgnoreCase);
         machines = [.. machines.OrderBy(m => order.TryGetValue(m.HostName, out var i) ? i : int.MaxValue).ThenBy(m => m.HostName, StringComparer.OrdinalIgnoreCase)];
 
-        return new PlantContext(services, plant, catalogue, registers, issues, machines, LoadImports(plant), LoadBaselines(plant), isDemo);
+        return new PlantContext(services, plant, catalogue, registers, issues, machines, LoadImports(plant), LoadBaselines(plant), baselineProblem, isDemo);
     }
 
     private static List<ImportRecord> LoadImports(Plant plant)
@@ -111,8 +129,13 @@ internal sealed class PlantContext
         if (!Directory.Exists(folder)) return list;
         foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
         {
-            try { list.Add(RiegelJson.ReadFile<BaselineFile>(file, ReadLimits.Default.MaxPlantFileBytes)); }
-            catch (RiegelException) { }
+            try { list.Add(RiegelJson.ReadFile<BaselineFile>(file, ReadLimits.Default.MaxBaselineCsvBytes)); }
+            catch (RiegelException)
+            {
+                // Nicht lesbar: trotzdem in der Liste, sonst ließe sie sich in der Oberfläche nicht entfernen
+                var id = Path.GetFileNameWithoutExtension(file);
+                list.Add(new BaselineFile(SchemaIds.Baseline, id, id, null, Path.GetFileName(file), null, null, []));
+            }
         }
         return list;
     }

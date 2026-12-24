@@ -200,6 +200,39 @@
   <data name="Approval_Title" xml:space="preserve">
     <value>Saisir l’approbation</value>
   </data>
+  <data name="BaselineDialog_Existing_one" xml:space="preserve">
+    <value>Dans l’installation : {0} exigence de {1}, importé {2}</value>
+  </data>
+  <data name="BaselineDialog_Existing_other" xml:space="preserve">
+    <value>Dans l’installation : {0} exigences de {1}, importé {2}</value>
+  </data>
+  <data name="BaselineDialog_Imported_one" xml:space="preserve">
+    <value>Nouveau : {0} exigence de {1}</value>
+  </data>
+  <data name="BaselineDialog_Imported_other" xml:space="preserve">
+    <value>Nouveau : {0} exigences de {1}</value>
+  </data>
+  <data name="BaselineDialog_Intro" xml:space="preserve">
+    <value>Cette installation contient déjà un référentiel de ce nom avec un autre contenu. Rien n’est remplacé sans votre choix.</value>
+  </data>
+  <data name="BaselineDialog_Name" xml:space="preserve">
+    <value>Nom du référentiel</value>
+  </data>
+  <data name="BaselineDialog_NameTaken" xml:space="preserve">
+    <value>Le nom court « {0} » existe déjà dans cette installation.</value>
+  </data>
+  <data name="BaselineDialog_OtherName" xml:space="preserve">
+    <value>Importer sous un autre nom</value>
+  </data>
+  <data name="BaselineDialog_Replace" xml:space="preserve">
+    <value>Remplacer l’existant</value>
+  </data>
+  <data name="BaselineDialog_ReplaceHint" xml:space="preserve">
+    <value>Les exigences qui n’existent plus disparaissent et leurs exceptions deviennent invalides. Les exécutions précédentes conservent leurs résultats.</value>
+  </data>
+  <data name="BaselineDialog_Title" xml:space="preserve">
+    <value>Le référentiel « {0} » existe déjà</value>
+  </data>
   <data name="ApproveRun_Intro" xml:space="preserve">
     <value>Après mise en service, SAT ou visite du fabricant : les exécutions suivantes sont comparées à cet état approuvé (« dégradé depuis l’approbation »).</value>
   </data>
@@ -920,6 +953,9 @@
   <data name="Main_ReadOnlyBanner" xml:space="preserve">
     <value>Mode auditeur : rien n’est écrit dans le dossier de l’installation. Les documents vont uniquement dans un dossier choisi.</value>
   </data>
+  <data name="Main_ShowBaselines" xml:space="preserve">
+    <value>Afficher les référentiels</value>
+  </data>
   <data name="MeasureDialog_Intro" xml:space="preserve">
     <value>Le constat reste ouvert et porte « correction planifiée » jusqu’au respect de la règle. Une échéance dépassée compte comme en retard.</value>
   </data>
@@ -1000,6 +1036,9 @@
   </data>
   <data name="Notice_BaselineImported" xml:space="preserve">
     <value>Référentiel {0} importé.</value>
+  </data>
+  <data name="Notice_BaselineKnown" xml:space="preserve">
+    <value>Le référentiel {0} est déjà dans l’installation avec le même contenu ; rien n’a été modifié.</value>
   </data>
   <data name="Notice_BaselineRemoved" xml:space="preserve">
     <value>Référentiel {0} supprimé.</value>

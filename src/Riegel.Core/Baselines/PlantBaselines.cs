@@ -34,13 +34,7 @@ public static class PlantBaselines
         var existing = Find(folder, reference.Id);
         if (existing is not null && !replace) throw RiegelException.Common(RglCodesCommon.AlreadyExists, existing);
 
-        // Gespeichert wird die Form riegel.baseline/1 mit den IDs des Autors (ohne „IMP-<baseline>-“)
-        var prefix = BaselineImporter.RuleId(reference.Id, "");
-        var file = new BaselineFile(SchemaIds.Baseline, reference.Id, reference.Name, null, reference.SourceFileName, reference.SourceSha256,
-            reference.ImportedAtUtc,
-            [.. imported.Rules.Select(r => new BaselineRule(r.Id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? r.Id[prefix.Length..] : r.Id,
-                r.Title.Get(language), r.Severity, r.Category, r.Check, r.Rationale.Get(language) is { Length: > 0 } rationale ? rationale : null,
-                r.References.FirstOrDefault()?.Doc))]);
+        var file = ToFile(imported, language);
         var path = existing ?? Path.Combine(folder, FileName(reference.Id));
         var bytes = RiegelJson.SerializeToUtf8Bytes(file);
         if (bytes.Length > l.MaxBaselineCsvBytes) throw RglCodesParsing.Error(RglCodesParsing.BaselineTooLarge, Path.GetFileName(path), l.MaxBaselineCsvBytes);
@@ -49,6 +43,52 @@ public static class PlantBaselines
         Combine(catalogues, [.. Load(plant, importer, l, except: path), stored]);
         RiegelJson.WriteFile(path, file);
         return path;
+    }
+
+    /// <summary>Gespeichert wird die Form riegel.baseline/1 mit den IDs des Autors (ohne „IMP-&lt;baseline&gt;-“).</summary>
+    private static BaselineFile ToFile(ImportedBaseline imported, string language)
+    {
+        var reference = imported.Baseline;
+        return new BaselineFile(SchemaIds.Baseline, reference.Id, reference.Name, null, reference.SourceFileName, reference.SourceSha256,
+            reference.ImportedAtUtc,
+            [.. imported.Rules.Select(r => new BaselineRule(AuthorId(reference.Id, r.Id),
+                r.Title.Get(language), r.Severity, r.Category, r.Check, r.Rationale.Get(language) is { Length: > 0 } rationale ? rationale : null,
+                r.References.FirstOrDefault()?.Doc))]);
+    }
+
+    private static string AuthorId(string baselineId, string ruleId)
+    {
+        var prefix = BaselineImporter.RuleId(baselineId, "");
+        return ruleId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? ruleId[prefix.Length..] : ruleId;
+    }
+
+    /// <summary>
+    /// Enthält die abgelegte Baseline schon genau das, was dieser Import ergibt: gleiche Quell-Prüfsumme und gleiche Regeln?
+    /// Titel und Begründung zählen nicht, sie hängen von der Sprache beim Ablegen ab.
+    /// </summary>
+    public static bool IsSame(BaselineFile stored, ImportedBaseline imported)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(imported);
+        if (!string.Equals(stored.SourceSha256, imported.Baseline.SourceSha256, StringComparison.OrdinalIgnoreCase)) return false;
+        static IEnumerable<string> Keys(BaselineFile f) =>
+            f.Rules.Select(r => string.Join("\n", r.Id, r.Severity, r.Category, RiegelJson.Serialize(r.Check))).Order(StringComparer.Ordinal);
+        return Keys(stored).SequenceEqual(Keys(ToFile(imported, Localization.UiLanguage.Fallback)), StringComparer.Ordinal);
+    }
+
+    /// <summary>ID, die eine Baseline mit diesem Namen bekommt.</summary>
+    public static string IdOf(string name) => BaselineImporter.Slug(name);
+
+    /// <summary>
+    /// Dieselben Regeln unter einem anderen Namen: ID aus dem Namen, Regel-IDs und Regelsatz entsprechend. Eine JSON-Quelle
+    /// bringt ihre ID mit; nur so passen zwei Fassungen davon in eine Anlage.
+    /// </summary>
+    public static ImportedBaseline Rename(ImportedBaseline imported, string name)
+    {
+        ArgumentNullException.ThrowIfNull(imported);
+        var (old, id) = (imported.Baseline.Id, IdOf(name));
+        return new ImportedBaseline(imported.Baseline with { Id = id, Name = name.Trim() },
+            [.. imported.Rules.Select(r => r with { Id = BaselineImporter.RuleId(id, AuthorId(old, r.Id)), RuleSetId = id })]);
     }
 
     /// <summary>
@@ -121,15 +161,16 @@ public static class PlantBaselines
         foreach (var path in Files(FolderOf(folder)))
         {
             if (string.Equals(path, except, StringComparison.OrdinalIgnoreCase)) continue;
-            var stored = RiegelJson.ReadFile<BaselineFile>(path, limits.MaxBaselineCsvBytes);
+            BaselineFile? stored = null;
             ImportedBaseline imported;
             try
             {
+                stored = RiegelJson.ReadFile<BaselineFile>(path, limits.MaxBaselineCsvBytes);
                 imported = importer.Import(path, stored.Name, limits);
             }
             catch (RiegelException e)
             {
-                throw Unusable(stored.Id ?? Path.GetFileNameWithoutExtension(path), e);
+                throw Unusable(stored?.Id ?? Path.GetFileNameWithoutExtension(path), e);
             }
             var reference = imported.Baseline with
             {
