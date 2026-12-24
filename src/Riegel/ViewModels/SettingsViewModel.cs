@@ -173,20 +173,25 @@ internal sealed class SettingsViewModel : PageViewModel
             if (current is null && value == Effective(name)) return null;
             return value;
         }
+        // Dasselbe für Texte: vorgegeben, im eigenen Profil nicht gesetzt und auf der Seite unverändert
+        string? Text(string value, string? current, string? shown, string name)
+        {
+            var text = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            return current is null && Session.Settings.IsPreset(name) && text == shown ? null : text;
+        }
         var user = Session.UserSettings;
+        var effective = Session.Settings;
         var updated = user with
         {
             Language = Language.Value.Length == 0 ? null : Language.Value,
-            Theme = Theme.Value.Length == 0 ? null : Theme.Value,
-            ReportLanguage = ReportLanguage.Value.Length == 0 ? null : ReportLanguage.Value,
-            DefaultPlantFolder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim(),
+            Theme = Text(Theme.Value, user.Theme, effective.Theme, "theme"),
+            ReportLanguage = Text(ReportLanguage.Value, user.ReportLanguage, UiLanguage.Normalize(effective.ReportLanguage), "reportLanguage"),
+            DefaultPlantFolder = Text(Folder, user.DefaultPlantFolder, effective.DefaultPlantFolder, "defaultPlantFolder"),
             WarnDays = Read(WarnDays, user.WarnDays, "warnDays"),
             StaleDays = Read(StaleDays, user.StaleDays, "staleDays"),
             UpdateMaxDays = Read(UpdateMaxDays, user.UpdateMaxDays, "updateMaxDays"),
             UnusedAccountDays = Read(UnusedAccountDays, user.UnusedAccountDays, "unusedAccountDays"),
         };
-        if (Session.Settings.IsPreset("defaultPlantFolder") && updated.DefaultPlantFolder == Session.Settings.DefaultPlantFolder && user.DefaultPlantFolder is null)
-            updated = updated with { DefaultPlantFolder = null };
         Errors = errors;
         Raise(nameof(Errors));
         Raise(nameof(HasErrors));
