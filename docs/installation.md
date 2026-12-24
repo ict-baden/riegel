@@ -40,7 +40,7 @@ scheduled tasks.
 | Analysis app and `Riegel.Cli.exe` | 64-bit Windows 10 version 1809 (build 17763) or Windows Server 2019 or later. No .NET for the MSI, `Riegel.exe` and `riegel-<version>-win-x64.exe` (they carry the .NET 10 runtime); the framework ZIP needs the .NET 10 Desktop Runtime. |
 | Portable collector | .NET Framework 4.x (preinstalled from Windows 8 / Server 2012) or 3.5.1 (on by default on Windows 7 SP1). On Server 2008 R2 the 3.5.1 feature must be enabled through the Server Manager; whether the collector starts without it is **unverified** ([Limitations](limitations.md)). |
 | Linux command line | x64 or arm64, a glibc-based distribution (not Alpine/musl). The .NET runtime is inside the file, but it takes three things from the system: **OpenSSL** (`libssl`, needed for every command except the help), **ICU** (`libicu`, for localised dates and numbers) and, for PDF documents, a **font** – see [Linux packages](#linux-packages). arm64 is cross-built; CI runs the x64 file in `debian:12-slim`. |
-| Network | none. Riegel opens no network connection; plant folders may lie on a share. |
+| Network | none. Riegel opens no network connection itself; plant folders may lie on a share. During a collection on a domain member, Windows may ask a domain controller for account names ([Data and privacy](data-and-privacy.md#no-network)). |
 
 ## Downloads: latest and tag releases
 
@@ -85,6 +85,23 @@ Get-Content .\SHA256SUMS.txt | ForEach-Object {
 
 On Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`. The collector ZIP contains its own `SHA256SUMS.txt` for the
 files inside; `UEBERGABE.txt`, written by *Copy collector to a drive*, lists the same hashes for the hand-over.
+
+### Where a file was built
+
+The checksum shows that a file arrived unchanged. The **build provenance**, which the CI records at GitHub for every file of a
+release, shows that it was built by this repository. Check it before the file goes to the plant, on a PC with internet
+access, the [GitHub CLI](https://cli.github.com/) and a GitHub account (`gh auth login`):
+
+```powershell
+gh attestation verify .\Riegel-Collector-1.0.0.zip --repo ict-baden/riegel --source-ref refs/tags/v1.0.0
+$LASTEXITCODE   # 0 = built by a GitHub Actions workflow of ict-baden/riegel from the tag v1.0.0
+```
+
+A changed file, a file from elsewhere or another tag ends with exit code 1. `--format json` shows the record itself with the
+commit and the workflow file. The check works for `SHA256SUMS.txt` as well; then the checksums above cover the other files.
+
+The provenance **does not replace a code signature**: Windows does not know it, so SmartScreen, AppLocker and App Control
+behave as before ([below](#smartscreen-and-signing)). It says where a file was built, not that it is free of faults.
 
 ## SmartScreen and signing
 

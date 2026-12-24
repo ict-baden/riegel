@@ -40,8 +40,11 @@ public sealed partial class ReleaseNotesTests
             .Concat(Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, "docs"), "*.md"));
         var stale = new List<string>();
         foreach (var file in files)
-            foreach (Match m in VersionedName().Matches(File.ReadAllText(file)))
+        {
+            var text = File.ReadAllText(file);
+            foreach (var m in VersionedName().Matches(text).Concat(VersionInExample().Matches(text)))
                 if (m.Groups["v"].Value != newest) stale.Add($"{Path.GetFileName(file)}: {m.Value}");
+        }
         Assert.True(stale.Count == 0, $"Neueste Version im CHANGELOG ist {newest}; veraltet:\n" + string.Join("\n", stale));
     }
 
@@ -80,7 +83,25 @@ public sealed partial class ReleaseNotesTests
         return result;
     }
 
+    /// <summary>
+    /// Die Prüfanleitung nennt neben den Prüfsummen auch den Herkunftsnachweis, mit Repo und Tag: Ohne „--source-ref“ gälte
+    /// auch ein Build von main als geprüft.
+    /// </summary>
+    [Fact]
+    public void Pruefanleitung_nennt_den_Herkunftsnachweis_fuer_den_Tag()
+    {
+        var newest = Sections()[0].Version;
+        var text = File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "installation.md"));
+        Assert.Contains($@"gh attestation verify .\Riegel-Collector-{newest}.zip --repo ict-baden/riegel --source-ref refs/tags/v{newest}", text, StringComparison.Ordinal);
+        Assert.Contains("(docs/installation.md#where-a-file-was-built)", File.ReadAllText(Path.Combine(RepoPaths.Root, "README.md")), StringComparison.Ordinal);
+    }
+
     // Riegel-0.1.3-x64.msi, Riegel-Collector-0.1.3.zip, riegel-0.1.3-linux-x64 …
     [GeneratedRegex(@"\b(?:Riegel|riegel|Riegel-Collector(?:-allowlist|-ReadOnlyProof)?)-(?<v>\d+\.\d+\.\d+)(?=[-.])")]
     private static partial Regex VersionedName();
+
+    // Versionen ohne Dateinamen, die nur als Beispiel für das neueste Release stehen: „refs/tags/v0.1.3“, „Riegel 0.1.3, tag“,
+    // „tag `v0.1.3`“, „Tag releases** (`v0.1.3`“, „Riegel 0.1.3 (build“, „`0.1.3.<run>`“. Sätze zu alten Versionen bleiben frei.
+    [GeneratedRegex(@"refs/tags/v(?<v>\d+\.\d+\.\d+)|Riegel (?<v>\d+\.\d+\.\d+)(?:, tag| \(build)|(?<=\btag\s)`v(?<v>\d+\.\d+\.\d+)`|Tag releases\*\* \(`v(?<v>\d+\.\d+\.\d+)`|`(?<v>\d+\.\d+\.\d+)\.<run>`")]
+    private static partial Regex VersionInExample();
 }

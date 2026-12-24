@@ -144,7 +144,7 @@ when `main` has changed – for trying out, not for plants.
 | **Riegel-&lt;version&gt;-x64.msi** | analysis app with `Riegel.Cli.exe` and the collector, for all users (`msiexec /i Riegel-1.0.0-x64.msi /qn`, Intune, GPO) – **not for OT machines** |
 | Riegel.exe | the app as one file, no installation (without the collector) |
 | riegel-&lt;version&gt;-win-x64.exe · riegel-&lt;version&gt;-linux-x64 · riegel-&lt;version&gt;-linux-arm64 | command line as one file for scripts, FAT pipelines and auditors |
-| SHA256SUMS.txt | checksums – the builds are **not code-signed** yet, check them ([how](docs/installation.md#verifying-the-download)) |
+| SHA256SUMS.txt | checksums – the builds are **not code-signed** yet, check them ([how](docs/installation.md#verifying-the-download)); that a file was built from this repository can be checked with `gh attestation verify` ([how](docs/installation.md#where-a-file-was-built)) |
 
 All files, the framework ZIP, the AppLocker data, the read-only proof and the SBOM: **[Installation →](docs/installation.md)**.
 Want to look around first? **`Riegel.exe --demo`** opens the fictitious plant "Musterwerk – Linie 3".
