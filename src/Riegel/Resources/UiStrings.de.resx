@@ -1870,4 +1870,7 @@
   <data name="Machines_SummaryStale" xml:space="preserve">
     <value>{0} mit veralteter Erfassung</value>
   </data>
+  <data name="Notice_BundlePartUnread" xml:space="preserve">
+    <value>Importiert, aber ein Teil des Pakets ist nicht lesbar und wird nicht bewertet: {0}</value>
+  </data>
 </root>

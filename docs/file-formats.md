@@ -223,10 +223,17 @@ The reader converts a bundle into a snapshot with `origin: builtin`, a coverage 
 - **Header:** collector `collect-builtin/1`; `collectedAtUtc` is the date in the folder name at 00:00Z (the time of day
   is unknown); `isAdmin` is true when `secedit` or `auditpol` succeeded; `productType` only from `WinNT` (client) or the
   installation type; `domainRole` is always `null` (rules that need it are not checkable).
+- **Line breaks in text values:** `reg export` writes them raw between the quotes, in text mode (LF in the value is CR LF
+  in the file, CR LF is CR CR LF). Riegel reads such a value back exactly, also when a line of it looks like a key or a
+  comment.
 - **Errors:** a step with a non-zero exit code is skipped (its items become errors with `RGL-0267`); everything the
-  bundle does not contain is not collected (`RGL-0268`); a file that cannot be decoded or parsed completely is an
-  `RGL` error, never a partial read. The raw bundle never goes into an
-evidence pack. The synthetic fixtures `PG-ALT-01_20261010.riegel-builtin` (Windows 7) and
+  bundle does not contain is not collected (`RGL-0268`). A `.reg` file that cannot be decoded or parsed completely is
+  never read in part: the key it exports (its first key line) becomes an item with status `error` and `RGL-0262` or
+  `RGL-0263`, without coverage, so the rules for that area are not checkable; the rest of the bundle is evaluated, and the
+  command line and the app name the file in a warning. If the file names no key, or any other file of the bundle is
+  broken, the whole bundle is an `RGL` error.
+
+The raw bundle never goes into an evidence pack. The synthetic fixtures `PG-ALT-01_20261010.riegel-builtin` (Windows 7) and
 `XP-HMI-01_20261010.riegel-builtin` (Windows XP) are handcrafted; the XP `reg query` format (header
 `! REG.EXE VERSION 3.0`, tab separators) is written from memory and **unverified**. `collect-builtin.cmd` reports
 `RGL-0106` when the bundle folder already exists.
@@ -1015,3 +1022,4 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 ### `Riegel.Core.Snapshots`
 
 - **SnapshotsFactory** (static class): `static ISnapshotReader Create(RiegelServices services)`
+- **BundleProblems** (static class): `static IReadOnlyList<string> UnreadFiles(Snapshot snapshot)` – messages of the `.reg` files of a built-in bundle that could not be read, for the warning in the command line and the app

@@ -846,4 +846,7 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   <data name="Cli_BaselineLine_other" xml:space="preserve">
     <value>{0}  {1}  {2} 条规则  导入于 {3}  来源 {4}</value>
   </data>
+  <data name="Cli_BundlePartUnread" xml:space="preserve">
+    <value>警告：包 {0} 中有一部分无法读取，未进行评估 – {1}</value>
+  </data>
 </root>

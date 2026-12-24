@@ -50,6 +50,57 @@ public sealed class RegExportTests
         Assert.Equal(new[] { "Unter" }, root.Subkeys!);
     }
 
+    /// <summary>
+    /// reg export schreibt Zeilenumbrüche eines REG_SZ roh in die Anführungszeichen, im Textmodus: LF als CR LF, CR LF als
+    /// CR CR LF (an einem echten Export mit LF im Wert nachgesehen, 2026-12-24).
+    /// </summary>
+    [Fact]
+    public void Mehrzeiliger_Text_steht_roh_in_den_Anfuehrungszeichen()
+    {
+        const string text = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A]\r\n"
+            + "\"Hinweis\"=\"Nur befugt.  \r\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\B]\r\r\n;kein Kommentar\r\r\n\\\"Wert\\\"=dword:zz C:\\\\\r\r\n  Ende\"\r\n"
+            + "\"NurLF\"=\"a\r\nb\\\"\r\n\"\r\n"
+            + "@=\"\r\r\n\"\r\n"
+            + "\"Danach\"=dword:00000007\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A\\Unter]\r\n\"X\"=\"y\"\r\n";
+        var file = RegFileParser.Parse([0xFF, 0xFE, .. Encoding.Unicode.GetBytes(text)], "02-x.reg", 100, 1024);
+        Assert.Equal([@"HKLM\SOFTWARE\A", @"HKLM\SOFTWARE\A\Unter"], file.Keys.Select(k => k.Path));
+        Assert.Equal(["Hinweis", "NurLF", "", "Danach"], file.Keys[0].Values.Select(v => v.Key));
+        Assert.Equal("Nur befugt.  \r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\B]\r\n;kein Kommentar\r\n\"Wert\"=dword:zz C:\\\r\n  Ende", file.Keys[0].Find("Hinweis")!.Data);
+        Assert.Equal("a\nb\"\n", file.Keys[0].Find("NurLF")!.Data);
+        Assert.Equal("\r\n", file.Keys[0].Find("")!.Data);
+        Assert.Equal(7u, file.Keys[0].Find("Danach")!.Data);
+        Assert.Equal("y", file.Keys[1].Find("X")!.Data);
+    }
+
+    [Theory]
+    [InlineData("\"B\"=\"offen\n\"C\"=dword:00000001\n", 4)]
+    [InlineData("\"B\"=\"zwei\nZeilen\" und mehr\n", 4)]
+    [InlineData("\"A\"=\"zwei\nZeilen\"\n\"B\"=dword:zz\n", 6)]
+    public void Nicht_geschlossener_Text_bleibt_ein_Fehler_mit_der_richtigen_Zeile(string values, int line)
+    {
+        var e = Assert.Throws<RiegelException>(() => RegFileParser.Parse(Utf16Bom("Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A]\n" + values), "x.reg", 100, 1024));
+        Assert.Equal(RglCodesParsing.RegFileInvalid, e.Code);
+        Assert.Equal(RglCodesParsing.Message(RglCodesParsing.RegFileInvalid, "x.reg", line), e.Message);
+    }
+
+    /// <summary>Eine präparierte Datei darf das Lesen nicht quadratisch verlangsamen (Import und verify lesen fremde Dateien).</summary>
+    [Fact]
+    public void Sehr_viele_Werte_und_Schluessel_in_kurzer_Zeit()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var text = new StringBuilder("Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A]\r\n");
+        for (int i = 0; i < 200_000; i++) text.Append("\"V").Append(i).Append("\"=dword:00000001\r\n");
+        text.Append("\"v0\"=dword:00000002\r\n\"Roh\"=hex:00");
+        for (int i = 0; i < 100_000; i++) text.Append(i % 25 == 0 ? ",\\\r\n  00" : ",00");
+        text.Append("\r\n");
+        var key = RegFileParser.ParseText(text.ToString(), true, "x.reg", 500_000, 1 << 20).Keys.Single();
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+        Assert.Equal(200_001, key.Values.Count);
+        // Der letzte gilt, an der ersten Stelle und mit der ersten Schreibweise
+        Assert.Equal(("V0", (object?)2u), (key.Values[0].Key, key.Values[0].Value.Data));
+        Assert.Equal(100_001, ((byte[])key.Find("roh")!.Data!).Length);
+    }
+
     [Fact]
     public void REGEDIT4_ist_ANSI()
     {
@@ -73,11 +124,15 @@ public sealed class RegExportTests
     [InlineData("Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A]\nirgendwas\n")]
     [InlineData("Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\A]\n\"B\"=\"offen\n")]
     [InlineData("Kein Kopf\n")]
+    [MemberData(nameof(ZuTief))]
     public void Kaputte_Exporte_ergeben_RGL_0263(string text)
     {
         var e = Assert.Throws<RiegelException>(() => RegFileParser.Parse(Utf16Bom(text), "x.reg", 100, 1024));
         Assert.True(e.Code == RglCodesParsing.RegFileInvalid, e.ToString());
     }
+
+    /// <summary>513 Ebenen: tiefer, als ein Registry-Pfad sein kann.</summary>
+    public static TheoryData<string> ZuTief => ["Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE" + string.Concat(Enumerable.Repeat("\\A", 513)) + "]\n"];
 
     [Fact]
     public void Version_5_ohne_UTF16_und_ungueltiges_UTF16_sind_RGL_0262()

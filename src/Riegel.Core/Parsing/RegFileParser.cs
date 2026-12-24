@@ -12,15 +12,19 @@ internal sealed record RegFile(bool Unicode, IReadOnlyList<RegKeyData> Keys);
 /// Leser für Exporte von <c>reg export</c> / regedit: „Windows Registry Editor Version 5.00“ (UTF-16 LE mit BOM) und
 /// „REGEDIT4“ (ANSI). Schlüsselzeilen <c>[HKEY_LOCAL_MACHINE\…]</c>, Wertzeilen <c>"Name"=…</c> bzw. <c>@=…</c> mit
 /// <c>"Text"</c>, <c>dword:xxxxxxxx</c>, <c>hex:…</c> (REG_BINARY) und <c>hex(n):…</c> (n = Typzahl hexadezimal, z. B.
-/// hex(2) REG_EXPAND_SZ, hex(7) REG_MULTI_SZ, hex(b) REG_QWORD), Fortsetzungszeilen mit „\“ am Ende. Löschzeilen
-/// (<c>[-…]</c>, <c>=-</c>), andere Hives als HKLM und jede unbekannte Zeile sind Fehler (RGL-0263): ein Export, den
-/// Riegel nicht vollständig versteht, darf keine Abdeckung „vollständig“ begründen.
+/// hex(2) REG_EXPAND_SZ, hex(7) REG_MULTI_SZ, hex(b) REG_QWORD), Fortsetzungszeilen mit „\“ am Ende. Zeilenumbrüche in
+/// einem Text schreibt <c>reg export</c> roh zwischen die Anführungszeichen. Löschzeilen (<c>[-…]</c>, <c>=-</c>), andere
+/// Hives als HKLM und jede unbekannte Zeile sind Fehler (RGL-0263): ein Export, den Riegel nicht vollständig versteht,
+/// darf keine Abdeckung „vollständig“ begründen.
 /// </summary>
 internal static class RegFileParser
 {
     private const string Header5 = "Windows Registry Editor Version 5.00";
     private const string Header4 = "REGEDIT4";
     private const string Hklm = "HKEY_LOCAL_MACHINE";
+
+    /// <summary>So viele Ebenen hat ein Registry-Pfad höchstens (Microsoft, „Registry element size limits“).</summary>
+    private const int MaxLevels = 512;
 
     /// <summary>Datei lesen (Bytes inkl. BOM).</summary>
     internal static RegFile Parse(byte[] bytes, string source, int maxValues, int maxStringChars)
@@ -48,13 +52,38 @@ internal static class RegFileParser
         return ParseText(text, unicode, source, maxValues, maxStringChars);
     }
 
+    /// <summary>
+    /// Der erste Schlüssel einer .reg-Datei, auch wenn sie sonst nicht lesbar ist – <c>reg export</c> nennt dort den
+    /// exportierten Schlüssel. null, wenn keiner zu erkennen ist. Nur zum Benennen des fehlenden Bereichs, nie als Beleg.
+    /// </summary>
+    internal static string? FirstKey(byte[] bytes)
+    {
+        var text = TextFiles.DetectBom(bytes) switch
+        {
+            TextFiles.Bom.Utf16Le => Encoding.Unicode.GetString(bytes.AsSpan(2)),
+            TextFiles.Bom.Utf16Be => Encoding.BigEndianUnicode.GetString(bytes.AsSpan(2)),
+            TextFiles.Bom.Utf8 => Encoding.UTF8.GetString(bytes.AsSpan(3)),
+            _ => Encoding.Latin1.GetString(bytes),
+        };
+        foreach (var (start, end) in TextFiles.LineRanges(text))
+        {
+            var line = text[start..end].Trim();
+            if (line.Length == 0 || line[0] == ';' || line is Header5 or Header4) continue;
+            if (line[0] != '[' || line[^1] != ']') return null;
+            try { return NormalizeKey(line[1..^1], "", 0); }
+            catch (RiegelException) { return null; }
+        }
+        return null;
+    }
+
     internal static RegFile ParseText(string text, bool unicode, string source, int maxValues, int maxStringChars)
     {
-        var lines = TextFiles.Lines(text);
+        var lines = TextFiles.LineRanges(text);
+        string Line(int i) => text[lines[i].Start..lines[i].End].Trim();
         int index = 0;
-        while (index < lines.Count && lines[index].Trim().Length == 0) index++;
+        while (index < lines.Count && Line(index).Length == 0) index++;
         if (index >= lines.Count) throw Invalid(source, 1);
-        var header = lines[index].Trim();
+        var header = Line(index);
         if (header == Header5)
         {
             if (!unicode) throw RglCodesParsing.Error(RglCodesParsing.InvalidEncoding, source, "UTF-16 LE (BOM FF FE)");
@@ -75,8 +104,7 @@ internal static class RegFileParser
         for (; index < lines.Count; index++)
         {
             int lineNumber = index + 1;
-            var line = lines[index];
-            var trimmed = line.Trim();
+            var trimmed = Line(index);
             if (trimmed.Length == 0 || trimmed[0] == ';') continue;
             if (trimmed[0] == '[')
             {
@@ -91,16 +119,40 @@ internal static class RegFileParser
                 continue;
             }
             if (current is null) throw Invalid(source, lineNumber);
-            // Fortsetzungszeilen (hex-Daten, „\“ am Ende) zusammensetzen
-            var logical = new StringBuilder(trimmed);
-            while (logical.Length > 0 && logical[^1] == '\\' && IsHexContinuation(logical))
+            int eq = FindAssignment(trimmed);
+            if (eq < 0) throw Invalid(source, lineNumber);
+            var name = trimmed[0] == '@' ? "" : Unescape(trimmed[1..(eq - 1)], source, lineNumber);
+            var data = trimmed[(eq + 1)..].TrimStart();
+            RegValue value;
+            if (data.StartsWith('"'))
             {
-                logical.Length--;
-                if (++index >= lines.Count) throw Invalid(source, lineNumber);
-                logical.Append(lines[index].Trim());
-                if (logical.Length > 64L * maxStringChars) throw Invalid(source, lineNumber);
+                // Im Rohtext lesen: Leerzeichen am Zeilenende gehören zum Text, wenn er erst in einer späteren Zeile endet
+                int open = text.IndexOf('"', text.IndexOf(trimmed[0], lines[index].Start) + eq + 1);
+                int close = ClosingQuote(text, open);
+                if (close < 0) throw Invalid(source, lineNumber);
+                while (lines[index].End <= close) index++;
+                if (!string.IsNullOrWhiteSpace(text[(close + 1)..lines[index].End])) throw Invalid(source, lineNumber);
+                // reg export schreibt im Textmodus: LF im Wert steht als CR LF in der Datei, CR LF als CR CR LF
+                var raw = text[(open + 1)..close].Replace("\r\n", "\n", StringComparison.Ordinal);
+                value = RegValue.String(Unescape(raw, source, lineNumber));
             }
-            var (name, value) = ParseValueLine(logical.ToString(), unicode, source, lineNumber, maxStringChars);
+            else
+            {
+                // Fortsetzungszeilen (hex-Daten, „\“ am Ende) zusammensetzen
+                if (data.EndsWith('\\') && data.StartsWith("hex", StringComparison.OrdinalIgnoreCase))
+                {
+                    var logical = new StringBuilder(data);
+                    while (logical.Length > 0 && logical[^1] == '\\')
+                    {
+                        logical.Length--;
+                        if (++index >= lines.Count) throw Invalid(source, lineNumber);
+                        logical.Append(Line(index));
+                        if (logical.Length > 64L * maxStringChars) throw Invalid(source, lineNumber);
+                    }
+                    data = logical.ToString();
+                }
+                value = ParseData(data, unicode, source, lineNumber);
+            }
             if (++values > maxValues) throw RglCodesParsing.Error(RglCodesParsing.TooManyItems, source, maxValues);
             current.Set(name, value);
         }
@@ -113,14 +165,15 @@ internal static class RegFileParser
         return new RegFile(unicode, keys);
     }
 
-    /// <summary>Endet die Zeile mit „\“ als Fortsetzung von hex-Daten (nicht als Teil eines Textes)?</summary>
-    private static bool IsHexContinuation(StringBuilder line)
+    /// <summary>Position des nicht maskierten Anführungszeichens, das den Text ab <paramref name="open"/> schließt; -1 wenn keines.</summary>
+    private static int ClosingQuote(string text, int open)
     {
-        var s = line.ToString();
-        int eq = FindAssignment(s);
-        if (eq < 0) return false;
-        var data = s[(eq + 1)..].TrimStart();
-        return data.StartsWith("hex", StringComparison.OrdinalIgnoreCase);
+        for (int i = open + 1; i < text.Length; i++)
+        {
+            if (text[i] == '\\' && i + 1 < text.Length && text[i + 1] is '\\' or '"') { i++; continue; }
+            if (text[i] == '"') return i;
+        }
+        return -1;
     }
 
     /// <summary>„HKEY_LOCAL_MACHINE\…“ → „HKLM\…“; andere Hives sind nicht erlaubt.</summary>
@@ -130,7 +183,8 @@ internal static class RegFileParser
         if (key.Equals(Hklm, StringComparison.OrdinalIgnoreCase)) return "HKLM";
         if (!key.StartsWith(Hklm + "\\", StringComparison.OrdinalIgnoreCase)) throw Invalid(source, lineNumber);
         var rest = key[(Hklm.Length + 1)..].TrimEnd('\\');
-        if (rest.Length == 0 || rest.Contains("\\\\", StringComparison.Ordinal) || TextFiles.HasControlCharacters(rest)) throw Invalid(source, lineNumber);
+        if (rest.Length == 0 || rest.Contains("\\\\", StringComparison.Ordinal) || rest.AsSpan().Count('\\') >= MaxLevels
+            || TextFiles.HasControlCharacters(rest)) throw Invalid(source, lineNumber);
         return @"HKLM\" + rest;
     }
 
@@ -147,26 +201,17 @@ internal static class RegFileParser
         return -1;
     }
 
-    private static (string Name, RegValue Value) ParseValueLine(string line, bool unicode, string source, int lineNumber, int maxStringChars)
+    /// <summary>Daten nach dem „=“ außer Texten: dword, hex und hex(n); „-“ (Löschen) und alles andere ist ein Fehler.</summary>
+    private static RegValue ParseData(string data, bool unicode, string source, int lineNumber)
     {
-        int eq = FindAssignment(line);
-        if (eq < 0) throw Invalid(source, lineNumber);
-        string name = line.StartsWith('@') ? "" : Unescape(line[1..(eq - 1)], source, lineNumber);
-        var data = line[(eq + 1)..].Trim();
-        if (data == "-") throw Invalid(source, lineNumber);
         try
         {
-            if (data.StartsWith('"'))
-            {
-                if (data.Length < 2 || data[^1] != '"') throw Invalid(source, lineNumber);
-                return (name, RegValue.String(Unescape(data[1..^1], source, lineNumber)));
-            }
             if (data.StartsWith("dword:", StringComparison.OrdinalIgnoreCase))
             {
                 var hex = data[6..];
                 if (hex.Length is 0 or > 8 || !uint.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var d))
                     throw Invalid(source, lineNumber);
-                return (name, RegValue.Dword(d));
+                return RegValue.Dword(d);
             }
             if (data.StartsWith("hex", StringComparison.OrdinalIgnoreCase))
             {
@@ -188,9 +233,9 @@ internal static class RegFileParser
                 if (type == RegTypes.DwordBigEndian)
                 {
                     if (bytes.Length != 4) throw Invalid(source, lineNumber);
-                    return (name, RegValue.Bytes("unknown", bytes));
+                    return RegValue.Bytes("unknown", bytes);
                 }
-                return (name, RegValue.FromRaw(type, bytes, unicode));
+                return RegValue.FromRaw(type, bytes, unicode);
             }
         }
         catch (FormatException)

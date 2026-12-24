@@ -254,6 +254,8 @@ reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Defaul
 - The bundle contains interface IP addresses (`Tcpip\Parameters\Interfaces`) and device instance IDs (`USBSTOR\Enum`),
   which the collector does not read. Riegel imports only what its rules need; treat the bundle as confidential and
   delete it after the import. The raw bundle never goes into an evidence pack.
+- A `.reg` file that Riegel cannot read completely costs only its own area: those rules are "not checkable", and the import
+  warns with the file name ([file formats](file-formats.md#built-in-commands-bundle)). Line breaks in registry texts are fine.
 - Coverage is lower: runtime states (Defender, VBS, BitLocker, firewall runtime) are "not checkable".
 
 ## Allow-listing (AppLocker)

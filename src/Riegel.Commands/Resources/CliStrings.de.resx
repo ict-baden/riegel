@@ -851,4 +851,7 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   <data name="Cli_BaselineLine_other" xml:space="preserve">
     <value>{0}  {1}  {2} Regeln  importiert {3}  Quelle {4}</value>
   </data>
+  <data name="Cli_BundlePartUnread" xml:space="preserve">
+    <value>Warnung: Ein Teil des Pakets {0} ist nicht lesbar und wird nicht bewertet – {1}</value>
+  </data>
 </root>

@@ -1871,4 +1871,7 @@
   <data name="Machines_SummaryStale" xml:space="preserve">
     <value>{0} avec collecte obsolète</value>
   </data>
+  <data name="Notice_BundlePartUnread" xml:space="preserve">
+    <value>Importé, mais une partie du paquet est illisible et n'est pas évaluée : {0}</value>
+  </data>
 </root>

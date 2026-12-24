@@ -60,7 +60,9 @@ internal static class ImportCommand
             ctx.Cancel.ThrowIfCancellationRequested();
             var run = file.RunId is null ? null : pipeline.TryLoadRun(plant, file.RunId);
             if (run is null) throw RglCodesCli.Error(RglCodesCli.NoRuns, file.HostName);
-            assessments.Add(pipeline.Assess(plant, run, null, policy, stored: true, file.FileName));
+            var snapshot = file.Origin == SnapshotOrigin.Builtin ? pipeline.TrySnapshotOf(plant, run) : null;
+            if (snapshot is not null) pipeline.NoteUnread(snapshot, file.FileName);
+            assessments.Add(pipeline.Assess(plant, run, snapshot, policy, stored: true, file.FileName));
         }
 
         string? recordPdf = null;

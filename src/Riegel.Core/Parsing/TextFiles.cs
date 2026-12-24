@@ -117,19 +117,22 @@ internal static class TextFiles
     }
 
     /// <summary>Text in Zeilen (CRLF, LF oder CR), ohne die Zeilenenden.</summary>
-    internal static List<string> Lines(string text)
+    internal static List<string> Lines(string text) => LineRanges(text).ConvertAll(r => text[r.Start..r.End]);
+
+    /// <summary>Anfang und Ende (ohne Zeilenende) jeder Zeile wie <see cref="Lines"/>.</summary>
+    internal static List<(int Start, int End)> LineRanges(string text)
     {
-        var lines = new List<string>();
+        var lines = new List<(int, int)>();
         int start = 0;
         for (int i = 0; i < text.Length; i++)
         {
             char c = text[i];
             if (c != '\r' && c != '\n') continue;
-            lines.Add(text[start..i]);
+            lines.Add((start, i));
             if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
             start = i + 1;
         }
-        if (start < text.Length) lines.Add(text[start..]);
+        if (start < text.Length) lines.Add((start, text.Length));
         return lines;
     }
 

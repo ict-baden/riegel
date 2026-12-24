@@ -854,4 +854,7 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   <data name="Cli_BaselineLine_other" xml:space="preserve">
     <value>{0}  {1}  {2} règles  importée {3}  source {4}</value>
   </data>
+  <data name="Cli_BundlePartUnread" xml:space="preserve">
+    <value>Avertissement : une partie du paquet {0} est illisible et n'est pas évaluée – {1}</value>
+  </data>
 </root>

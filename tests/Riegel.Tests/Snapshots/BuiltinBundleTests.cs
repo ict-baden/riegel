@@ -125,16 +125,8 @@ public sealed class BuiltinBundleTests
     private static TempFolder CopyBundle(out string folder)
     {
         var temp = new TempFolder();
-        folder = Path.Combine(temp.Path, "HOST-T_20261012.riegel-builtin");
-        CopyDirectory(Fixture("PG-ALT-01_20261010.riegel-builtin"), folder);
+        folder = BundleCopy.Create(temp, "HOST-T_20261012.riegel-builtin");
         return temp;
-    }
-
-    private static void CopyDirectory(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var file in Directory.EnumerateFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
-        foreach (var dir in Directory.EnumerateDirectories(from)) CopyDirectory(dir, Path.Combine(to, Path.GetFileName(dir)));
     }
 
     [Fact]
@@ -184,12 +176,113 @@ public sealed class BuiltinBundleTests
         Assert.True(e.Code == code, e.ToString());
     }
 
+    private const string SystemPolicies = @"reg:HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+
+    /// <summary>Der Anmeldehinweis steht oft mehrzeilig in der Registry; reg export schreibt die Umbrüche roh in die Datei.</summary>
     [Fact]
-    public void Kaputte_reg_Datei_ergibt_RGL_0263()
+    public void Mehrzeiliger_Registry_Text_gehoert_zum_Paket()
     {
         using var temp = CopyBundle(out var folder);
-        File.WriteAllBytes(Path.Combine(folder, "reg", "05-lanmanserver.reg"),
-            Utf16Bom("Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE\\SYSTEM\\A]\n\"B\"=dword:zz\n"));
+        BundleCopy.WriteReg(folder, "02-currentversion-policies.reg", BundleCopy.RegText(folder, "02-currentversion-policies.reg").TrimEnd()
+            + "\r\n\"LegalNotice\"=\"Nur befugt.\r\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Fremd]\r\r\n; Zeile 3\"\r\n\"Danach\"=dword:00000001\r\n\r\n");
+        var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        var values = Item(s, SystemPolicies).Value!.Value.GetProperty("values");
+        Assert.Equal("Nur befugt.\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Fremd]\r\n; Zeile 3", values.GetProperty("LegalNotice").GetProperty("v").GetString());
+        Assert.Equal(1, values.GetProperty("Danach").GetProperty("v").GetInt32());
+        Assert.DoesNotContain(s.Items, i => i.Key.Contains("Fremd", StringComparison.Ordinal));
+        Assert.Empty(BundleProblems.UnreadFiles(s));
+    }
+
+    [Fact]
+    public void Kaputte_reg_Datei_kostet_nur_ihren_Bereich()
+    {
+        using var temp = CopyBundle(out var folder);
+        const string root = @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa";
+        BundleCopy.WriteReg(folder, "03-lsa.reg", BundleCopy.RegText(folder, "03-lsa.reg").TrimEnd() + "\r\nkaputt\r\n");
+        var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        var lsa = Item(s, "reg:" + root);
+        Assert.Equal((ItemStatus.Error, false), (lsa.Status, lsa.Value.HasValue));
+        Assert.Equal(RglCodesParsing.ItemError(RglCodesParsing.RegFileInvalid, "reg/03-lsa.reg", 11), lsa.Error);
+        Assert.Equal([lsa.Error!], BundleProblems.UnreadFiles(s));
+        // Auch die Werte vor der kaputten Zeile zählen nicht, und nichts darunter gilt als abgedeckt
+        Assert.DoesNotContain(s.Items, i => i.Key.StartsWith("reg:" + root + @"\", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(s.Coverage, c => c.Root.StartsWith(root, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(KeyEvidence.Unavailable, new RegistryEvidence(s).Classify(root + @"\MSV1_0", out _));
+        // Der Rest ist da, und der Export geht unverändert durch den Leser (so liegt er in der Anlage)
+        Assert.Equal(ItemStatus.Ok, Item(s, SystemPolicies).Status);
+        var path = Path.Combine(temp.Path, "x.snapshot.json");
+        File.WriteAllBytes(path, RiegelJson.SerializeToUtf8Bytes(s));
+        LocalSchema.AssertValid(File.ReadAllText(path), "Paket mit kaputter Datei");
+        Assert.Equal(RiegelJson.Serialize(s), RiegelJson.Serialize(Reader().Read(path, ReadLimits.Default)));
+    }
+
+    /// <summary>
+    /// Ein nicht lesbarer Bereich ist unbekannt, nie „nicht gesetzt“: Gegenüber dem vollständigen Paket ändert sich ein
+    /// Ergebnis nur zu „nicht prüfbar“.
+    /// </summary>
+    [Theory]
+    [InlineData("01-policies.reg", true)]
+    [InlineData("02-currentversion-policies.reg", true)]
+    [InlineData("03-lsa.reg", true)]
+    [InlineData("05-lanmanserver.reg", true)]
+    [InlineData("08-firewallpolicy.reg", false)]
+    [InlineData("09-terminalserver.reg", true)]
+    [InlineData("11-usbstor.reg", false)]
+    [InlineData("12-mrxsmb10.reg", false)]
+    [InlineData("14-tcpip-parameters.reg", true)]
+    public void Kaputte_reg_Datei_macht_Regeln_nur_nicht_pruefbar(string file, bool changes)
+    {
+        using var temp = CopyBundle(out var folder);
+        var runs = RiegelServices.Create(new NullPlatform(), new FixedClock()).Runs;
+        Dictionary<string, RuleResult> Results() => runs.EvaluateOnly(Reader().FromBuiltinBundle(folder, ReadLimits.Default), new RunOptions(Language: "en"))
+            .Results.ToDictionary(r => r.RuleId);
+        var whole = Results();
+        BundleCopy.Break(folder, file);
+        var broken = Results();
+        Assert.Equal(whole.Keys.Order(), broken.Keys.Order());
+        var changed = broken.Values.Where(r => r.Status != whole[r.RuleId].Status).ToList();
+        Assert.All(changed, r => Assert.True(r.Status == ResultStatus.NotCheckable, $"{r.RuleId}: {whole[r.RuleId].Status} -> {r.Status}"));
+        if (changes) Assert.NotEmpty(changed);
+        Assert.Contains(broken.Values, r => r.Status is ResultStatus.Pass or ResultStatus.Fail);
+    }
+
+    /// <summary>
+    /// Die Dienstliste deckt Services eine Ebene tief ab: Ein Dienst, der dort fehlt, gilt als nicht vorhanden – außer eine
+    /// nicht lesbare Datei nennt ihn oder etwas darunter, dann gibt es ihn.
+    /// </summary>
+    [Theory]
+    [InlineData("12-mrxsmb10.reg", "mrxsmb10", KeyEvidence.Unavailable)]
+    [InlineData("06-lanmanworkstation.reg", "LanmanWorkstation", KeyEvidence.Present)]
+    public void Kaputte_reg_Datei_belegt_ihren_Schluessel(string file, string service, object expected)
+    {
+        using var temp = CopyBundle(out var folder);
+        var list = Path.Combine(folder, "services-start.txt");
+        File.WriteAllText(list, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(list), @"(?im)^HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\" + service + @"\r?\n.*\r?\n", ""));
+        BundleCopy.Break(folder, file);
+        var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        Assert.Equal((KeyEvidence)expected, new RegistryEvidence(s).Classify(Services + @"\" + service, out var item));
+        Assert.True(item!.Status == ItemStatus.Error || item.Value!.Value.GetProperty("valueFilter").GetArrayLength() == 0);
+    }
+
+    [Fact]
+    public void Sehr_viele_oberste_Schluessel_in_kurzer_Zeit()
+    {
+        using var temp = CopyBundle(out var folder);
+        var text = new StringBuilder("Windows Registry Editor Version 5.00\r\n\r\n");
+        for (int i = 0; i < 20_000; i++) text.Append(@"[HKEY_LOCAL_MACHINE\SOFTWARE\K").Append(i).Append(@"\A\B]").Append("\r\n\"V\"=dword:00000001\r\n");
+        BundleCopy.WriteReg(folder, "20-viele.reg", text.ToString());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), watch.Elapsed.ToString());
+        Assert.True(s.Coverage.Count > 20_000);
+    }
+
+    /// <summary>Welcher Bereich fehlt, ist dann nicht zu sagen: lieber das ganze Paket ablehnen.</summary>
+    [Fact]
+    public void Kaputte_reg_Datei_ohne_Schluessel_ergibt_RGL_0263()
+    {
+        using var temp = CopyBundle(out var folder);
+        BundleCopy.WriteReg(folder, "05-lanmanserver.reg", "Windows Registry Editor Version 5.00\r\n\r\nkaputt\r\n[HKEY_LOCAL_MACHINE\\SYSTEM\\A]\r\n");
         Assert.Equal(RglCodesParsing.RegFileInvalid, Assert.Throws<RiegelException>(() => Reader().FromBuiltinBundle(folder, ReadLimits.Default)).Code);
     }
 

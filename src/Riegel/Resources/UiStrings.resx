@@ -1897,4 +1897,8 @@
   <data name="Machines_SummaryStale" xml:space="preserve">
     <value>{0} with an outdated collection</value>
   </data>
+  <data name="Notice_BundlePartUnread" xml:space="preserve">
+    <value>Imported, but a part of the bundle cannot be read and is not evaluated: {0}</value>
+    <comment>{0} = host names with the RGL-0262/0263 messages</comment>
+  </data>
 </root>

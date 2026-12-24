@@ -1871,4 +1871,7 @@
   <data name="Machines_SummaryStale" xml:space="preserve">
     <value>{0} con recopilación desactualizada</value>
   </data>
+  <data name="Notice_BundlePartUnread" xml:space="preserve">
+    <value>Importado, pero una parte del paquete no se puede leer y no se evalúa: {0}</value>
+  </data>
 </root>

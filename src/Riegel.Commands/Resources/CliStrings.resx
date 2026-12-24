@@ -893,4 +893,8 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
     <value>{0}  {1}  {2} rules  imported {3}  source {4}</value>
     <comment>plural form for other counts (Plural.Format)</comment>
   </data>
+  <data name="Cli_BundlePartUnread" xml:space="preserve">
+    <value>Warning: a part of the bundle {0} cannot be read and is not evaluated – {1}</value>
+    <comment>stderr; {1} is the RGL-0262/0263 message with the file name</comment>
+  </data>
 </root>

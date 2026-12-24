@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Riegel.Core.Diagnostics;
 using Riegel.Core.Model;
 using Riegel.Core.Parsing;
 
@@ -12,7 +13,10 @@ namespace Riegel.Core.Snapshots;
 /// mit Herkunft <c>builtin</c>:
 /// <list type="bullet">
 /// <item><c>reg\*.reg</c> → <c>reg:</c>-Einträge; Abdeckung genau für die exportierten Schlüssel (je Datei die obersten
-/// Schlüssel, rekursiv ohne Tiefengrenze – <c>reg export</c> schreibt den ganzen Teilbaum).</item>
+/// Schlüssel, rekursiv ohne Tiefengrenze – <c>reg export</c> schreibt den ganzen Teilbaum). Ist eine Datei nicht
+/// vollständig lesbar, wird keiner ihrer Werte verwendet: Ihr Bereich ist ein Eintrag mit Status „error“ ohne Abdeckung
+/// (<see cref="BundleProblems"/>), der Rest des Pakets zählt. Nennt sie keinen Schlüssel, ist offen, welcher Bereich
+/// fehlt – dann ist das ganze Paket ein Fehler.</item>
 /// <item><c>services-start.txt</c> → <c>reg:…\Services\&lt;Name&gt;</c> mit nur dem Wert Start (valueFilter); Abdeckung
 /// von <c>Services</c> eine Ebene tief: <c>reg query /s /v Start</c> nennt jeden Schlüssel mit einem Start-Wert.</item>
 /// <item><c>winlogon.txt</c> → Winlogon mit AutoAdminLogon, DefaultUserName, DefaultDomainName und – nur als
@@ -22,7 +26,8 @@ namespace Riegel.Core.Snapshots;
 /// Fehler werden nicht verwendet.</item>
 /// </list>
 /// Alles andere aus dem Erfassungsplan ist <c>notCollected</c>. Jede Datei hat eine eigene Größengrenze
-/// (<see cref="ReadLimits.MaxTextFileBytes"/>); kaputte Kodierung oder Syntax ist ein RGL-Fehler, nie ein Absturz.
+/// (<see cref="ReadLimits.MaxTextFileBytes"/>); kaputte Kodierung oder Syntax der anderen Dateien ist ein RGL-Fehler für
+/// das ganze Paket, nie ein Absturz.
 /// </summary>
 internal static class BuiltinBundleReader
 {
@@ -56,7 +61,8 @@ internal static class BuiltinBundleReader
 
         // ---- Registry: .reg-Dateien
         var keys = new Dictionary<string, RegKeyData>(StringComparer.OrdinalIgnoreCase);
-        var coverage = new List<CoverageEntry>();
+        var coverage = new CoverageList();
+        var unread = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var regDir = new DirectoryInfo(Path.Combine(dir.FullName, "reg"));
         if (regDir.Exists && !regDir.Attributes.HasFlag(FileAttributes.ReparsePoint))
         {
@@ -67,14 +73,26 @@ internal static class BuiltinBundleReader
             foreach (var file in files)
             {
                 if (StepFailed(exitCodes, RegStep(file.Name))) continue;
-                var parsed = RegFileParser.Parse(TextFiles.ReadCapped(file.FullName, l.MaxTextFileBytes), "reg/" + file.Name,
-                    l.MaxItems - values, l.MaxStringChars);
+                var bytes = TextFiles.ReadCapped(file.FullName, l.MaxTextFileBytes);
+                RegFile parsed;
+                string? root = null;
+                try
+                {
+                    parsed = RegFileParser.Parse(bytes, "reg/" + file.Name, l.MaxItems - values, l.MaxStringChars);
+                }
+                catch (RiegelException e) when (e.Code is RglCodesParsing.RegFileInvalid or RglCodesParsing.InvalidEncoding
+                                                && (root = RegFileParser.FirstKey(bytes)) is not null)
+                {
+                    unread.TryAdd(root!, e.Code + ": " + e.Message);
+                    Log.Warning(e.Code + ": " + e.Message);
+                    continue;
+                }
                 values += parsed.Keys.Sum(k => k.Values.Count);
                 var paths = parsed.Keys.Select(k => k.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var key in parsed.Keys)
                 {
                     Merge(keys, key);
-                    if (!HasAncestorIn(key.Path, paths)) AddCoverage(coverage, new CoverageEntry(key.Path, true, UnlimitedDepth, true, [], null));
+                    if (!HasAncestorIn(key.Path, paths)) coverage.Add(new CoverageEntry(key.Path, true, UnlimitedDepth, true, [], null));
                 }
             }
         }
@@ -98,7 +116,7 @@ internal static class BuiltinBundleReader
                 if (keys.TryGetValue(queried.Path, out var existing))
                 {
                     // Aus einer .reg-Datei vollständig bekannt: die hat Vorrang
-                    if (existing.ValueFilter is not null && !existing.Values.Any(v => v.Key.Equals("Start", StringComparison.OrdinalIgnoreCase)))
+                    if (existing.ValueFilter is not null && existing.Find("Start") is null)
                     {
                         existing.ValueFilter.Add("Start");
                         existing.Set("Start", value);
@@ -109,7 +127,7 @@ internal static class BuiltinBundleReader
                 service.Set("Start", value);
                 keys[queried.Path] = service;
             }
-            AddCoverage(coverage, new CoverageEntry(ServicesKey, true, 1, true, [], null));
+            coverage.Add(new CoverageEntry(ServicesKey, true, 1, true, [], null));
         }
 
         // ---- Winlogon (Review evidence-3): ein 32-Bit-cmd auf 64-Bit-Windows liest WOW6432Node, wo z. B. AutoAdminLogon
@@ -156,7 +174,7 @@ internal static class BuiltinBundleReader
                 }
             }
             keys[WinlogonKey] = winlogon;
-            AddCoverage(coverage, new CoverageEntry(WinlogonKey, false, 0, true, [], null));
+            coverage.Add(new CoverageEntry(WinlogonKey, false, 0, true, [], null));
         }
 
         // ---- CurrentVersion: reg query ohne /s (collect-builtin.cmd). Ein reg export wäre rekursiv und enthielte
@@ -173,15 +191,17 @@ internal static class BuiltinBundleReader
                         currentVersionKey.Set(v.Name, value);
             }
             keys[CurrentVersionKey] = currentVersionKey;
-            AddCoverage(coverage, new CoverageEntry(CurrentVersionKey, false, 0, true, [], null));
+            coverage.Add(new CoverageEntry(CurrentVersionKey, false, 0, true, [], null));
         }
 
-        AddImplicitAncestors(keys, coverage);
+        AddImplicitAncestors(keys, coverage, unread.Keys);
         LinkSubkeys(keys);
 
         var items = new Dictionary<string, SnapshotItem>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in keys.Values)
             items[ItemKeys.Registry(key.Path)] = new SnapshotItem(ItemKeys.Registry(key.Path), ItemStatus.Ok, key.ToItemValue(l.MaxStringChars), null, null, 0);
+        foreach (var (path, error) in unread)
+            items.TryAdd(ItemKeys.Registry(path), new SnapshotItem(ItemKeys.Registry(path), ItemStatus.Error, null, null, error, 0));
 
         // ---- Sicherheitsvorlage
         bool admin = false;
@@ -241,17 +261,19 @@ internal static class BuiltinBundleReader
             items[key] = new SnapshotItem(key, ItemStatus.NotCollected, null, null, RglCodesParsing.ItemError(RglCodesParsing.BundlePartMissing, part), 0);
         }
         var evidence = new RegistryEvidence(new Snapshot(SchemaIds.Snapshot, Collector, default, admin, SnapshotOrigin.Builtin,
-            new CollectionOptions(false, false, false), machine, coverage, [.. items.Values]));
+            new CollectionOptions(false, false, false), machine, coverage.Entries, [.. items.Values]));
         foreach (var path in PlanItems.Registry)
         {
             var itemKey = ItemKeys.Registry(path);
             if (items.ContainsKey(itemKey) || evidence.Covered(path)) continue;
-            items[itemKey] = new SnapshotItem(itemKey, ItemStatus.NotCollected, null, null,
-                RglCodesParsing.ItemError(RglCodesParsing.BundlePartMissing, path), 0);
+            var error = unread.FirstOrDefault(u => path.StartsWith(u.Key + "\\", StringComparison.OrdinalIgnoreCase)).Value;
+            items[itemKey] = error is not null
+                ? new SnapshotItem(itemKey, ItemStatus.Error, null, null, error, 0)
+                : new SnapshotItem(itemKey, ItemStatus.NotCollected, null, null, RglCodesParsing.ItemError(RglCodesParsing.BundlePartMissing, path), 0);
         }
 
         var snapshot = new Snapshot(SchemaIds.Snapshot, Collector, CollectedAt(dir), admin, SnapshotOrigin.Builtin,
-            new CollectionOptions(false, false, false), machine, [.. coverage.OrderBy(c => c.Root, StringComparer.OrdinalIgnoreCase)],
+            new CollectionOptions(false, false, false), machine, [.. coverage.Entries.OrderBy(c => c.Root, StringComparer.OrdinalIgnoreCase)],
             [.. items.Values.OrderBy(i => i.Key, StringComparer.OrdinalIgnoreCase)]);
         if (snapshot.Items.Count > l.MaxItems) throw RglCodesParsing.Error(RglCodesParsing.TooManyItems, dir.Name, l.MaxItems);
         return DerivedItems.Process(snapshot, l);
@@ -296,10 +318,24 @@ internal static class BuiltinBundleReader
         return false;
     }
 
-    private static void AddCoverage(List<CoverageEntry> coverage, CoverageEntry entry)
+    /// <summary>Die Abdeckung des Pakets; ein Bereich, den ein Eintrag schon mindestens so tief nennt, kommt nicht doppelt.</summary>
+    private sealed class CoverageList
     {
-        if (coverage.Any(c => string.Equals(c.Root, entry.Root, StringComparison.OrdinalIgnoreCase) && c.Recursive == entry.Recursive && c.MaxDepth >= entry.MaxDepth)) return;
-        coverage.Add(entry);
+        private readonly Dictionary<string, List<CoverageEntry>> _byRoot = new(StringComparer.OrdinalIgnoreCase);
+
+        internal List<CoverageEntry> Entries { get; } = [];
+
+        internal void Add(CoverageEntry entry)
+        {
+            if (!_byRoot.TryGetValue(entry.Root, out var same)) _byRoot[entry.Root] = same = [];
+            if (same.Any(c => c.Recursive == entry.Recursive && c.MaxDepth >= entry.MaxDepth)) return;
+            same.Add(entry);
+            Entries.Add(entry);
+        }
+
+        /// <summary>Liegt der Schlüssel in einem vollständig exportierten Teilbaum?</summary>
+        internal bool InExportedTree(string path) => RegistryEvidence.SelfAndAncestors(path)
+            .Any(p => _byRoot.TryGetValue(p, out var entries) && entries.Any(c => c.Recursive && c.MaxDepth == UnlimitedDepth));
     }
 
     /// <summary>
@@ -307,25 +343,24 @@ internal static class BuiltinBundleReader
     /// einen Unterschlüssel ohne seinen Elternschlüssel, oder ein Dienst steht nur über einen exportierten Unterschlüssel
     /// darin): es gibt sie, sonst gäbe es ihre Unterschlüssel nicht. Sie entstehen als Einträge ohne erfasste Werte
     /// (valueFilter leer), damit die Abdeckung sie nicht als „nicht vorhanden“ ausgibt. Ihre Unterschlüssel sind nur
-    /// bekannt, wenn sie in einem vollständig exportierten Teilbaum liegen.
+    /// bekannt, wenn sie in einem vollständig exportierten Teilbaum liegen. Ein Schlüssel aus einer nicht lesbaren Datei
+    /// (<paramref name="unread"/>) belegt seine Eltern ebenso.
     /// </summary>
-    private static void AddImplicitAncestors(Dictionary<string, RegKeyData> keys, List<CoverageEntry> coverage)
+    private static void AddImplicitAncestors(Dictionary<string, RegKeyData> keys, CoverageList coverage, IEnumerable<string> unread)
     {
         var probe = new RegistryEvidence(new Snapshot(SchemaIds.Snapshot, Collector, default, false, SnapshotOrigin.Builtin,
             new CollectionOptions(false, false, false), new MachineInfo("probe", null, null, null, null, null, null, null, null, null, null, null, null),
-            coverage, []));
-        foreach (var path in keys.Keys.ToList())
+            coverage.Entries, []));
+        foreach (var path in keys.Keys.Concat(unread).ToList())
         {
             for (int cut = path.LastIndexOf('\\'); cut > 0; cut = path.LastIndexOf('\\', cut - 1))
             {
                 var ancestor = path[..cut];
                 if (keys.ContainsKey(ancestor) || !probe.Covered(ancestor)) continue;
-                bool subtreeKnown = coverage.Any(c => c.Recursive && c.MaxDepth == UnlimitedDepth
-                    && (ancestor.Equals(c.Root, StringComparison.OrdinalIgnoreCase) || ancestor.StartsWith(c.Root + "\\", StringComparison.OrdinalIgnoreCase)));
                 keys[ancestor] = new RegKeyData(ancestor)
                 {
                     ValueFilter = [],
-                    Subkeys = subtreeKnown ? new SortedSet<string>(StringComparer.OrdinalIgnoreCase) : null,
+                    Subkeys = coverage.InExportedTree(ancestor) ? new SortedSet<string>(StringComparer.OrdinalIgnoreCase) : null,
                 };
             }
         }
@@ -346,8 +381,7 @@ internal static class BuiltinBundleReader
 
     private static int? IntValue(RegKeyData? key, string name)
     {
-        var value = key?.Values.FirstOrDefault(v => v.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
-        return value?.Data switch
+        return key?.Find(name)?.Data switch
         {
             uint d when d <= int.MaxValue => (int)d,
             string s when int.TryParse(s.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) => n,
@@ -357,8 +391,7 @@ internal static class BuiltinBundleReader
 
     private static string? StringValue(RegKeyData? key, string name)
     {
-        var value = key?.Values.FirstOrDefault(v => v.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
-        return value?.Data is string s && s.Length > 0 && s.Length <= 256 ? s : null;
+        return key?.Find(name)?.Data is string s && s.Length > 0 && s.Length <= 256 ? s : null;
     }
 
     /// <summary>

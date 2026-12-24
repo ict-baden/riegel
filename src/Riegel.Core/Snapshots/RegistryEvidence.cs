@@ -25,13 +25,18 @@ internal enum KeyEvidence
 internal sealed class RegistryEvidence
 {
     private readonly Dictionary<string, SnapshotItem> _items = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IReadOnlyList<CoverageEntry> _coverage;
+    private readonly Dictionary<string, List<CoverageEntry>> _coverage = new(StringComparer.OrdinalIgnoreCase);
 
     internal RegistryEvidence(Snapshot snapshot)
     {
         foreach (var item in snapshot.Items)
             if (item.Key.StartsWith("reg:", StringComparison.OrdinalIgnoreCase)) _items.TryAdd(Normalize(item.Key[4..]), item);
-        _coverage = snapshot.Coverage;
+        foreach (var entry in snapshot.Coverage)
+        {
+            var root = Normalize(entry.Root);
+            if (!_coverage.TryGetValue(root, out var entries)) _coverage[root] = entries = [];
+            entries.Add(entry);
+        }
     }
 
     /// <summary>Eintrag zu einem Schlüssel (<c>HKLM\…</c>), falls vorhanden.</summary>
@@ -54,24 +59,28 @@ internal sealed class RegistryEvidence
     internal bool Covered(string keyPath)
     {
         var path = Normalize(keyPath);
-        foreach (var entry in _coverage)
+        int depth = 0;
+        // Vom Schlüssel selbst nach oben: ein Bereich deckt ihn ab, wenn er so tief reicht
+        foreach (var root in SelfAndAncestors(path))
         {
-            var root = Normalize(entry.Root);
-            int depth;
-            if (string.Equals(path, root, StringComparison.OrdinalIgnoreCase)) depth = 0;
-            else if (entry.Recursive && path.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) depth = Depth(path) - Depth(root);
-            else continue;
-            if (depth > entry.MaxDepth || !entry.Complete) continue;
-            if (entry.DeniedSubkeys.Any(d => IsSameOrBelow(path, Normalize(d)))) continue;
-            return true;
+            if (_coverage.TryGetValue(root, out var entries))
+                foreach (var entry in entries)
+                    if ((depth == 0 || entry.Recursive) && depth <= entry.MaxDepth && entry.Complete
+                        && !entry.DeniedSubkeys.Any(d => IsSameOrBelow(path, Normalize(d)))) return true;
+            depth++;
         }
         return false;
     }
 
+    /// <summary>Der Schlüssel und seine Eltern bis zum Hive.</summary>
+    internal static IEnumerable<string> SelfAndAncestors(string path)
+    {
+        yield return path;
+        for (int cut = path.LastIndexOf('\\'); cut > 0; cut = path.LastIndexOf('\\', cut - 1)) yield return path[..cut];
+    }
+
     private static bool IsSameOrBelow(string path, string ancestor) =>
         string.Equals(path, ancestor, StringComparison.OrdinalIgnoreCase) || path.StartsWith(ancestor + "\\", StringComparison.OrdinalIgnoreCase);
-
-    private static int Depth(string path) => path.Count(c => c == '\\');
 
     /// <summary>„HKLM\…“ ohne „\“ am Ende; „reg:“ wird vorher abgeschnitten.</summary>
     internal static string Normalize(string keyPath)

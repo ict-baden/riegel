@@ -4,6 +4,7 @@ using Riegel.Commands.Resources;
 using Riegel.Core.Model;
 using Riegel.Core.Plants;
 using Riegel.Core.Services;
+using Riegel.Core.Snapshots;
 
 namespace Riegel.Commands.Commands;
 
@@ -39,9 +40,20 @@ internal sealed class Pipeline(CommandContext ctx)
     /// <summary>Exportdatei (.snapshot.json, .json.gz) oder Bordmittel-Ordner lesen.</summary>
     public Snapshot Read(string path)
     {
-        if (Directory.Exists(path)) return S.Snapshots.FromBuiltinBundle(path, ReadLimits.Default);
+        if (Directory.Exists(path))
+        {
+            var bundle = S.Snapshots.FromBuiltinBundle(path, ReadLimits.Default);
+            NoteUnread(bundle, Path.GetFileName(Path.TrimEndingDirectorySeparator(path)));
+            return bundle;
+        }
         if (!File.Exists(path)) throw RiegelException.Common(RglCodesCommon.NotFound, path);
         return S.Snapshots.Read(path, ReadLimits.Default);
+    }
+
+    /// <summary>Warnt, wenn Registry-Dateien eines Bordmittel-Pakets nicht lesbar waren: ihr Bereich fehlt in der Auswertung.</summary>
+    public void NoteUnread(Snapshot snapshot, string source)
+    {
+        foreach (var problem in BundleProblems.UnreadFiles(snapshot)) ctx.Note(CliStrings.Cli_BundlePartUnread, source, problem);
     }
 
     /// <summary>Ohne Anlage: nur auswerten und ausgeben, nichts speichern (spec 7.7).</summary>

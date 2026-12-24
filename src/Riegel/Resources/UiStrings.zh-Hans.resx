@@ -1871,4 +1871,7 @@
   <data name="Machines_SummaryStale" xml:space="preserve">
     <value>{0} 台采集已过时</value>
   </data>
+  <data name="Notice_BundlePartUnread" xml:space="preserve">
+    <value>已导入，但包中有一部分无法读取，未进行评估：{0}</value>
+  </data>
 </root>

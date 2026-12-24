@@ -7,6 +7,7 @@ using Riegel.Core.Model.Json;
 using Riegel.Core.Model.Reports;
 using Riegel.Core.Registers;
 using Riegel.Core.Settings;
+using Riegel.Core.Snapshots;
 using Riegel.UI;
 
 namespace Riegel.Session;
@@ -117,7 +118,7 @@ internal sealed partial class AppSession
         var plant = RequireWritable();
         if (paths.Count == 0) throw new RiegelException(RglCodesApp.NothingToImport, RglCodesApp.Text(RglCodesApp.NothingToImport));
         var language = ReportLanguage;
-        var (record, recordPath) = await Work(Loc.T("Busy_Importing"), () =>
+        var (record, recordPath, unread) = await Work(Loc.T("Busy_Importing"), () =>
         {
             // Exporte, die schon mit Lauf in der Anlage liegen, nicht noch einmal (Prüfung vom 2026-10-20); neu auswerten
             // geht über „Neu auswerten“
@@ -129,7 +130,12 @@ internal sealed partial class AppSession
                 var out1 = ReportsFolder(plant);
                 pdf = plant.Services.Pdf.WriteCollectionRecord(plant.Services.ReportData.BuildCollectionRecord(plant.Plant, r.Id, language), new PdfOptions(out1));
             }
-            return (r, pdf);
+            // Registry-Dateien eines Bordmittel-Pakets, die nicht lesbar waren: ihr Bereich fehlt in der Auswertung
+            var problems = r.Files.Where(f => f.Origin == SnapshotOrigin.Builtin && f.RunId is not null)
+                .Select(f => (f.HostName, Snapshot: plant.ReadSnapshot(plant.Services.Plants.LoadRun(plant.Plant, f.RunId!))))
+                .Where(x => x.Snapshot is not null)
+                .SelectMany(x => BundleProblems.UnreadFiles(x.Snapshot!).Select(p => x.HostName + " (" + p + ")")).ToList();
+            return (r, pdf, problems);
         });
         Log.Info($"Import: {record.Files.Count} Datei(en)");
         await ReloadAsync();
@@ -139,6 +145,7 @@ internal sealed partial class AppSession
             ? Loc.P("Notice_Imported", record.Files.Count, record.Files.Count)
             : Loc.P("Notice_ImportedWithRecord", record.Files.Count, record.Files.Count, Path.GetFileName(recordPath)))
             + (skipped > 0 ? " " + Loc.P("Notice_AlreadyImported", skipped, skipped) : ""));
+        if (unread.Count > 0) Report(NoticeKind.Warning, Loc.F("Notice_BundlePartUnread", string.Join(", ", unread)));
         return record;
     }
 

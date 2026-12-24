@@ -852,4 +852,7 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   <data name="Cli_BaselineLine_other" xml:space="preserve">
     <value>{0}  {1}  {2} reglas  importada {3}  fuente {4}</value>
   </data>
+  <data name="Cli_BundlePartUnread" xml:space="preserve">
+    <value>Advertencia: una parte del paquete {0} no se puede leer y no se evalúa – {1}</value>
+  </data>
 </root>
