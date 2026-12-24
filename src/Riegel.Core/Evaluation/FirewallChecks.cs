@@ -150,7 +150,7 @@ internal sealed partial class EvaluationSession
     /// <summary>Eine eingehende Freigabe aus COM oder einem Registry-Speicher, vereinheitlicht.</summary>
     /// <param name="App">Programmdatei; null = jedes Programm.</param>
     /// <param name="Service">Windows-Dienst; null = jeder.</param>
-    /// <param name="Scoped">Nur für eine Store-App oder einen von Windows gesetzten Anlass (nur aus der Registry bekannt).</param>
+    /// <param name="Scoped">Nur für eine Store-App oder einen von Windows gesetzten Anlass (nur aus der Registry bekannt; eine COM-Regel übernimmt es von ihrem Gegenstück).</param>
     private sealed record FwRule(string Name, string Store, bool? Enabled, bool? Inbound, bool? Allow, int? Protocol,
         IReadOnlyList<string> Ports, bool? AnyRemote, int? ProfileMask, string? App, string? Service, bool Scoped)
     {
@@ -244,12 +244,14 @@ internal sealed partial class EvaluationSession
             foreach (var r in parsed.Value.EnumerateArray()) rules.Add(RegistryStoreRule(r));
 
         // COM nennt weder Store-App noch Anlass einer Regel: Sind alle Gegenstücke in der Registry so eingeschränkt, ist es
-        // auch die COM-Regel. Steht dieselbe Regel in beiden Quellen, genügt die COM-Fassung mit dem lesbaren Namen.
+        // auch die COM-Regel. Steht dieselbe Regel in beiden Quellen, genügt die COM-Fassung mit dem lesbaren Namen. Bewertet
+        // wird immer eine von beiden: Auch eine eingeschränkte Regel zählt, wenn sie den Port nennt.
         var registryRules = rules.Where(r => r.Store != "com").ToLookup(r => r.Shape);
         var comRules = rules.Where(r => r.Store == "com").Select(r => r.Shape).ToHashSet();
-        foreach (var rule in rules)
+        foreach (var listed in rules)
         {
-            if (rule.Store == "com" && registryRules[rule.Shape] is var same && same.Any() && same.All(r => r.Scoped)) continue;
+            var same = registryRules[listed.Shape];
+            var rule = listed.Store == "com" && same.Any() && same.All(r => r.Scoped) ? listed with { Scoped = true } : listed;
             if (rule.Store == "local" && rule.Name.StartsWith('@') && comRules.Contains(rule.Shape)) continue;
             if (rule.Enabled == false || rule.Inbound == false || rule.Allow == false) continue;
             bool protocolUnclear = rule.Protocol == -1;

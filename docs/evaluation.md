@@ -225,9 +225,9 @@ the ports whose service is known only when it applies to that service:
 | 5985, 5986 (WinRM) | any program; `System`; the service `WinRM` |
 
 These are the programs in Windows' own rules for these ports (recorded fixtures). For every other port – customer baselines can list
-any – Riegel does not know which program listens, so every matching rule counts. Rules only for a Store app or for a trigger set by Windows
-(`scoped` in `parsed:firewall-rules-registry`) do not reach these services either; the firewall service does not report this
-restriction, so its rule list is matched with the registry store. A rule that is limited to a network interface or
+any – Riegel does not know which program listens, so every matching rule counts. Rules for all ports or a range that are only for a
+Store app or for a trigger set by Windows (`scoped` in `parsed:firewall-rules-registry`) do not reach these services either; the
+firewall service does not report this restriction, so its rule list is matched with the registry store. A rule that is limited to a network interface or
 interface type still counts: it opens the port to everybody on that network. A rule found in both sources is listed once.
 
 ## Time base

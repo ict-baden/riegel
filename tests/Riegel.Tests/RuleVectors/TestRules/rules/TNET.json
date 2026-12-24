@@ -1839,6 +1839,216 @@
           "expect": "pass"
         },
         {
+          "name": "all ports for a Store app only, resource name in the registry",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Store-App",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 256,
+                    "localPorts": null,
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "@{Beispiel?ms-resource://Beispiel/Name}",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": null,
+                  "lports": [
+                    "*"
+                  ],
+                  "scoped": true
+                }
+              ]
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "a Store app rule names the port, resource name in the registry",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Store-App",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "3389",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "@{Beispiel?ms-resource://Beispiel/Name}",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": "6",
+                  "lports": [
+                    "3389"
+                  ],
+                  "scoped": true
+                }
+              ]
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "a Store app rule names the port, same name in both",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Store-App",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "3389",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "Store-App",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": "6",
+                  "lports": [
+                    "3389"
+                  ],
+                  "scoped": true
+                }
+              ]
+            }
+          },
+          "expect": "fail"
+        },
+        {
           "name": "same rule once for a Store app, once for everything",
           "machine": {
             "build": 26100,

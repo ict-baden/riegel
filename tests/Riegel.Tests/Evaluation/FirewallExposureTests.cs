@@ -56,4 +56,32 @@ public sealed class FirewallExposureTests
         var result = EngineHarness.Eval(rule, snapshot);
         Assert.Equal(expected, result.Status);
     }
+
+    /// <summary>
+    /// Regel einer Store-App: Nur die Registry nennt die Einschränkung, meist mit einem Namen „@…“, den erst das COM-Objekt
+    /// auflöst. Sie zählt genau einmal, mit dem lesbaren Namen, wenn sie den Port nennt oder der Dienst dahinter unbekannt ist.
+    /// </summary>
+    [Theory]
+    [InlineData("3389", 3389, ResultStatus.Fail)]
+    [InlineData("*", 3389, ResultStatus.Pass)]
+    [InlineData("*", 4840, ResultStatus.Fail)]
+    [InlineData("4000-5000", 4840, ResultStatus.Fail)]
+    public void Regel_einer_Store_App_mit_Ressourcennamen_geht_nicht_verloren(string localPorts, int port, ResultStatus expected)
+    {
+        var rule = RuleBuilder.Check("FW-11", "firewall").With(new FirewallExposureCheck([new PortSpec(NetProtocol.Tcp, port)], ProfileScope.All)).Build();
+        var profile = new { enabled = true, defaultInbound = "block", defaultOutbound = "allow" };
+        var com = new { name = "Beispiel-App", enabled = true, direction = "in", action = "allow", protocol = 6, localPorts, remoteAddresses = "*", profiles = 7,
+            application = (string?)null, service = (string?)null };
+        var registry = new { store = "local", name = "@{Beispiel?ms-resource://Beispiel/Name}", action = "Allow", active = true, dir = "In", protocol = "6",
+            lports = new[] { localPorts }, scoped = true };
+        var snapshot = SnapshotBuilder.Windows11Workgroup()
+            .Api(ItemKeys.Firewall, new { currentProfiles = 2, profiles = new { domain = profile, @private = profile, @public = profile }, rulesCollected = true, rules = new[] { com } })
+            .Parsed(ItemKeys.ParsedFirewallRulesRegistry, new[] { registry })
+            .Build();
+        var result = EngineHarness.Eval(rule, snapshot);
+        Assert.Equal(expected, result.Status);
+        // Eine Zeile je Profil, keine doppelte mit dem Ressourcennamen
+        Assert.Equal(expected == ResultStatus.Fail ? 3 : 0, result.Details?.Count ?? 0);
+        Assert.All(result.Details ?? [], d => Assert.Contains("Beispiel-App", d, StringComparison.Ordinal));
+    }
 }
