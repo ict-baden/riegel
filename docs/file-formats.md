@@ -248,9 +248,9 @@ The reader converts a bundle into a snapshot with `origin: builtin`, a coverage 
 - **Errors:** a step with a non-zero exit code is skipped (its items become errors with `RGL-0267`); everything the
   bundle does not contain is not collected (`RGL-0268`). A `.reg` file that cannot be decoded or parsed completely is
   never read in part: the key it exports (its first key line) becomes an item with status `error` and `RGL-0262` or
-  `RGL-0263`, without coverage, so the rules for that area are not checkable; the rest of the bundle is evaluated, and the
-  command line and the app name the file in a warning. If the file names no key, or any other file of the bundle is
-  broken, the whole bundle is an `RGL` error.
+  `RGL-0263`, without coverage, so the rules for that area are not checkable – also when `services-start.txt` has the `Start`
+  value of that service. The rest of the bundle is evaluated, and the command line and the app name the file in a warning.
+  If the file names no key, or any other file of the bundle is broken, the whole bundle is an `RGL` error.
 
 The raw bundle never goes into an evidence pack. The synthetic fixtures `PG-ALT-01_20261010.riegel-builtin` (Windows 7) and
 `XP-HMI-01_20261010.riegel-builtin` (Windows XP) are handcrafted; the XP `reg query` format (header

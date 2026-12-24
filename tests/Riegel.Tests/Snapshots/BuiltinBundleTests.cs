@@ -218,7 +218,7 @@ public sealed class BuiltinBundleTests
 
     /// <summary>
     /// Ein nicht lesbarer Bereich ist unbekannt, nie „nicht gesetzt“: Gegenüber dem vollständigen Paket ändert sich ein
-    /// Ergebnis nur zu „nicht prüfbar“.
+    /// Ergebnis nur zu „nicht prüfbar“. Die Datei steht in den Hinweisen, auch wenn services-start.txt den Dienst nennt.
     /// </summary>
     [Theory]
     [InlineData("01-policies.reg", true)]
@@ -227,18 +227,19 @@ public sealed class BuiltinBundleTests
     [InlineData("05-lanmanserver.reg", true)]
     [InlineData("08-firewallpolicy.reg", false)]
     [InlineData("09-terminalserver.reg", true)]
-    [InlineData("11-usbstor.reg", false)]
+    [InlineData("11-usbstor.reg", true)]
     [InlineData("12-mrxsmb10.reg", false)]
     [InlineData("14-tcpip-parameters.reg", true)]
     public void Kaputte_reg_Datei_macht_Regeln_nur_nicht_pruefbar(string file, bool changes)
     {
         using var temp = CopyBundle(out var folder);
         var runs = RiegelServices.Create(new NullPlatform(), new FixedClock()).Runs;
-        Dictionary<string, RuleResult> Results() => runs.EvaluateOnly(Reader().FromBuiltinBundle(folder, ReadLimits.Default), new RunOptions(Language: "en"))
-            .Results.ToDictionary(r => r.RuleId);
-        var whole = Results();
+        Dictionary<string, RuleResult> Results(Snapshot s) => runs.EvaluateOnly(s, new RunOptions(Language: "en")).Results.ToDictionary(r => r.RuleId);
+        var whole = Results(Reader().FromBuiltinBundle(folder, ReadLimits.Default));
         BundleCopy.Break(folder, file);
-        var broken = Results();
+        var read = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        Assert.StartsWith(RglCodesParsing.RegFileInvalid + ": reg/" + file + ":", Assert.Single(BundleProblems.UnreadFiles(read)), StringComparison.Ordinal);
+        var broken = Results(read);
         Assert.Equal(whole.Keys.Order(), broken.Keys.Order());
         var changed = broken.Values.Where(r => r.Status != whole[r.RuleId].Status).ToList();
         Assert.All(changed, r => Assert.True(r.Status == ResultStatus.NotCheckable, $"{r.RuleId}: {whole[r.RuleId].Status} -> {r.Status}"));
@@ -262,6 +263,26 @@ public sealed class BuiltinBundleTests
         var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
         Assert.Equal((KeyEvidence)expected, new RegistryEvidence(s).Classify(Services + @"\" + service, out var item));
         Assert.True(item!.Status == ItemStatus.Error || item.Value!.Value.GetProperty("valueFilter").GetArrayLength() == 0);
+    }
+
+    /// <summary>
+    /// USBSTOR und mrxsmb10 stehen zweimal im Paket: als .reg-Datei und mit ihrem Start-Wert in services-start.txt. Der Wert
+    /// verdeckte die kaputte Datei; jetzt gilt der Schlüssel als nicht lesbar, wie bei jeder anderen Datei.
+    /// </summary>
+    [Theory]
+    [InlineData("11-usbstor.reg", "USBSTOR")]
+    [InlineData("12-mrxsmb10.reg", "mrxsmb10")]
+    public void Start_Wert_aus_der_Dienstliste_verdeckt_keine_kaputte_reg_Datei(string file, string service)
+    {
+        using var temp = CopyBundle(out var folder);
+        BundleCopy.Break(folder, file);
+        var s = Reader().FromBuiltinBundle(folder, ReadLimits.Default);
+        var item = Item(s, "reg:" + Services + @"\" + service);
+        Assert.Equal((ItemStatus.Error, false), (item.Status, item.Value.HasValue));
+        Assert.Equal([item.Error!], BundleProblems.UnreadFiles(s));
+        // Die übrige Dienstliste zählt weiter
+        Assert.Equal(ItemStatus.Ok, Item(s, "reg:" + Services + @"\Spooler").Status);
+        Assert.Equal(KeyEvidence.NotSet, new RegistryEvidence(s).Classify(Services + @"\GibtEsNicht", out _));
     }
 
     /// <summary>Über alle Bereiche gesucht, dauerten schon 8.000 rund 30 s.</summary>

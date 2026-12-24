@@ -18,7 +18,8 @@ namespace Riegel.Core.Snapshots;
 /// (<see cref="BundleProblems"/>), der Rest des Pakets zählt. Nennt sie keinen Schlüssel, ist offen, welcher Bereich
 /// fehlt – dann ist das ganze Paket ein Fehler.</item>
 /// <item><c>services-start.txt</c> → <c>reg:…\Services\&lt;Name&gt;</c> mit nur dem Wert Start (valueFilter); Abdeckung
-/// von <c>Services</c> eine Ebene tief: <c>reg query /s /v Start</c> nennt jeden Schlüssel mit einem Start-Wert.</item>
+/// von <c>Services</c> eine Ebene tief: <c>reg query /s /v Start</c> nennt jeden Schlüssel mit einem Start-Wert. Eine
+/// <c>.reg</c>-Datei zum selben Dienst hat Vorrang, auch eine nicht lesbare.</item>
 /// <item><c>winlogon.txt</c> → Winlogon mit AutoAdminLogon, DefaultUserName, DefaultDomainName und – nur als
 /// „vorhanden“, geschwärzt – DefaultPassword.</item>
 /// <item><c>secedit.inf</c> → <c>raw:secedit-inf</c> (daraus <c>parsed:secedit</c>), <c>auditpol.csv</c> →
@@ -200,8 +201,10 @@ internal static class BuiltinBundleReader
         var items = new Dictionary<string, SnapshotItem>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in keys.Values)
             items[ItemKeys.Registry(key.Path)] = new SnapshotItem(ItemKeys.Registry(key.Path), ItemStatus.Ok, key.ToItemValue(l.MaxStringChars), null, null, 0);
+        // Auch wenn eine andere Datei den Schlüssel nennt (services-start.txt mit dem Start-Wert eines Dienstes): Was in der
+        // kaputten stand, ist nicht bekannt, und ohne diesen Eintrag ginge die Meldung verloren
         foreach (var (path, error) in unread)
-            items.TryAdd(ItemKeys.Registry(path), new SnapshotItem(ItemKeys.Registry(path), ItemStatus.Error, null, null, error, 0));
+            items[ItemKeys.Registry(path)] = new SnapshotItem(ItemKeys.Registry(path), ItemStatus.Error, null, null, error, 0);
 
         // ---- Sicherheitsvorlage
         bool admin = false;
