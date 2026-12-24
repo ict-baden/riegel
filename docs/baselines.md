@@ -68,10 +68,11 @@ page is not legal advice.
   the source file name, the import time and the rule count (`BaselineRef`). The plant folder keeps the import as
   `baselines/<id>.json`.
 
-**A plant that stopped working after an import with Riegel 1.0.0** (almost every command ends with `RGL-0203` or another code from `RGL-0200` to `RGL-0212`): that
-version stored baselines it could not evaluate, for example GPO backups with REG_BINARY values. The message names the
-baseline; remove it (`baseline remove <id> --plant <folder>`, or on the rule catalogue page of the app) and import its source again.
-Exceptions for its rules stay valid, because the rule IDs do not change.
+**A plant that stopped working after an import with Riegel 1.0.0** (almost every command ends with `RGL-0203` or another
+code from `RGL-0200` to `RGL-0212`): that version stored baselines it could not evaluate, for example GPO backups with
+REG_BINARY values. The message names the baseline; remove it (`baseline remove <id> --plant <folder>`, or on the rule
+catalogue page of the app) and import its source again. Exceptions for its rules still apply, because the rule IDs do not
+change.
 
 ## GPO backups
 
