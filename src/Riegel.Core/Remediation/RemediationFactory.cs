@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using Riegel.Core.Evaluation;
 using Riegel.Core.Evidence;
 using Riegel.Core.Model;
 using Riegel.Core.Resources;
@@ -63,6 +64,7 @@ internal sealed class RemediationWriter : IRemediationWriter
         var seenTemplate = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seenAudit = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var machineSid = TemplateFile.MachineSidPrefix(s);
+        var evidence = new EvidenceStore(s);
 
         var results = r.Results.GroupBy(x => (x.RuleSetId, x.RuleId)).Select(g => g.First())
             .OrderBy(x => x.RuleSetId == "riegel" ? 0 : 1).ThenBy(x => x.RuleSetId, StringComparer.Ordinal).ThenBy(x => x.RuleId, StringComparer.Ordinal);
@@ -86,7 +88,7 @@ internal sealed class RemediationWriter : IRemediationWriter
             bool wrote = false;
 
             foreach (var action in spec.Registry ?? [])
-                wrote |= AddRegistry(action, s, remediation, rollback, seenRegistry, block, t);
+                wrote |= AddRegistry(action, evidence, remediation, rollback, seenRegistry, block, t);
 
             // Der Istwert der Prüfung gehört zur Regel; bei mehreren Vorlagen- oder Überwachungs-Einträgen steht er einmal davor
             bool single = (spec.SecurityTemplate?.Count ?? 0) + (spec.Audit?.Count ?? 0) == 1;
@@ -185,7 +187,7 @@ internal sealed class RemediationWriter : IRemediationWriter
     }
 
     /// <summary>Ein Registry-Wert aus dem Katalog in Abhilfe und Rücknahme. true = geschrieben.</summary>
-    private static bool AddRegistry(RegistryAction action, Snapshot s, List<RegSection> remediation, List<RegSection> rollback,
+    private static bool AddRegistry(RegistryAction action, EvidenceStore evidence, List<RegSection> remediation, List<RegSection> rollback,
         HashSet<string> seen, RuleBlock block, OutputText t)
     {
         var key = Values.MachineKey(action.Key);
@@ -208,7 +210,7 @@ internal sealed class RemediationWriter : IRemediationWriter
         }
         Section(remediation, key).Values.Add((action.Value, data));
 
-        var old = Values.FromSnapshot(s, action.Key, action.Value);
+        var old = Values.FromSnapshot(evidence, action.Key, action.Value);
         string oldText;
         switch (old)
         {

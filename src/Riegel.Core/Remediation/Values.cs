@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Riegel.Core.Evaluation;
 using Riegel.Core.Model;
 
 namespace Riegel.Core.Remediation;
@@ -117,37 +118,20 @@ internal static partial class Values
     }
 
     /// <summary>
-    /// Alter Wert aus dem Export (<c>reg:</c>-Eintrag, Kodierung spec 7.3). Nur Ok/ValueMissing/KeyMissing in einem
-    /// vollständig erfassten Bereich gelten als Beweis; alles andere ist „nicht erfasst“.
+    /// Alter Wert aus dem Export, nach denselben Regeln wie in der Auswertung (<see cref="EvidenceStore"/>, docs/file-formats.md
+    /// „Coverage“): „nicht gesetzt“ ist bewiesen, wenn der Schlüssel oder der Wert in einem vollständig erfassten Bereich fehlt –
+    /// auch ohne eigenen Eintrag. Verweigert, abgeschnitten, gefiltert oder zu tief ist „nicht erfasst“.
     /// </summary>
-    public static OldValue FromSnapshot(Snapshot s, string catalogueKey, string valueName)
+    public static OldValue FromSnapshot(EvidenceStore store, string catalogueKey, string valueName)
     {
-        var itemKey = ItemKeys.Registry(@"HKLM\" + Normal(catalogueKey)[5..]);
-        var item = s.Items.FirstOrDefault(i => ItemKeys.Same(i.Key, itemKey));
-        if (item is null || item.Truncated || !Covered(s, catalogueKey)) return new OldValue.Omitted(OmitReason.NotCollected);
-        switch (item.Status)
+        var evidence = store.RegistryValue(catalogueKey, valueName);
+        return evidence.Class switch
         {
-            case ItemStatus.KeyMissing:
-                return new OldValue.NotSet();
-            case ItemStatus.Ok:
-            case ItemStatus.ValueMissing:
-                break;
-            default:
-                return new OldValue.Omitted(OmitReason.NotCollected);
-        }
-        if (item.Value is not { ValueKind: JsonValueKind.Object } value) return item.Status == ItemStatus.ValueMissing
-            ? new OldValue.NotSet() : new OldValue.Omitted(OmitReason.NotCollected);
-        // Nur bestimmte Werte gelesen (Filter des Plans): ein anderer Name ist unbekannt
-        if (value.TryGetProperty("valueFilter", out var filter) && filter.ValueKind == JsonValueKind.Array
-            && !filter.EnumerateArray().Any(f => f.ValueKind == JsonValueKind.String && string.Equals(f.GetString(), valueName, StringComparison.OrdinalIgnoreCase)))
-            return new OldValue.Omitted(OmitReason.NotCollected);
-        if (!value.TryGetProperty("values", out var values) || values.ValueKind != JsonValueKind.Object)
-            return new OldValue.Omitted(OmitReason.NotCollected);
-        JsonElement? found = null;
-        foreach (var p in values.EnumerateObject())
-            if (string.Equals(p.Name, valueName, StringComparison.OrdinalIgnoreCase)) { found = p.Value; break; }
-        if (found is not { } v) return new OldValue.NotSet();
-        return Typed(v);
+            EvidenceClass.NotSet => new OldValue.NotSet(),
+            // Ein gelesener, aber gekürzter oder unverständlicher Wert nennt seinen eigenen Grund
+            _ when evidence.Raw is { } raw => Typed(raw),
+            _ => new OldValue.Omitted(OmitReason.NotCollected),
+        };
     }
 
     private static OldValue Typed(JsonElement v)
@@ -184,21 +168,6 @@ internal static partial class Values
             default:
                 return new OldValue.Omitted(OmitReason.UnsupportedType);
         }
-    }
-
-    /// <summary>Liegt der Schlüssel in einem vollständig erfassten Bereich ohne verweigerte Unterschlüssel?</summary>
-    private static bool Covered(Snapshot s, string catalogueKey)
-    {
-        var key = Normal(catalogueKey);
-        foreach (var c in s.Coverage)
-        {
-            var root = Normal(c.Root);
-            bool inside = key == root || (c.Recursive && key.StartsWith(root + "\\", StringComparison.Ordinal));
-            if (!inside) continue;
-            if (!c.Complete) return false;
-            if (c.DeniedSubkeys.Any(d => key == Normal(d) || key.StartsWith(Normal(d) + "\\", StringComparison.Ordinal))) return false;
-        }
-        return true;
     }
 
     private static bool Text(string? text, out string? value, ref OmitReason? why)

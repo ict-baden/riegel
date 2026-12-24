@@ -69,15 +69,17 @@ Long hex data is wrapped like regedit does it: `,\` at the end of the line, two 
 Same format. For every value in the remediation file, the old value from the export:
 
 - **present and type-checked** → written back with its old type and data;
-- **provably not set** (the key item is `keyMissing`, or the key was read completely and the value is absent) → deleted
-  again (`"Name"=-`);
+- **provably not set** → deleted again (`"Name"=-`). The rules are those of the evaluation
+  ([file formats › Coverage](file-formats.md#coverage-and-what-missing-means)): the value is absent from a key that was read
+  completely, or the whole key is missing inside a completely collected area, with or without an item of its own. A key
+  that only the remediation created then stays behind as an empty key;
 - **unknown or not safe** → left out, with a README line "Rollback: old value of … not taken over (reason,
-  RGL-0570) – note it before the change". Reasons: not collected (missing, denied, under a denied subkey, an
-  incomplete root, a value filter), truncated or redacted at collection, a type that does not match the value
-  (a DWORD that is not a number in 0…4,294,967,295, a QWORD that is not an unsigned decimal), an unsupported type
-  (`none`, `unknown`), a string with CR, LF, NUL or any other control character (also U+2028/U+2029), a `multi_sz`
-  with an empty entry (it would end the list), a string longer than 16,384 characters (a Riegel limit: such values are
-  for manual review).
+  RGL-0570) – note it before the change". Reasons: not collected (denied, under a denied subkey, an incomplete root,
+  deeper than it was read, a value filter, outside the collected areas), truncated or redacted at collection, a type that
+  does not match the value (a DWORD that is not a number in 0…4,294,967,295, a QWORD that is not an unsigned decimal), an
+  unsupported type (`none`, `unknown`), a string with CR, LF, NUL or any other control character (also U+2028/U+2029), a
+  `multi_sz` with an empty entry (it would end the list), a string longer than 16,384 characters (a Riegel limit: such
+  values are for manual review).
 
 ## GptTmpl.inf
 

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
 using System.Text;
+using Riegel.Core.Evaluation;
 using Riegel.Core.Model;
 using Riegel.Core.Remediation;
 using Riegel.Core.Resources;
 using Riegel.Core.Services;
 using Riegel.Tests.Infrastructure;
+using Riegel.Tests.Reports.Tabular;
 using Riegel.Tests.TestSupport;
 
 namespace Riegel.Tests.Remediation;
@@ -156,6 +158,112 @@ public sealed partial class RemediationTests : IDisposable
         var note = T(nameof(DataOutputStrings.Remediation_RollbackOmitted)).Split('{')[0];
         Assert.Contains(o.Readme.Split("\r\n"), l => l.Contains(note, StringComparison.Ordinal) && l.Contains(value, StringComparison.Ordinal)
             && l.Contains(T(reason), StringComparison.Ordinal) && l.Contains("RGL-0570", StringComparison.Ordinal));
+    }
+
+    // ---------------------------------------------------------------- Nicht gesetzte Werte
+
+    private const string ScriptBlock = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging";
+
+    /// <summary>Abhilfe und Rücknahme einer Regel, die einen DWORD unter <paramref name="key"/> setzt.</summary>
+    private (List<RegEntry> Reg, List<RegEntry> Rollback, string Readme) WriteFor(Snapshot snapshot, string key, string value)
+    {
+        var rule = RuleBuilder.Check("PS-02", "powershell").Remediation(new([new RegistryAction(key, value, RegValueType.Dword, JsonValues.Number(1))], null, null, null)).Build();
+        var run = RemediationFixture.Run();
+        run = run with { Results = [run.Results.First(r => r.Status == ResultStatus.Fail) with { RuleId = "PS-02", MeasureId = null, Flags = ResultFlags.None }] };
+        var result = RemediationFactory.Create(RiegelServices.Create(new NullPlatform(), new FixedClock()))
+            .Write(run, snapshot, new MiniCatalogue([rule]), NoRegisters(), Path.Combine(_temp.Path, Guid.NewGuid().ToString("N")), "en");
+        byte[] F(string name) => File.ReadAllBytes(Path.Combine(result.Directory, name));
+        return ([.. RegFileValidator.Validate(F("riegel-remediation.reg"), Header("en"))], [.. RegFileValidator.Validate(F("riegel-rollback.reg"), Header("en"))],
+            Encoding.UTF8.GetString(F("README.txt")));
+    }
+
+    private static RegisterSet NoRegisters()
+    {
+        var r = RemediationFixture.Registers();
+        return new(r.Exceptions with { Exceptions = [] }, r.Tailoring with { Entries = [] }, r.Measures with { Measures = [] }, RegisterHashes.Empty);
+    }
+
+    private static Snapshot Unset(string situation)
+    {
+        const string root = @"HKLM\SOFTWARE\Policies";
+        var b = SnapshotBuilder.Windows10Ltsc2019().NoCoverage();
+        return (situation switch
+        {
+            "Schluessel fehlt" => b.Coverage(root),
+            "Schluessel fehlt, Eltern erfasst" => b.Coverage(root).RegistryKey(root + @"\Microsoft\Windows", "WindowsUpdate"),
+            "Eintrag keyMissing" => b.Coverage(ScriptBlock, recursive: false, maxDepth: 0).RegistryKeyMissing(ScriptBlock),
+            "Wert fehlt" => b.Coverage(root).RegistryKey(ScriptBlock),
+            "Bereich unvollstaendig" => b.Coverage(root, complete: false, truncatedAt: ScriptBlock),
+            "Unterschluessel verweigert" => b.Coverage(root).DeniedSubkey(root, root + @"\Microsoft\Windows\PowerShell"),
+            "zu tief" => b.Coverage(root, maxDepth: 3),
+            "nicht rekursiv" => b.Coverage(root, recursive: false, maxDepth: 0),
+            "ohne Abdeckung" => b.RegistryKey(ScriptBlock),
+            "Wertfilter" => b.Coverage(root).RegistryValueFilter(ScriptBlock, "Anderer"),
+            "Eltern nennen den Schluessel" => b.Coverage(root).RegistryKey(root + @"\Microsoft\Windows\PowerShell", "ScriptBlockLogging"),
+            _ => throw new ArgumentException(situation),
+        }).Build();
+    }
+
+    /// <summary>
+    /// Ein Wert, der nachweislich nicht gesetzt war, wird bei der Rücknahme wieder gelöscht – auch wenn der ganze Schlüssel fehlt
+    /// und deshalb keinen eigenen Eintrag im Export hat.
+    /// </summary>
+    [Theory]
+    [InlineData("Schluessel fehlt")]
+    [InlineData("Schluessel fehlt, Eltern erfasst")]
+    [InlineData("Eintrag keyMissing")]
+    [InlineData("Wert fehlt")]
+    public void Nachweislich_nicht_gesetzt_wird_wieder_geloescht(string situation)
+    {
+        var (reg, rollback, readme) = WriteFor(Unset(situation), ScriptBlock, "EnableScriptBlockLogging");
+        Assert.Equal((K(ScriptBlock), "EnableScriptBlockLogging", "dword"), (reg.Single().Key, reg.Single().Name, reg.Single().Kind));
+        Assert.Equal((K(ScriptBlock), "EnableScriptBlockLogging", "delete"), (rollback.Single().Key, rollback.Single().Name, rollback.Single().Kind));
+        Assert.DoesNotContain("RGL-0570", readme, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Bereich unvollstaendig")]
+    [InlineData("Unterschluessel verweigert")]
+    [InlineData("zu tief")]
+    [InlineData("nicht rekursiv")]
+    [InlineData("ohne Abdeckung")]
+    [InlineData("Wertfilter")]
+    [InlineData("Eltern nennen den Schluessel")]
+    public void Nicht_bewiesen_nicht_gesetzt_bleibt_ausgelassen(string situation)
+    {
+        var (reg, rollback, readme) = WriteFor(Unset(situation), ScriptBlock, "EnableScriptBlockLogging");
+        Assert.Single(reg);
+        Assert.Empty(rollback);
+        Assert.Contains(readme.Split("\r\n"), l => l.Contains("EnableScriptBlockLogging", StringComparison.Ordinal) && l.Contains("RGL-0570", StringComparison.Ordinal)
+            && l.Contains(T("OmitReason_NotCollected", "en"), StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Die aufgezeichneten Runner mit dem ausgelieferten Katalog: Jeder Wert der Abhilfe steht in der Rücknahme oder mit
+    /// Grund im README, und „nicht erfasst“ nur dort, wo auch die Auswertung keinen Beleg hat.
+    /// </summary>
+    [Theory]
+    [InlineData("windows-2022")]
+    [InlineData("windows-2025")]
+    [InlineData("windows-11-arm")]
+    public void Ruecknahme_deckt_die_Abhilfe_eines_echten_Exports(string runner)
+    {
+        var services = RiegelServices.Create(new NullPlatform(), new FixedClock());
+        var snapshot = services.Snapshots.Read(Path.Combine(RepoPaths.RecordedFixtures, runner + "-admin.snapshot.json"), ReadLimits.Default);
+        var catalogue = services.Catalogue.LoadEmbedded();
+        var result = services.Remediation.Write(services.Runs.EvaluateOnly(snapshot, new RunOptions(Language: "en")), snapshot, catalogue, NoRegisters(), _temp.Path, "en");
+        var reg = Map(RegFileValidator.Validate(File.ReadAllBytes(Path.Combine(result.Directory, "riegel-remediation.reg")), Header("en")));
+        var rollback = Map(RegFileValidator.Validate(File.ReadAllBytes(Path.Combine(result.Directory, "riegel-rollback.reg")), Header("en")));
+        var omitted = File.ReadAllText(Path.Combine(result.Directory, "README.txt")).Split("\r\n").Count(l => l.Contains("RGL-0570", StringComparison.Ordinal));
+        Assert.True(reg.Count > 30, reg.Count.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(reg.Count, rollback.Count + omitted);
+        var store = new EvidenceStore(snapshot);
+        foreach (var (key, name) in reg.Keys.Where(k => !rollback.ContainsKey(k)))
+        {
+            var evidence = store.RegistryValue(key, name);
+            Assert.True(evidence.Class == EvidenceClass.Unavailable || evidence.Redacted, key + "|" + name);
+        }
+        Assert.All(rollback.Where(r => r.Value.Kind == "delete"), r => Assert.Equal(EvidenceClass.NotSet, store.RegistryValue(r.Key.Item1, r.Key.Item2).Class));
     }
 
     [Fact]
