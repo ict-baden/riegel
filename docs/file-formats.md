@@ -619,7 +619,7 @@ signatures stay fixed.
 | `ComparisonFactory` (Comparison/) | `IRunComparer` | workflow | status changes of every kind, raw-value drift without the volatile list, sampling |
 | `ScoringFactory` (Scoring/) | `IScoring` | workflow | hardening score with the audit cap, no score for domain controllers |
 | `RunsFactory` (Runs/) | `IRunService` | workflow | read → facts → evaluate → registers → score → flags → store; byte-identical results for the same inputs |
-| `RunsFactory.CreateFreshness` (Runs/) | `IRunFreshness` | workflow | does a stored run still fit registers, settings and catalogue of its plant? For the report warning, `--reevaluate`, the evidence pack and the app |
+| `RunsFactory.CreateFreshness` (Runs/) | `IRunFreshness` | workflow | does a stored run still fit registers, settings and catalogue of its plant? For the warning of report and summary, `--reevaluate`, the evidence pack and the app |
 | `ReportDataFactory` (ReportData/, namespace `Riegel.Core.ReportBuilding`) | `IReportDataBuilder` | workflow | report, summary, target configuration, approval sheet and collection record data |
 | `PdfFactory` (Reports/Pdf/) | `IPdfWriter` | pdf | O4/O5, O6, O12, O13, O14 with PDFsharp-MigraDoc 6.2.4; CJK from a system TrueType face or English with RGL-0510 |
 | `TabularFactory` (Reports/Tabular/) | `ITabularWriter` | data-outputs | O7 and O13 workbooks, O3 CSV with the formula-injection guard |

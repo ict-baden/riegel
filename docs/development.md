@@ -151,7 +151,7 @@ Flow: snapshot (collector or bundle) → `ISnapshotReader` (limits, redaction, `
 remediation.
 
 Reports and packs read **stored** runs. `IRunFreshness` tells whether a run still fits the registers, settings, baselines and
-catalogue of its plant; the command line and the app ask it before they write a report or a pack. A new plant setting that
+catalogue of its plant; the command line and the app ask it before they write a report, a summary or a pack. A new plant setting that
 changes results belongs into `RunService.ContextFor` and into the cache key of `RunFreshnessChecker`.
 
 ## How the code was built
