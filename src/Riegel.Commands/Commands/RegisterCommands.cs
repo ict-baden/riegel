@@ -254,16 +254,24 @@ internal static class RegisterCommands
 
     // ================= import-template =================
 
+    /// <summary>
+    /// <c>exceptions|tailoring import-template &lt;Datei|Name&gt; [--group &lt;id&gt;…]</c>. Eine eingebaute Rollenvorlage gilt für
+    /// die Gruppen ihrer Rolle; gibt es keine, wie bisher für alle Rechner, mit Hinweis. <c>--group</c> (nur Zuschnitt) wählt
+    /// die Gruppen ausdrücklich, auch für eine eigene Vorlagendatei – deren Bereich bleibt sonst, wie er darin steht.
+    /// </summary>
     private static int ImportTemplate(CommandContext ctx, IReadOnlyList<string> args, RegisterKind kind)
     {
         var name = Name(kind) + " import-template";
-        var a = ArgumentParser.Parse(name, args, [Plant], maxPositional: 1);
+        var a = ArgumentParser.Parse(name, args,
+            kind == RegisterKind.Tailoring ? [Plant, new("--group", OptionKind.List, SplitCommas: true)] : [Plant], maxPositional: 1);
         if (a.Positional.Count == 0) throw RglCodesCli.Error(RglCodesCli.MissingOption, name, "<template.json|name>");
         var plant = ctx.OpenPlant(a.Required("--plant", "<folder>"), forWrite: true, name);
+        IReadOnlyList<string> groups = kind == RegisterKind.Tailoring ? KnownGroups(plant, a.Values("--group")) : [];
+        bool wholePlant = false;
         var registers = ctx.Services.Registers.Load(plant);
         RegisterSet updated;
         var file = Path.GetFullPath(a.Positional[0]);
-        if (File.Exists(file)) updated = ctx.Services.Registers.ImportTemplate(registers, file, ReadLimits.Default);
+        if (File.Exists(file)) updated = RoleTemplates.Import(ctx.Services.Registers, registers, file, groups, ReadLimits.Default);
         else
         {
             // Eingebaute Vorlage über ihren Namen (Review docs-ui-9): die Vorlagen gibt es nur eingebettet, in keinem Paket
@@ -274,17 +282,30 @@ internal static class RegisterCommands
                 if (LooksLikePath(a.Positional[0])) throw RiegelException.Common(RglCodesCommon.NotFound, file);
                 throw RglCodesCli.Error(RglCodesCli.UnknownTemplate, a.Positional[0], string.Join(", ", BuiltinTemplates.Names(kind)));
             }
+            if (kind == RegisterKind.Tailoring && groups.Count == 0)
+            {
+                groups = [.. RoleTemplates.GroupsFor(plant, BuiltinTemplates.NameOf(kind, resource)).Select(g => g.Id)];
+                wholePlant = groups.Count == 0;
+            }
             using var temp = new PrivateTemp();
             var extracted = BuiltinTemplates.Extract(resource, temp.Path);
-            updated = ctx.Services.Registers.ImportTemplate(registers, extracted, ReadLimits.Default);
+            updated = RoleTemplates.Import(ctx.Services.Registers, registers, extracted, groups, ReadLimits.Default);
         }
         int added = kind == RegisterKind.Exceptions
             ? updated.Exceptions.Exceptions.Count - registers.Exceptions.Exceptions.Count
             : updated.Tailoring.Entries.Count - registers.Tailoring.Entries.Count;
         ctx.Services.Registers.Save(plant, updated, registers.Hashes);
         ctx.Line(Plural.Text("Cli_TemplateImported", added, CommandContext.N(added), Name(kind)));
+        if (groups.Count > 0) ctx.Line(CliStrings.Cli_TemplateScope, Scope(new RegisterScope([], groups, false)));
+        if (wholePlant) ctx.Note(CliStrings.Cli_TemplateWholePlant, plant.Groups.Count == 0 ? "–" : string.Join(", ", plant.Groups.Select(g => g.Id)));
         return CommandApp.Ok;
     }
+
+    /// <summary>Gruppen aus <c>--group</c> in der Schreibweise der Anlage; eine unbekannte ist RGL-0452 mit der Liste.</summary>
+    private static List<string> KnownGroups(Plant plant, IReadOnlyList<string> ids) =>
+        [.. ids.Select(id => plant.Groups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase))?.Id
+                             ?? throw RglCodesCli.Error(RglCodesCli.InvalidValue, "--group", id,
+                                 plant.Groups.Count == 0 ? "–" : string.Join(", ", plant.Groups.Select(g => g.Id)))).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Ein Argument mit Pfadtrenner oder .json ist eine Datei, kein Vorlagenname.</summary>
     private static bool LooksLikePath(string argument) =>

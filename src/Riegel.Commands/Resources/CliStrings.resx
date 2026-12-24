@@ -704,7 +704,9 @@ Exit codes: 0 success, 3 error.</value>
   validate [--format text|json]                  check the register; exit 0 valid, 1 warnings, 2 invalid
   approve --ids &lt;id&gt;… --role "&lt;role&gt;" --record "&lt;reference&gt;" [--review-by &lt;yyyy-MM-dd&gt;] [--date &lt;yyyy-MM-dd&gt;] [--name "&lt;name&gt;"]
                                                  enter a signed approval; a review date is required
-  import-template &lt;template.json|name&gt;           add a role template's entries as pending tailoring
+  import-template &lt;template.json|name&gt; [--group &lt;id&gt;…]
+                                                 add a role template's entries as pending tailoring; a built-in one applies
+                                                 to the groups with its role, --group chooses the groups
                                                  built-in: hmi, engineering-station, historian-server, jump-host
 
 Exit codes: 0 success, 3 error; validate as above.</value>
@@ -818,6 +820,14 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   <data name="Cli_TemplateImported_other" xml:space="preserve">
     <value>{0} entries added to {1} as pending – they count only after an approval.</value>
     <comment>plural form for other counts (Plural.Format)</comment>
+  </data>
+  <data name="Cli_TemplateScope" xml:space="preserve">
+    <value>Scope: {0}</value>
+    <comment>{0} = Scope_Groups</comment>
+  </data>
+  <data name="Cli_TemplateWholePlant" xml:space="preserve">
+    <value>Note: no group of this plant has the role of the template, so the entries apply to all machines. Choose the groups with --group &lt;id&gt; (groups: {0}) or change the scope before the approval.</value>
+    <comment>stderr; {0} = IDs of the groups in the plant</comment>
   </data>
   <data name="Cli_CountEntries_one" xml:space="preserve">
     <value>{0} entry</value>

@@ -692,7 +692,9 @@ Códigos de salida: 0 correcto, 3 error.</value>
   validate [--format text|json]                  comprobar el registro; código 0 válido, 1 advertencias, 2 no válido
   approve --ids &lt;id&gt;… --role "&lt;rol&gt;" --record "&lt;referencia&gt;" [--review-by &lt;aaaa-MM-dd&gt;] [--date &lt;aaaa-MM-dd&gt;] [--name "&lt;nombre&gt;"]
                                                  registrar una aprobación firmada; la fecha de revisión es obligatoria
-  import-template &lt;plantilla.json|nombre&gt;        añadir las entradas de una plantilla de rol como ajustes solicitados
+  import-template &lt;plantilla.json|nombre&gt; [--group &lt;id&gt;…]
+                                                 añadir las entradas de una plantilla de rol como ajustes solicitados; una
+                                                 integrada vale para los grupos de su rol, --group elige los grupos
                                                  integradas: hmi, engineering-station, historian-server, jump-host
 
 Códigos de salida: 0 correcto, 3 error; validate como arriba.</value>
@@ -796,6 +798,12 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   </data>
   <data name="Cli_TemplateImported_other" xml:space="preserve">
     <value>{0} entradas añadidas a {1} como solicitadas; solo cuentan tras una aprobación.</value>
+  </data>
+  <data name="Cli_TemplateScope" xml:space="preserve">
+    <value>Alcance: {0}</value>
+  </data>
+  <data name="Cli_TemplateWholePlant" xml:space="preserve">
+    <value>Nota: ningún grupo de esta planta tiene la función de la plantilla, por lo que las entradas se aplican a todos los equipos. Elija los grupos con --group &lt;id&gt; (grupos: {0}) o cambie el alcance antes de la aprobación.</value>
   </data>
   <data name="Cli_CountEntries_one" xml:space="preserve">
     <value>{0} entrada</value>

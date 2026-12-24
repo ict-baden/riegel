@@ -691,7 +691,9 @@ Exitcodes: 0 Erfolg, 3 Fehler.</value>
   validate [--format text|json]                  Register prüfen; Exitcode 0 gültig, 1 Warnungen, 2 ungültig
   approve --ids &lt;ID&gt;… --role "&lt;Rolle&gt;" --record "&lt;Nachweis&gt;" [--review-by &lt;JJJJ-MM-TT&gt;] [--date &lt;JJJJ-MM-TT&gt;] [--name "&lt;Name&gt;"]
                                                  unterschriebene Genehmigung eintragen; ein Prüftermin ist Pflicht
-  import-template &lt;Vorlage.json|Name&gt;            Einträge einer Rollenvorlage als beantragten Zuschnitt aufnehmen
+  import-template &lt;Vorlage.json|Name&gt; [--group &lt;ID&gt;…]
+                                                 Einträge einer Rollenvorlage als beantragten Zuschnitt aufnehmen; eine
+                                                 eingebaute gilt für die Gruppen ihrer Rolle, --group wählt die Gruppen
                                                  eingebaut: hmi, engineering-station, historian-server, jump-host
 
 Exitcodes: 0 Erfolg, 3 Fehler; validate wie oben.</value>
@@ -795,6 +797,12 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   </data>
   <data name="Cli_TemplateImported_other" xml:space="preserve">
     <value>{0} Einträge als beantragt in {1} aufgenommen – sie gelten erst nach einer Genehmigung.</value>
+  </data>
+  <data name="Cli_TemplateScope" xml:space="preserve">
+    <value>Geltungsbereich: {0}</value>
+  </data>
+  <data name="Cli_TemplateWholePlant" xml:space="preserve">
+    <value>Hinweis: Keine Gruppe dieser Anlage hat die Rolle der Vorlage, die Einträge gelten deshalb für alle Rechner. Mit --group &lt;id&gt; die Gruppen wählen (Gruppen: {0}) oder den Geltungsbereich vor der Freigabe ändern.</value>
   </data>
   <data name="Cli_CountEntries_one" xml:space="preserve">
     <value>{0} Eintrag</value>

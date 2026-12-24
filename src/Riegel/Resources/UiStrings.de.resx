@@ -1810,6 +1810,14 @@
   <data name="Tailoring_NewHint" xml:space="preserve">
     <value>Ein Ergebnis wählen und „Zuschneiden …“ verwenden – oder unten eine Rollenvorlage importieren.</value>
   </data>
+  <data name="Tailoring_NoGroupText" xml:space="preserve">
+    <value>Die Vorlage ist für die Rolle „{0}“ geschrieben, aber keine Gruppe dieser Anlage hat sie. Die Einträge für alle Rechner der Anlage importieren?
+
+Mit Nein zuerst auf der Seite „Rechner“ die Rolle zuordnen (Gruppen und Rollen).</value>
+  </data>
+  <data name="Tailoring_NoGroupTitle" xml:space="preserve">
+    <value>Keine Gruppe mit der Rolle „{0}“</value>
+  </data>
   <data name="Tailoring_NoTemplates" xml:space="preserve">
     <value>Dieses Regelwerk enthält noch keine Rollenvorlagen.</value>
   </data>
@@ -1842,6 +1850,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Nicht neu ausgewertet, der Export gehört nicht zum Lauf oder liegt nicht im Anlagenordner: {0}</value>
+  </data>
+  <data name="Notice_RoleTemplateImported" xml:space="preserve">
+    <value>Geltungsbereich: {0}.</value>
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>Das Dokument zeigt Ergebnisse von vor der letzten Änderung an Registern, Einstellungen oder Regelwerk: {0}</value>

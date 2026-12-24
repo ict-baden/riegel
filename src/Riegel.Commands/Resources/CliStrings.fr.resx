@@ -694,7 +694,9 @@ Codes de sortie : 0 succès, 3 erreur.</value>
   validate [--format text|json]                  vérifier le registre ; code 0 valide, 1 avertissements, 2 non valide
   approve --ids &lt;id&gt;… --role "&lt;rôle&gt;" --record "&lt;référence&gt;" [--review-by &lt;aaaa-MM-jj&gt;] [--date &lt;aaaa-MM-jj&gt;] [--name "&lt;nom&gt;"]
                                                  saisir une approbation signée ; une date de revue est obligatoire
-  import-template &lt;modèle.json|nom&gt;              ajouter les entrées d'un modèle de rôle comme ajustements demandés
+  import-template &lt;modèle.json|nom&gt; [--group &lt;id&gt;…]
+                                                 ajouter les entrées d'un modèle de rôle comme ajustements demandés ; un
+                                                 modèle intégré vaut pour les groupes de son rôle, --group les choisit
                                                  intégrés : hmi, engineering-station, historian-server, jump-host
 
 Codes de sortie : 0 succès, 3 erreur ; validate comme ci-dessus.</value>
@@ -798,6 +800,12 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   </data>
   <data name="Cli_TemplateImported_other" xml:space="preserve">
     <value>{0} entrées ajoutées à {1} comme demandées – elles ne comptent qu'après une approbation.</value>
+  </data>
+  <data name="Cli_TemplateScope" xml:space="preserve">
+    <value>Périmètre : {0}</value>
+  </data>
+  <data name="Cli_TemplateWholePlant" xml:space="preserve">
+    <value>Remarque : aucun groupe de cette installation n'a le rôle du modèle, les entrées valent donc pour toutes les machines. Choisissez les groupes avec --group &lt;id&gt; (groupes : {0}) ou modifiez le périmètre avant l'approbation.</value>
   </data>
   <data name="Cli_CountEntries_one" xml:space="preserve">
     <value>{0} entrée</value>

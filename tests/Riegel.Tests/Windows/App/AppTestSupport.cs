@@ -63,13 +63,14 @@ internal sealed class TestDialogs : IDialogs
 {
     public Func<IDialogViewModel, bool>? OnShow { get; set; }
     public Func<string, string?>? OnPickFolder { get; set; }
+    public Func<string, string, bool>? OnConfirm { get; set; }
     public List<string> Shown { get; } = [];
     public List<string> Revealed { get; } = [];
 
     public string? PickFolder(string title, string? initial = null) => OnPickFolder?.Invoke(title);
     public IReadOnlyList<string> PickFiles(string title, string filter, bool multiple) => [];
     public string? SaveFile(string title, string filter, string fileName) => null;
-    public bool Confirm(string title, string text) => true;
+    public bool Confirm(string title, string text) => OnConfirm?.Invoke(title, text) ?? true;
 
     public bool Show(IDialogViewModel dialog)
     {

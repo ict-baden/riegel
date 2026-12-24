@@ -1018,6 +1018,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 
 ### `Riegel.Core.Runs`
 
+- **RoleTemplates** (static class): `static IReadOnlyDictionary<string, MachineRole> Roles`, `static IReadOnlyList<MachineGroup> GroupsFor(Plant p, string template)`, `static RegisterSet Import(IRegisterService service, RegisterSet r, string templatePath, IReadOnlyList<string> groups, ReadLimits l)` (built-in role templates apply to the groups of their role)
 - **RunsFactory** (static class): `static IRunService Create(RiegelServices services)`, `static IRunFreshness CreateFreshness(RiegelServices services)`
 
 ### `Riegel.Core.Scoring`

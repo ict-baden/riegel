@@ -1811,6 +1811,14 @@
   <data name="Tailoring_NewHint" xml:space="preserve">
     <value>Choisissez un résultat et utilisez « Ajuster le périmètre… » – ou importez ci-dessous un modèle de rôle.</value>
   </data>
+  <data name="Tailoring_NoGroupText" xml:space="preserve">
+    <value>Le modèle est écrit pour le rôle « {0} », mais aucun groupe de cette installation ne l’a. Importer les entrées pour toutes les machines de l’installation ?
+
+Choisissez Non pour attribuer d’abord le rôle sur la page des machines (Groupes et rôles).</value>
+  </data>
+  <data name="Tailoring_NoGroupTitle" xml:space="preserve">
+    <value>Aucun groupe avec le rôle « {0} »</value>
+  </data>
   <data name="Tailoring_NoTemplates" xml:space="preserve">
     <value>Ce catalogue de règles ne contient pas encore de modèles de rôle.</value>
   </data>
@@ -1843,6 +1851,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Non réévalué : l'export n'appartient pas à l'exécution ou n'est pas dans le dossier de l'installation : {0}</value>
+  </data>
+  <data name="Notice_RoleTemplateImported" xml:space="preserve">
+    <value>Périmètre : {0}.</value>
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>Le document montre des résultats antérieurs à la dernière modification des registres, des réglages ou du catalogue de règles : {0}</value>

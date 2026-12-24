@@ -1811,6 +1811,14 @@
   <data name="Tailoring_NewHint" xml:space="preserve">
     <value>选择一个结果并使用“裁剪…”——或在下方导入角色模板。</value>
   </data>
+  <data name="Tailoring_NoGroupText" xml:space="preserve">
+    <value>该模板针对角色“{0}”编写，但该装置中没有分组具有此角色。要为装置中的所有计算机导入这些条目吗？
+
+选择“否”，先在“计算机”页面分配角色（分组和角色）。</value>
+  </data>
+  <data name="Tailoring_NoGroupTitle" xml:space="preserve">
+    <value>没有角色为“{0}”的分组</value>
+  </data>
   <data name="Tailoring_NoTemplates" xml:space="preserve">
     <value>此规则库尚未包含角色模板。</value>
   </data>
@@ -1843,6 +1851,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>未重新评估，导出不属于该运行或不在装置文件夹中：{0}</value>
+  </data>
+  <data name="Notice_RoleTemplateImported" xml:space="preserve">
+    <value>适用范围：{0}。</value>
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>文档显示的是登记册、设置或规则目录最近一次更改之前的结果：{0}</value>

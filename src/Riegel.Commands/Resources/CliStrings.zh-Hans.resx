@@ -687,7 +687,9 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   validate [--format text|json]                  检查登记册；退出代码 0 有效，1 有警告，2 无效
   approve --ids &lt;ID&gt;… --role "&lt;角色&gt;" --record "&lt;参考编号&gt;" [--review-by &lt;yyyy-MM-dd&gt;] [--date &lt;yyyy-MM-dd&gt;] [--name "&lt;姓名&gt;"]
                                                  录入已签署的批准；必须提供复审日期
-  import-template &lt;模板.json|名称&gt;                   将角色模板中的条目作为已申请的范围裁剪添加
+  import-template &lt;模板.json|名称&gt; [--group &lt;ID&gt;…]
+                                                 将角色模板中的条目作为已申请的范围裁剪添加；内置模板适用于
+                                                 具有相应角色的组，--group 用于选择组
                                                  内置：hmi, engineering-station, historian-server, jump-host
 
 退出代码：0 成功，3 错误；validate 见上。</value>
@@ -790,6 +792,12 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   </data>
   <data name="Cli_TemplateImported_other" xml:space="preserve">
     <value>已将 {0} 个条目以“已申请”状态添加到 {1} – 只有批准后才生效。</value>
+  </data>
+  <data name="Cli_TemplateScope" xml:space="preserve">
+    <value>适用范围：{0}</value>
+  </data>
+  <data name="Cli_TemplateWholePlant" xml:space="preserve">
+    <value>提示：该装置中没有分组具有模板对应的角色，因此条目适用于所有计算机。请用 --group &lt;id&gt; 选择分组（分组：{0}），或在批准前更改适用范围。</value>
   </data>
   <data name="Cli_CountEntries_one" xml:space="preserve">
     <value>{0} 个条目</value>

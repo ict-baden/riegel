@@ -101,6 +101,15 @@ internal sealed partial class AppSession
         return SaveRegistersAsync(r => plant.Services.Registers.ImportTemplate(r, path, ReadLimits.Default), Loc.T("Notice_TemplateImported"));
     }
 
+    /// <summary>Rollenvorlage importieren: Die Einträge gelten für <paramref name="groups"/>, ohne Gruppen für alle Rechner.</summary>
+    public Task ImportRoleTemplateAsync(string path, IReadOnlyList<MachineGroup> groups)
+    {
+        var plant = RequireWritable();
+        var scope = groups.Count == 0 ? Loc.T("Scope_All") : string.Join(", ", groups.Select(g => g.Name));
+        return SaveRegistersAsync(r => RoleTemplates.Import(plant.Services.Registers, r, path, [.. groups.Select(g => g.Id)], ReadLimits.Default),
+            Loc.F("Notice_RoleTemplateImported", scope) + " " + Loc.T("Notice_TemplateImported"));
+    }
+
     private static IReadOnlyList<T> Replace<T>(IReadOnlyList<T> list, T entry, Func<T, string> id)
     {
         var result = list.Where(e => !string.Equals(id(e), id(entry), StringComparison.OrdinalIgnoreCase)).ToList();

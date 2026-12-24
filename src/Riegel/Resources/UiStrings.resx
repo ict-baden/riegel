@@ -1821,6 +1821,16 @@
   <data name="Tailoring_NewHint" xml:space="preserve">
     <value>Choose a result and use “Tailor…” – or import a role template below.</value>
   </data>
+  <data name="Tailoring_NoGroupText" xml:space="preserve">
+    <value>The template is written for the role “{0}”, but no group of this plant has it. Import the entries for all machines of the plant?
+
+Choose No to assign the role on the Machines page first (Groups and roles).</value>
+    <comment>{0} = role name; yes/no question</comment>
+  </data>
+  <data name="Tailoring_NoGroupTitle" xml:space="preserve">
+    <value>No group with the role “{0}”</value>
+    <comment>{0} = role name</comment>
+  </data>
   <data name="Tailoring_NoTemplates" xml:space="preserve">
     <value>This rule catalogue contains no role templates yet.</value>
   </data>
@@ -1854,6 +1864,10 @@
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>Not evaluated again, the export does not belong to the run or is not in the plant folder: {0}</value>
     <comment>{0} = host names with RGL code</comment>
+  </data>
+  <data name="Notice_RoleTemplateImported" xml:space="preserve">
+    <value>Scope: {0}.</value>
+    <comment>{0} = names of the groups, or Scope_All</comment>
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>The document shows results from before the last change of registers, settings or rule catalogue: {0}</value>

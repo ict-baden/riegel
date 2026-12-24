@@ -182,6 +182,14 @@ register as **pending** entries: approval fields are cleared (also if a template
 `createdByRole` is kept. An ID that already exists in the register gets the next free number. Templates are never
 applied automatically – the imported entries need the normal approval.
 
+**Built-in role templates** (`hmi`, `engineering-station`, `historian-server`, `jump-host`) are written for one role. Their
+entries apply to the groups of the plant with that role (in the order above: operator station, engineering station,
+historian / server, jump host), so that other machines keep these rules in scope. If no group has the role, the app asks
+before it imports the entries for all machines; the command line imports them for all machines and says so on stderr. `tailoring
+import-template hmi --group <id>…` chooses the groups yourself. A template file of your own keeps the scope written in it
+unless you pass `--group`. Entries imported with Riegel 1.0.0 apply to **all machines**: check their scope on the Tailoring
+page or in `tailoring list`; a changed scope needs a new approval.
+
 Every entry of a template must have `ruleId`, `scope` (with `machines`, `groups` and `allMachines`) and, for
 exceptions, `category` and `justification`, for tailoring `reason`. A template that lacks one of them is refused as a
 whole with `RGL-0004`, naming the file, the entry and the field (for example

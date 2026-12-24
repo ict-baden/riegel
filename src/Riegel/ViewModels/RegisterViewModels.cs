@@ -414,10 +414,14 @@ internal sealed class TailoringViewModel : RegisterPageViewModel
         await Session.SaveTailoringAsync(dialog.Result!);
     }
 
+    /// <summary>Für die Gruppen dieser Rolle; gibt es keine, erst nach Rückfrage für alle Rechner der Anlage.</summary>
     private async Task ImportRoleTemplateAsync(RoleTemplate template)
     {
+        if (Plant is null) return;
+        var groups = Core.Registers.RoleTemplates.GroupsFor(Plant.Plant, template.Key);
+        if (groups.Count == 0 && !Dialogs.Confirm(Loc.F("Tailoring_NoGroupTitle", template.Name), Loc.F("Tailoring_NoGroupText", template.Name))) return;
         var path = template.Extract();
-        try { await Session.ImportTemplateAsync(path); }
+        try { await Session.ImportRoleTemplateAsync(path, groups); }
         finally { try { File.Delete(path); } catch (IOException) { } }
     }
 
@@ -434,27 +438,19 @@ internal sealed class TailoringViewModel : RegisterPageViewModel
 /// <param name="Name">Rollenname in der Sprache der Oberfläche (MachineRole_*), sonst der Schlüssel.</param>
 internal sealed record RoleTemplate(string ResourceName, string Key, string Name)
 {
-    // Vorlage → Rechnerrolle, deren Name auf der Schaltfläche steht
-    private static readonly Dictionary<string, Core.Model.MachineRole> Roles = new(StringComparer.Ordinal)
-    {
-        ["hmi"] = Core.Model.MachineRole.Hmi,
-        ["engineering-station"] = Core.Model.MachineRole.EngineeringStation,
-        ["historian-server"] = Core.Model.MachineRole.Historian,
-        ["jump-host"] = Core.Model.MachineRole.JumpHost,
-    };
-
     public static IEnumerable<RoleTemplate> Embedded()
     {
         var assembly = typeof(Core.Model.Snapshot).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("templates/tailoring/", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             var key = Path.GetFileNameWithoutExtension(name).Replace(".tailoring-template", "", StringComparison.Ordinal);
-            yield return new RoleTemplate(name, key, Roles.TryGetValue(key, out var role) ? Texts.Role(role) : key);
+            // Auf der Schaltfläche steht der Name der Rolle, für die die Vorlage gedacht ist
+            yield return new RoleTemplate(name, key, Core.Registers.RoleTemplates.Roles.TryGetValue(key, out var role) ? Texts.Role(role) : key);
         }
     }
 
     /// <summary>Vorlagen ohne Rollenzuordnung (würden auf der Schaltfläche als Dateiname erscheinen).</summary>
-    public static IEnumerable<string> Unmapped() => Embedded().Select(t => t.Key).Where(k => !Roles.ContainsKey(k));
+    public static IEnumerable<string> Unmapped() => Embedded().Select(t => t.Key).Where(k => !Core.Registers.RoleTemplates.Roles.ContainsKey(k));
 
     /// <summary>In eine temporäre Datei schreiben (der Register-Dienst liest Vorlagen aus Dateien).</summary>
     public string Extract()

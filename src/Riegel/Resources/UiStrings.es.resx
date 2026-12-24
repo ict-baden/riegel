@@ -1811,6 +1811,14 @@
   <data name="Tailoring_NewHint" xml:space="preserve">
     <value>Elija un resultado y use «Ajustar alcance…», o importe abajo una plantilla de función.</value>
   </data>
+  <data name="Tailoring_NoGroupText" xml:space="preserve">
+    <value>La plantilla está escrita para la función «{0}», pero ningún grupo de esta planta la tiene. ¿Importar las entradas para todos los equipos de la planta?
+
+Elija No para asignar antes la función en la página de equipos (Grupos y funciones).</value>
+  </data>
+  <data name="Tailoring_NoGroupTitle" xml:space="preserve">
+    <value>Ningún grupo con la función «{0}»</value>
+  </data>
   <data name="Tailoring_NoTemplates" xml:space="preserve">
     <value>Este catálogo de reglas aún no contiene plantillas de función.</value>
   </data>
@@ -1843,6 +1851,9 @@
   </data>
   <data name="Notice_ReevaluateSkipped" xml:space="preserve">
     <value>No se ha vuelto a evaluar; la exportación no pertenece a la ejecución o no está en la carpeta de la planta: {0}</value>
+  </data>
+  <data name="Notice_RoleTemplateImported" xml:space="preserve">
+    <value>Alcance: {0}.</value>
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>El documento muestra resultados anteriores al último cambio de registros, ajustes o catálogo de reglas: {0}</value>

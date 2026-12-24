@@ -36,6 +36,13 @@ internal static class BuiltinTemplates
         return Resources(kind).FirstOrDefault(n => string.Equals(n[folder.Length..^suffix.Length], wanted, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Name einer Vorlage zu ihrem Ressourcennamen, z. B. <c>hmi</c>.</summary>
+    public static string NameOf(RegisterKind kind, string resource)
+    {
+        var (folder, suffix) = Layout(kind);
+        return resource[folder.Length..^suffix.Length];
+    }
+
     /// <summary>Vorlage in <paramref name="folder"/> schreiben (der Register-Dienst liest Vorlagen aus Dateien).</summary>
     public static string Extract(string resource, string folder)
     {

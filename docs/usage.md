@@ -113,7 +113,8 @@ The review date may be at most 36 months after the approval; more than 12 months
 Rules that are not part of the target configuration of a role leave both scores. Use an exception for accepted risks
 instead. The page works like [Exceptions](#exceptions) (approval sheet, approval, renew, retire) and offers the **role
 templates** of the rule catalogue (operator station, engineering station, historian/server, jump host); imported
-entries are pending until approved.
+entries are pending until approved. They apply to the groups with that role (*Groups and roles…* on the Machines page); if
+there is none, Riegel asks before it imports them for the whole plant.
 
 ## Measures
 
