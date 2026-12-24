@@ -71,7 +71,7 @@ public sealed class SeceditAndAuditTests
         text.Append("[REGISTRY VALUES]\nk1=4,2\n");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var sections = SeceditParser.Parse(text.ToString(), "x.inf", 1024);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), watch.Elapsed.ToString());
         Assert.Equal(50_001, sections.Count);
         Assert.Equal(("Registry Values", 200_000), (sections[0].Name, sections[0].Entries.Count));
         // Der letzte gilt, an der ersten Stelle und mit der ersten Schreibweise

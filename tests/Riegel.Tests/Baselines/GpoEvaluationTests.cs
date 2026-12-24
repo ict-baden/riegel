@@ -208,6 +208,7 @@ public sealed class GpoEvaluationTests
     [InlineData("7,Hallo\",\" Werk,Zweite\",\" Zeile", "Hallo, Werk\r\nZweite, Zeile", true)]
     [InlineData("7,\"Hallo, Werk\",Ende", "Hallo, Werk\r\nEnde", true)]
     [InlineData("7,a,,b,,", "a\r\n\r\nb\r\n\r\n", true)]
+    [InlineData("7,Regeln:,  - keine Sticks ,\",\"", "Regeln:\r\n  - keine Sticks \r\n,", true)]
     [InlineData("7,Nur befugt.,Zweite Zeile", "Nur befugt.", false)]
     [InlineData("7,Nur befugt.", "", false)]
     [InlineData("1,\"Nur befugt.\"", "Nur befugt.", true)]
@@ -222,7 +223,7 @@ public sealed class GpoEvaluationTests
     [Theory]
     [InlineData("7,a,b", new[] { "a", "b" })]
     [InlineData("7,", new string[0])]
-    [InlineData("7,\"a\",\"b\"", new[] { "a", "b" })]
+    [InlineData("7,\"a\", \"b\"", new[] { "a", "b" })]
     [InlineData("7,a\",\"b,c", new[] { "a,b", "c" })]
     [InlineData("7,a\"b,c", new[] { "a\"b", "c" })]
     public void Andere_Listen_bleiben_Listen(string value, string[] expected)

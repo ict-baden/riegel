@@ -238,11 +238,12 @@ internal static class GpoBackupReader
                 break;
             case RegTypes.MultiSz when (key + "\\" + name).Equals(LegalNoticeText, StringComparison.OrdinalIgnoreCase):
                 type = RegValueType.Sz;
-                expected = JsonValues.Text(string.Join("\r\n", SplitList(data)));
+                // Leerzeichen am Rand einer Zeile gehören zum Text
+                expected = JsonValues.Text(string.Join("\r\n", SplitList(data).Select(WithoutQuotes)));
                 break;
             case RegTypes.MultiSz:
                 type = RegValueType.MultiSz;
-                expected = JsonValues.Texts(data.Length == 0 ? [] : SplitList(data));
+                expected = JsonValues.Texts(data.Length == 0 ? [] : SplitList(data).Select(Unquote));
                 break;
             default:
                 return null;
@@ -277,7 +278,7 @@ internal static class GpoBackupReader
     /// </summary>
     private static List<string> SplitList(string data)
     {
-        if (data.Count(c => c == '"') % 2 != 0) return [.. data.Split(',').Select(Unquote)];
+        if (data.Count(c => c == '"') % 2 != 0) return [.. data.Split(',')];
         var parts = new List<string>();
         int start = 0;
         bool quoted = false;
@@ -285,17 +286,15 @@ internal static class GpoBackupReader
         {
             if (i < data.Length && data[i] == '"') quoted = !quoted;
             if (i < data.Length && (data[i] != ',' || quoted)) continue;
-            parts.Add(Unquote(data[start..i].Replace("\",\"", ",", StringComparison.Ordinal)));
+            parts.Add(data[start..i].Replace("\",\"", ",", StringComparison.Ordinal));
             start = i + 1;
         }
         return parts;
     }
 
-    private static string Unquote(string text)
-    {
-        var t = text.Trim();
-        return t.Length >= 2 && t[0] == '"' && t[^1] == '"' ? t[1..^1] : t;
-    }
+    private static string Unquote(string text) => WithoutQuotes(text.Trim());
+
+    private static string WithoutQuotes(string text) => text.Length >= 2 && text[0] == '"' && text[^1] == '"' ? text[1..^1] : text;
 
     private static RegValueType? ValueType(string snapshotType) => snapshotType switch
     {

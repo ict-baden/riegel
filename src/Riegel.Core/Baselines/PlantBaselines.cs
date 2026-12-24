@@ -89,7 +89,7 @@ public static class PlantBaselines
         {
             return catalogues.Combine(core, baselines);
         }
-        catch (RiegelException all) when (baselines.Count > 0)
+        catch (RiegelException)
         {
             foreach (var baseline in baselines)
             {
@@ -99,12 +99,16 @@ public static class PlantBaselines
                 }
                 catch (RiegelException e)
                 {
-                    throw new RiegelException(e.Code, string.Format(CultureInfo.CurrentCulture, ParsingStrings.Baseline_Unusable, baseline.Baseline.Id, e.Message), all);
+                    throw Unusable(baseline.Baseline.Id, e);
                 }
             }
             throw;
         }
     }
+
+    /// <summary>Fehler mit dem Code der Regel, der Baseline und dem Ausweg (entfernen, neu importieren).</summary>
+    private static RiegelException Unusable(string id, RiegelException e) =>
+        new(e.Code, string.Format(CultureInfo.CurrentCulture, ParsingStrings.Baseline_Unusable, id, e.Message), e);
 
     /// <summary>
     /// Gespeicherte Baselines als Regelsätze, nach ID sortiert; Name, Quell-Prüfsumme und Importzeit aus der Datei. Die Dateien
@@ -118,7 +122,15 @@ public static class PlantBaselines
         {
             if (string.Equals(path, except, StringComparison.OrdinalIgnoreCase)) continue;
             var stored = RiegelJson.ReadFile<BaselineFile>(path, limits.MaxBaselineCsvBytes);
-            var imported = importer.Import(path, stored.Name, limits);
+            ImportedBaseline imported;
+            try
+            {
+                imported = importer.Import(path, stored.Name, limits);
+            }
+            catch (RiegelException e)
+            {
+                throw Unusable(stored.Id ?? Path.GetFileNameWithoutExtension(path), e);
+            }
             var reference = imported.Baseline with
             {
                 Name = stored.Name,

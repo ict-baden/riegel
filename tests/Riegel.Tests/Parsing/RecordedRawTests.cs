@@ -89,7 +89,7 @@ public sealed class ParsingCodesTests
     {
         var english = LocalizationTests.Load(Path.Combine(RepoPaths.Src, "Riegel.Core", "Resources", "ParsingStrings.resx"));
         foreach (var key in english.Keys)
-            Assert.True(key == "Baseline_Rationale" || RglCodesParsing.All.Contains("RGL-" + key["Error_RGL".Length..]), key);
+            Assert.True(key is "Baseline_Rationale" or "Baseline_Unusable" || RglCodesParsing.All.Contains("RGL-" + key["Error_RGL".Length..]), key);
     }
 
     [Fact]

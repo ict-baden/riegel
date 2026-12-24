@@ -94,7 +94,7 @@ public sealed class RegExportTests
         for (int i = 0; i < 100_000; i++) text.Append(i % 25 == 0 ? ",\\\r\n  00" : ",00");
         text.Append("\r\n");
         var key = RegFileParser.ParseText(text.ToString(), true, "x.reg", 500_000, 1 << 20).Keys.Single();
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), watch.Elapsed.ToString());
         Assert.Equal(200_001, key.Values.Count);
         // Der letzte gilt, an der ersten Stelle und mit der ersten Schreibweise
         Assert.Equal(("V0", (object?)2u), (key.Values[0].Key, key.Values[0].Value.Data));

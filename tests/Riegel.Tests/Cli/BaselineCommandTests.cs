@@ -86,6 +86,10 @@ public sealed class BaselineCommandTests
             Assert.Contains("IMP-alt-K1", result.Err, StringComparison.Ordinal);
             Assert.Contains("baseline remove alt", result.Err, StringComparison.Ordinal);
         }
+        // Ebenso, wenn schon das Lesen der abgelegten Datei scheitert (Regel ohne Schlüssel unter HKLM)
+        RiegelJson.WriteFile(plant.PathOf("baselines/alt.json"), new BaselineFile(SchemaIds.Baseline, "alt", "Alt", null, null, null, null,
+            [Bad with { Check = new RegistryCheck(@"HKCU\Software\X", "W", RegValueType.Dword, null, CheckOperator.Eq, JsonValues.Number(1), WhenMissing.Fail, null, null, null) }]));
+        Assert.Contains("baseline remove alt", Cli.Run("exceptions", "list", "--plant", plant.Folder).Err, StringComparison.Ordinal);
         Assert.Equal(0, Cli.Run("baseline", "list", "--plant", plant.Folder).Exit);
         Assert.Equal(0, Cli.Run("baseline", "remove", "alt", "--plant", plant.Folder).Exit);
         Assert.Equal(0, Cli.Run("baseline", "import", good, "--plant", plant.Folder, "--name", "gut").Exit);
