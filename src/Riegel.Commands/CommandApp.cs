@@ -120,7 +120,7 @@ public static class CommandApp
     private static int Fail(CommandContext ctx, bool brief, IReadOnlyList<string> args, string code, string message)
     {
         if (brief) ctx.Out.WriteLine(BriefLine.Unknown(BriefSubject(args), code, message));
-        ctx.Err.WriteLine($"{code}: {message}");
+        ctx.Error(code, message);
         return Unknown;
     }
 

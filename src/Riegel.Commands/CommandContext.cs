@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
+using Riegel.Commands.Output;
 using Riegel.Commands.Resources;
 using Riegel.Core.Baselines;
 using Riegel.Core.Localization;
@@ -12,7 +13,8 @@ namespace Riegel.Commands;
 /// <summary>
 /// Was ein Befehl zum Arbeiten bekommt: Dienste, Ausgaben, Prüfermodus und Abbruch. Texte kommen aus CliStrings in
 /// der Sprache der Oberfläche (<see cref="CultureInfo.CurrentUICulture"/>), Zahlen und Daten im Bildschirmtext nach
-/// <see cref="CultureInfo.CurrentCulture"/>; Dateien und JSON bleiben invariant.
+/// <see cref="CultureInfo.CurrentCulture"/>; Dateien und JSON bleiben invariant. Bildschirmtext geht nur über die Methoden
+/// hier: Sie lassen aus fremden Dateien keine Steuerzeichen auf das Terminal (<see cref="TerminalText"/>).
 /// </summary>
 internal sealed class CommandContext(CommandServices services, TextWriter output, TextWriter error, bool readOnly, CancellationToken cancel)
 {
@@ -39,15 +41,22 @@ internal sealed class CommandContext(CommandServices services, TextWriter output
     public void Line() => Out.WriteLine();
 
     /// <summary>Eine Zeile (oder mehrere: Zeilenumbrüche aus den Sprachdateien werden zu denen der Ausgabe).</summary>
-    public void Line(string text) => Out.WriteLine(text.ReplaceLineEndings(Out.NewLine));
+    public void Line(string text) => Out.WriteLine(TerminalText.Lines(text).ReplaceLineEndings(Out.NewLine));
 
     /// <summary>Text aus CliStrings mit Platzhaltern, nach der Bildschirmkultur formatiert.</summary>
     public void Line(string format, params object?[] args) => Line(F(format, args));
 
     /// <summary>Hinweis auf stderr (z. B. fehlende .sha256), ändert den Exitcode nicht.</summary>
-    public void Note(string format, params object?[] args) => Err.WriteLine(F(format, args).ReplaceLineEndings(Err.NewLine));
+    public void Note(string format, params object?[] args) => Err.WriteLine(TerminalText.Lines(F(format, args)).ReplaceLineEndings(Err.NewLine));
 
-    public static string F(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
+    /// <summary>Fehlerzeile „RGL-nnnn: Text“ auf stderr. Meldungen sind einzeilig und können Werte aus fremden Dateien enthalten.</summary>
+    public void Error(string code, string? message) => Err.WriteLine(TerminalText.Value($"{code}: {message}"));
+
+    /// <summary>Text mit Platzhaltern nach der Bildschirmkultur; Texte in <paramref name="args"/> ohne Steuerzeichen und Umbrüche.</summary>
+    public static string F(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, Values(args));
+
+    /// <summary>Platzhalter für Bildschirmtext: Texte ohne Steuerzeichen und Umbrüche, alles andere unverändert.</summary>
+    public static object?[] Values(object?[] args) => Array.ConvertAll(args, a => a is string text ? TerminalText.Value(text) : a);
 
     /// <summary>
     /// <paramref name="work"/> mit invarianter Formatkultur, wenn <paramref name="invariant"/> (JSON, Dateien): Daten in

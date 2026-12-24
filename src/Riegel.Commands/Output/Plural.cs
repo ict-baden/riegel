@@ -22,11 +22,11 @@ internal static class Plural
         var text = CliStrings.ResourceManager.GetString(key + "_" + Category(ui.Name, n), ui)
                    ?? CliStrings.ResourceManager.GetString(key + "_other", ui)
                    ?? key;
-        object?[] all = [n.ToString(numberCulture), .. args];
+        object?[] all = [n.ToString(numberCulture), .. CommandContext.Values(args)];
         return string.Format(numberCulture, text, all);
     }
 
     /// <summary>Bildschirmtext <paramref name="key"/>_one/_other nach <paramref name="n"/>, Platzhalter wie im Text.</summary>
     public static string Text(string key, long n, params object?[] args) =>
-        Core.Localization.Plural.Format(CliStrings.ResourceManager, key, n, args);
+        Core.Localization.Plural.Format(CliStrings.ResourceManager, key, n, CommandContext.Values(args));
 }

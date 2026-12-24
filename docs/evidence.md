@@ -240,6 +240,9 @@ Evidence packs come from outside and are treated as hostile input:
   bomb stops at the limit (`RGL-0551`, `RGL-0552`); at most 20,000 entries (`RGL-0566`);
 - entry names must be relative, separated by `/`, without `..`, `.`, empty parts, drive letters, `:`, backslashes or
   control characters, and unique ignoring case (`RGL-0553`);
+- `verify` and `compare-snapshot` print values of the pack without control characters: escape sequences, DEL, C1 and
+  writing-direction characters appear as `?`, line breaks as spaces, so a pack cannot rewrite the screen or add a line of its
+  own. `--format json` has the values as they are in the pack;
 - nothing is extracted. For the export reader, whose contract reads paths, the already hash-checked bytes of one export
   are written to a fresh temporary folder under a fixed name and deleted afterwards; the entry name is never used as a
   path;

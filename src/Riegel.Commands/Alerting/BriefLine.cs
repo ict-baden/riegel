@@ -39,7 +39,7 @@ internal static class BriefLine
         var score = s.Score is { } value ? value.ToString(inv) + "%" : "U";
         var perf = string.Create(inv,
             $"score={score};;;0;100 open={open} high={high} regressions={worse} expiring={c[AlertToken.Expiring]} overdue={c[AlertToken.Overdue]} notcheckable={s.NotCheckable}");
-        return $"RIEGEL {a.Outcome.State} - {a.Run.HostName}: {string.Join(", ", parts)} | {perf}";
+        return $"RIEGEL {a.Outcome.State} - {Clean(a.Run.HostName)}: {string.Join(", ", parts)} | {perf}";
     }
 
     /// <summary>
@@ -55,8 +55,8 @@ internal static class BriefLine
 
     /// <summary>Zeile bei einem Fehler (Exitcode 3): <c>RIEGEL UNKNOWN - &lt;Gegenstand&gt;: RGL-nnnn: Text</c>.</summary>
     public static string Unknown(string subject, string code, string message) =>
-        // „|“ leitet bei Icinga die Leistungsdaten ein und hat im Text nichts zu suchen
-        $"RIEGEL UNKNOWN - {subject}: {code}: {Clean(message)}";
+        $"RIEGEL UNKNOWN - {Clean(subject)}: {code}: {Clean(message)}";
 
-    private static string Clean(string text) => text.Replace('|', '/').ReplaceLineEndings(" ");
+    /// <summary>„|“ leitet bei Icinga die Leistungsdaten ein und hat im Text nichts zu suchen, ein Umbruch begänne eine neue Zeile.</summary>
+    private static string Clean(string text) => TerminalText.Value(text).Replace('|', '/');
 }

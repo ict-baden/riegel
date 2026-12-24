@@ -127,7 +127,7 @@ internal static class CompareCommands
                     Drift(ctx, result.Comparison?.Differences ?? []);
                     break;
                 default:
-                    ctx.Err.WriteLine($"{result.ErrorCode ?? RglCodesCommon.Unexpected}: {result.Message}");
+                    ctx.Error(result.ErrorCode ?? RglCodesCommon.Unexpected, result.Message);
                     break;
             }
             if (result.Comparison is { } c)
@@ -197,7 +197,8 @@ internal static class CompareCommands
         foreach (var finding in result.Findings.Take(MaxLines))
         {
             var where = string.Join(" · ", new[] { finding.File, finding.HostName, finding.RuleId }.Where(x => !string.IsNullOrEmpty(x)));
-            var line = $"  {finding.Code}: {finding.Message}" + (where.Length > 0 ? $" ({where})" : "");
+            // Istwerte, Pfade und Kennungen stammen aus dem Paket
+            var line = "  " + TerminalText.Value($"{finding.Code}: {finding.Message}" + (where.Length > 0 ? $" ({where})" : ""));
             if (result.Status == VerifyStatus.Error) ctx.Err.WriteLine(line);
             else ctx.Line(line);
         }
