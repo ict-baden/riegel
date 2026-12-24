@@ -35,7 +35,13 @@ internal static class SnapshotRedaction
     {
         var (format, texts) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (CultureInfo.InvariantCulture, CultureInfo.InvariantCulture);
-        try { return DerivedItems.WithoutSecrets(RiegelJson.Deserialize<Snapshot>(SnapshotReader.Unpack(content, source, limits)), limits); }
+        try
+        {
+            // Auch eine Datei aus dem Anlagenordner ist eine feindliche Eingabe
+            var snapshot = RiegelJson.Deserialize<Snapshot>(SnapshotReader.Unpack(content, source, limits));
+            SnapshotReader.Validate(snapshot, limits, source);
+            return DerivedItems.WithoutSecrets(snapshot, limits);
+        }
         finally { (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (format, texts); }
     }
 }

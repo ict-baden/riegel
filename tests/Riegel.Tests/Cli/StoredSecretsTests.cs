@@ -5,7 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
+using Riegel.Core.Parsing;
 using Riegel.Core.Services;
+using Riegel.Core.Snapshots;
 using Riegel.Tests.Parsing;
 using Riegel.Tests.TestSupport;
 
@@ -263,6 +265,18 @@ public sealed class StoredSecretsTests
         Assert.Equal((runs, 2), (rig.Runs.Count, rig.Stored.Length));
         Assert.Equal(1, rig.Import(Path.Combine(rig.Plant, "snapshots", Host), "--reevaluate", "--format", "json").Json().GetProperty("machines").GetArrayLength());
         Assert.Equal(2, rig.Stored.Length);
+    }
+
+    [Theory]
+    [InlineData("MinimumPasswordLength", "\\ud800")]
+    [InlineData("\"key\": \"raw:secedit-inf\"", "\"key\": \"fremd\"")]
+    [InlineData("\"items\": [", "\"items\": [ null,")]
+    public void Beschaedigter_Export_ist_ein_RGL_Fehler(string from, string to)
+    {
+        var json = WithSecrets(new(2026, 10, 16, 8, 0, 0, TimeSpan.Zero)).ToJson();
+        Assert.Contains(from, json, StringComparison.Ordinal);
+        var e = Assert.Throws<RiegelException>(() => SnapshotRedaction.Redacted(Encoding.UTF8.GetBytes(json.Replace(from, to, StringComparison.Ordinal)), "x.snapshot.json", ReadLimits.Default));
+        Assert.Equal(RglCodesParsing.SnapshotInvalid, e.Code);
     }
 
     /// <summary>Rohdaten, die sich nicht lesen lassen, können Geheimnisse enthalten: nicht ablegen. Die Ablage hängt nicht von der Sprache ab.</summary>

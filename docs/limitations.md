@@ -7,7 +7,7 @@ real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) ins
 
 **Contents:** [Scope](#scope) · [How it was tested](#how-it-was-tested) · [Verification tasks V1–V8](#verification-tasks-v1v8) ·
 [Only testable later, on real machines](#only-testable-later-on-real-machines) · [Collector](#collector) ·
-[Built-in-commands bundles](#built-in-commands-bundles) · [Rules](#rules) · [Evaluation](#evaluation) ·
+[Built-in-commands bundles](#built-in-commands-bundles) · [Rules](#rules) · [Secrets in snapshots](#secrets-in-snapshots) · [Evaluation](#evaluation) ·
 [Reports and outputs](#reports-and-outputs) · [Languages](#languages) · [Releases and signing](#releases-and-signing)
 
 ## Scope
@@ -137,6 +137,14 @@ first customer pilot on OT or validated machines, like signing:
 - Expected values follow ACSC, Microsoft's CC BY documentation or DISA; where they disagree the choice is stated in the
   rule text (for example ACCT-01 ≥ 14, ACCT-06 1–5, CRED-10 ≤ 4, ASR-13 block).
 - STIG references are empty for the audit, PowerShell, RDP, removable-media and TLS rules.
+
+## Secrets in snapshots
+
+- **Collector 0.1.0 does not redact raw data:** the output of `secedit` and `gpresult` and `Registry.pol` reach the stick as
+  Windows returns them; Riegel redacts them at import ([what is covered](file-formats.md#snapshot-riegelsnapshot1)).
+- The redaction of Group Policy Preferences and administrative templates in the gpresult XML is built from Microsoft's
+  documentation and hand-made samples. It has not been checked with a policy from a real domain.
+- Secrets in other places are not recognised: command lines of services, paths, or policy values whose name says nothing.
 
 ## Evaluation
 
