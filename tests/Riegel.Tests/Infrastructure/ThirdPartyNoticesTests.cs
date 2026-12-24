@@ -117,8 +117,18 @@ public sealed partial class ThirdPartyNoticesTests
     {
         var notices = File.ReadAllText(Path.Combine(RepoPaths.Root, "THIRD-PARTY-NOTICES.txt"));
         Assert.DoesNotContain("/blob/main/THIRD-PARTY-NOTICES.TXT", notices, StringComparison.Ordinal);
-        Assert.Contains("https://github.com/dotnet/runtime/blob/v10.0.13/THIRD-PARTY-NOTICES.TXT", notices, StringComparison.Ordinal);
-        Assert.Contains("https://github.com/dotnet/wpf/blob/v10.0.13/THIRD-PARTY-NOTICES.TXT", notices, StringComparison.Ordinal);
+        // Der Patch-Stand steht nur in THIRD-PARTY-NOTICES.txt; notices/README.md muss denselben nennen
+        var version = RuntimeVersion(notices);
+        var readme = File.ReadAllText(Path.Combine(RepoPaths.Root, "notices", "README.md"));
+        foreach (var text in new[] { notices, readme })
+        {
+            Assert.Contains($"https://github.com/dotnet/runtime/blob/v{version}/THIRD-PARTY-NOTICES.TXT", text, StringComparison.Ordinal);
+            Assert.Contains($"https://github.com/dotnet/wpf/blob/v{version}/THIRD-PARTY-NOTICES.TXT", text, StringComparison.Ordinal);
+            Assert.Contains($"Microsoft.NETCore.App.Runtime.*{(text == readme ? "`" : "")} {version}", text, StringComparison.Ordinal);
+        }
+        // Die System.*-Pakete erscheinen mit dem Laufzeit-Patch, und der Runner packt den neuesten: Wer sie anhebt, prüft auch die Hinweise der Laufzeit
+        foreach (var (id, package, _) in DirectPackages().Where(p => p.Id.StartsWith("System.", StringComparison.Ordinal) && p.Version.StartsWith("10.0.", StringComparison.Ordinal)))
+            Assert.True(Version.Parse(package) <= Version.Parse(version), $"{id} {package} ist neuer als die Hinweise der Laufzeit ({version}) – notices/README.md");
         var all = Core.About.LicenseTexts.ThirdPartyNotices()!;
         foreach (var file in Core.About.LicenseTexts.RuntimeNoticesFiles)
         {
@@ -132,13 +142,41 @@ public sealed partial class ThirdPartyNoticesTests
         var runtime = File.ReadAllText(Path.Combine(RepoPaths.Root, "notices", "THIRD-PARTY-NOTICES-dotnet-runtime.txt"));
         Assert.StartsWith(".NET Runtime uses third-party libraries", runtime, StringComparison.Ordinal);
         Assert.Contains("License notice for zlib-ng", runtime, StringComparison.Ordinal);
-        // Liegt das Runtime-Paket 10.0.13 im NuGet-Cache, muss der Text gleich sein (die CI prüft das an jedem Publish)
+        // Liegt das Runtime-Paket dieser Version im NuGet-Cache, muss der Text gleich sein (die CI prüft das an jedem Publish)
         var cache = Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
         foreach (var rid in new[] { "win-x64", "linux-x64", "linux-arm64" })
         {
-            var pack = Path.Combine(cache, "microsoft.netcore.app.runtime." + rid, "10.0.13", "THIRD-PARTY-NOTICES.TXT");
+            var pack = Path.Combine(cache, "microsoft.netcore.app.runtime." + rid, version, "THIRD-PARTY-NOTICES.TXT");
             if (File.Exists(pack)) Assert.Equal(File.ReadAllText(pack).ReplaceLineEndings("\n"), runtime.ReplaceLineEndings("\n"));
         }
+    }
+
+    /// <summary>
+    /// --licenses und die Info-Seite verweisen bei beiden Laufzeit-Dateien auf den Eintrag der Laufzeit, nicht auf eine
+    /// feste Nummer (bis 1.0.0 stand dort „section 12“, das ist WiX).
+    /// </summary>
+    [Fact]
+    public void Laufzeit_Hinweise_verweisen_auf_den_Eintrag_der_Laufzeit()
+    {
+        var all = Core.About.LicenseTexts.ThirdPartyNotices()!.ReplaceLineEndings("\n");
+        foreach (var file in Core.About.LicenseTexts.RuntimeNoticesFiles)
+        {
+            var reference = Regex.Match(all, "^===== " + Regex.Escape(file) + " \\(see the entry \"(?<entry>[^\"]+)\"\\) =====$", RegexOptions.Multiline);
+            Assert.True(reference.Success, $"{file}: kein Verweis auf einen Eintrag");
+            var heading = Assert.Single(Regex.Matches(all, @"^\d+\. " + Regex.Escape(reference.Groups["entry"].Value) + "\\b.*$", RegexOptions.Multiline));
+            Assert.Contains(".NET 10 runtime", heading.Value, StringComparison.Ordinal);
+            // Der Eintrag nennt die Datei wirklich
+            var entry = all[heading.Index..all.IndexOf("\n\n", heading.Index, StringComparison.Ordinal)];
+            Assert.Contains(file, entry, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Patch-Stand der Laufzeit laut dem Link in THIRD-PARTY-NOTICES.txt.</summary>
+    private static string RuntimeVersion(string notices)
+    {
+        var link = Regex.Match(notices, @"https://github\.com/dotnet/runtime/blob/v(?<v>10\.0\.\d+)/THIRD-PARTY-NOTICES\.TXT");
+        Assert.True(link.Success, "THIRD-PARTY-NOTICES.txt nennt keinen Tag von dotnet/runtime");
+        return link.Groups["v"].Value;
     }
 
     [Fact]

@@ -14,13 +14,12 @@
   </ItemGroup>
 
   <!--
-    System.Management 10.0.13 (neueste 10.0.x, fest), MIT –
-    https://api.nuget.org/v3-flatcontainer/system.management/10.0.13/system.management.nuspec (gesehen 2026-10-18);
-    bringt System.CodeDom 10.0.13 (MIT) mit.
+    System.Management 10.0.16 (neueste 10.0.x, fest), MIT –
+    https://api.nuget.org/v3-flatcontainer/system.management/10.0.16/system.management.nuspec (gesehen 2026-12-24);
+    bringt System.CodeDom 10.0.16 (MIT) mit. System.Security.Cryptography.Pkcs kommt in der Version von Riegel.Core.
   -->
   <ItemGroup>
-    <PackageReference Include="System.Management" Version="10.0.15" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
   </ItemGroup>
 
   <!-- Derselbe Erfassungscode wie im net35-Sammler (spec 7.4): Riegel.Cli.exe collect und die App liefern dieselben Einträge.

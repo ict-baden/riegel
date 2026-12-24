@@ -6,12 +6,26 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+### Behoben
+- **`--licenses` und Info-Seite:** Die Hinweise der .NET-Laufzeit verweisen auf ihren Eintrag „.NET 10 runtime“ statt auf „section 12“ (das ist WiX).
+
 ### Geändert
+- **.NET 10.0.16:** Die mitgelieferten Hinweise der .NET-Laufzeit und die Pakete `System.Management`, `System.CodeDom` und `System.Security.Cryptography.Pkcs` haben den Stand 10.0.16 (Sicherheitsupdate vom 08.12.2026). Riegel 1.0.0 enthält die Laufzeit 10.0.15.
 - `SECURITY.md` und Issue-Auswahl: Ohne GitHub-Konto geht die Meldung einer Sicherheitslücke per E-Mail an security@ict-baden.de (Policy: https://ict-baden.de/sicherheit/) statt über die Kontaktseite. Kunden mit Supportvertrag bekommen Sicherheitsupdates zusätzlich für die vorherige Hauptversion, bis zwölf Monate nach Erscheinen der Nachfolgerin (auch in `docs/installation.md`).
 - README und `docs/` schreiben im Fließtext „ICT Baden“ ohne Bindestrich; technische Kennungen und der Satz der Info-Seite bleiben unverändert.
 - `CLAUDE.md` nennt keine internen Repos mehr und verweist auf `CONTRIBUTING.md` und `docs/development.md`.
 - `SUPPORT.md` nennt die Einzeldatei der Befehlszeile mit ihrem Namen im Release, `riegel-<version>-win-x64.exe`. `docs/rule-sources.md` schreibt „Riegel cannot yet read …“ statt „Riegel 0.1 cannot read …“.
 - CHANGELOG 1.0.0: Der Satz zur Doku heißt jetzt „README und docs ohne Verweise auf die interne Spezifikation“. Kommentare im Code und `collect-builtin.cmd` im Sammler-Paket zitieren sie weiter (`spec x.y`).
+
+### English
+
+#### Fixed
+- **`--licenses` and info page:** the notices of the .NET runtime refer to their entry ".NET 10 runtime" instead of "section 12" (which is WiX).
+
+#### Changed
+- **.NET 10.0.16:** the shipped notices of the .NET runtime and the packages `System.Management`, `System.CodeDom` and `System.Security.Cryptography.Pkcs` are at 10.0.16 (security update of 2026-12-08). Riegel 1.0.0 contains runtime 10.0.15.
+- `SECURITY.md` and the issue chooser: without a GitHub account, a vulnerability is reported by e-mail to security@ict-baden.de (policy: https://ict-baden.de/sicherheit/) instead of through the contact page. Customers with a support contract also get security updates for the previous major version, up to twelve months after its successor appeared (also in `docs/installation.md`).
+- `SUPPORT.md` names the single file of the command line as in the release, `riegel-<version>-win-x64.exe`. `docs/rule-sources.md` says "Riegel cannot yet read …" instead of "Riegel 0.1 cannot read …".
 
 ## [1.0.0] – 2026-11-21
 

@@ -12,9 +12,8 @@
   </PropertyGroup>
 
   <!--
-    Nur für Tests, nicht ausgeliefert (gesehen 2026-10-18 über die NuGet-API):
-    - Microsoft.NET.Test.Sdk 18.11.0, MIT; xunit 2.9.3, Apache-2.0; xunit.runner.visualstudio 4.0.1, Apache-2.0
-      (dieselben Versionen wie Zutritt)
+    Nur für Tests, nicht ausgeliefert (gesehen 2026-10-18, Test.Sdk und runner 2026-12-24, über die NuGet-API):
+    - Microsoft.NET.Test.Sdk 18.13.0, MIT; xunit 2.9.3, Apache-2.0; xunit.runner.visualstudio 4.0.2, Apache-2.0
     - JsonSchema.Net 8.0.5, MIT – https://api.nuget.org/v3-flatcontainer/jsonschema.net/8.0.5/jsonschema.net.nuspec
       Die neueste Version 9.4.1 (und alle ab 9.0.0) steht unter der OSMF-EULA
       (https://api.nuget.org/v3-flatcontainer/jsonschema.net/9.4.1/jsonschema.net.nuspec: license type="file" OSMFEULA.txt),
@@ -22,9 +21,9 @@
       Humanizer.Core 3.0.1 mit (alle MIT laut nuspec).
   -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageReference Include="JsonSchema.Net" Version="8.0.5" />
   </ItemGroup>
 

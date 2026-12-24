@@ -113,9 +113,12 @@ public static class LicenseTexts
 
     /// <summary>
     /// Die Hinweise der mitgelieferten .NET-Laufzeiten, unverändert (notices/, Review legal-2): dotnet/runtime und
-    /// dotnet/wpf zum Tag v10.0.13; THIRD-PARTY-NOTICES.txt Abschnitt 12 verweist darauf.
+    /// dotnet/wpf zu dem Tag, den THIRD-PARTY-NOTICES.txt im Eintrag <see cref="RuntimeEntry"/> nennt.
     /// </summary>
     public static readonly string[] RuntimeNoticesFiles = ["THIRD-PARTY-NOTICES-dotnet-runtime.txt", "THIRD-PARTY-NOTICES-dotnet-wpf.txt"];
+
+    /// <summary>Überschrift des Eintrags der Laufzeiten in THIRD-PARTY-NOTICES.txt; die Nummern verschieben sich mit jedem neuen Paket.</summary>
+    internal const string RuntimeEntry = ".NET 10 runtime";
 
     /// <summary>Lizenztext von Riegel, null wenn er in dieser Ausgabe fehlt.</summary>
     public static string? License() => Read(LicenseFile);
@@ -131,7 +134,7 @@ public static class LicenseTexts
         var text = new System.Text.StringBuilder(main.TrimEnd());
         foreach (var file in RuntimeNoticesFiles)
             if (Read(file) is { } runtime)
-                text.Append("\n\n\n===== ").Append(file).Append(" (see section 12) =====\n\n").Append(runtime.TrimEnd());
+                text.Append("\n\n\n===== ").Append(file).Append(" (see the entry \"" + RuntimeEntry + "\") =====\n\n").Append(runtime.TrimEnd());
         return text.Append('\n').ToString();
     }
 

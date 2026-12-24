@@ -6,10 +6,10 @@ Desktop runtime (WPF). Their own third-party notices ship with Riegel, unchanged
 
 | File | Source |
 |---|---|
-| `THIRD-PARTY-NOTICES-dotnet-runtime.txt` | https://github.com/dotnet/runtime/blob/v10.0.13/THIRD-PARTY-NOTICES.TXT (identical to `THIRD-PARTY-NOTICES.TXT` in the runtime packs `Microsoft.NETCore.App.Runtime.*` 10.0.13) |
-| `THIRD-PARTY-NOTICES-dotnet-wpf.txt` | https://github.com/dotnet/wpf/blob/v10.0.13/THIRD-PARTY-NOTICES.TXT (the Windows Desktop runtime pack contains no notices file) |
+| `THIRD-PARTY-NOTICES-dotnet-runtime.txt` | https://github.com/dotnet/runtime/blob/v10.0.16/THIRD-PARTY-NOTICES.TXT (identical to `THIRD-PARTY-NOTICES.TXT` in the runtime packs `Microsoft.NETCore.App.Runtime.*` 10.0.16) |
+| `THIRD-PARTY-NOTICES-dotnet-wpf.txt` | https://github.com/dotnet/wpf/blob/v10.0.16/THIRD-PARTY-NOTICES.TXT (the Windows Desktop runtime pack contains no notices file) |
 
 Both files are copied next to `Riegel.exe` and `Riegel.Cli.exe` (MSI, ZIP) and embedded in `Riegel.Core`, so
 `--licenses` and the info page show them in the single-file programs too. The CI compares the runtime file with the
 notices of the runtime packs it actually publishes; when a new .NET patch changes them, replace the file from the
-matching tag and update section 12 of `THIRD-PARTY-NOTICES.txt`.
+matching tag and update the entry ".NET 10 runtime" of `THIRD-PARTY-NOTICES.txt` and the table above.
