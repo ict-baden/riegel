@@ -532,14 +532,19 @@ def firewall(domain=(True, "block"), private=(True, "block"), public=(True, "blo
     def p(x): return {"enabled": x[0], "defaultInbound": x[1], "defaultOutbound": "allow"}
     return ok({"currentProfiles": current, "profiles": {"domain": p(domain), "private": p(private), "public": p(public)},
                "rulesCollected": collected, "rules": rules or []})
-def com_rule(name, port, remote="*", enabled=True, profiles=7, protocol=6, action="allow", direction="in"):
+def com_rule(name, port, remote="*", enabled=True, profiles=7, protocol=6, action="allow", direction="in", app=None, svc=None):
     return {"name": name, "enabled": enabled, "direction": direction, "action": action, "protocol": protocol, "localPorts": port,
-            "remoteAddresses": remote, "profiles": profiles, "application": None, "service": None}
-def reg_rule(name, port, store="local", ra=None, profiles=None, active=True, protocol="6"):
+            "remoteAddresses": remote, "profiles": profiles, "application": app, "service": svc}
+def reg_rule(name, port, store="local", ra=None, profiles=None, active=True, protocol="6", app=None, svc=None, scoped=False):
     r = {"store": store, "name": name, "action": "Allow", "active": active, "dir": "In", "protocol": protocol, "lports": [port]}
     if ra is not None: r["ra"] = ra
     if profiles is not None: r["profiles"] = profiles
+    if app is not None: r["app"] = app
+    if svc is not None: r["svc"] = svc
+    if scoped: r["scoped"] = True
     return r
+HMI = "C:\\Program Files\\Beispiel\\hmi.exe"
+SVCHOST = "C:\\Windows\\system32\\svchost.exe"
 
 add("TNET",
     rule("TNET-01", ("public profile on", "öffentliches Profil an"), {"type": "firewallProfile", "profile": "public", "property": "enabled", "expected": True}, [
@@ -583,6 +588,25 @@ add("TNET",
         vec("RDP from any address", "fail", {FW: firewall(rules=[com_rule("Remote Desktop", "3389")]), FWR: ok([])}),
         vec("disabled RDP rule", "pass", {FW: firewall(rules=[com_rule("Remote Desktop", "3389", enabled=False)]), FWR: ok([])}),
         vec("port range covers 445", "fail", {FW: firewall(rules=[com_rule("Range", "400-500")]), FWR: ok([])}),
+        vec("all ports without a program", "fail", {FW: firewall(rules=[com_rule("Alles", "*")]), FWR: ok([])}),
+        vec("all ports for another program", "pass", {FW: firewall(rules=[com_rule("HMI", "*", app=HMI)]), FWR: ok([reg_rule("HMI", "*", app=HMI)])}),
+        vec("port range for another program", "pass", {FW: firewall(rules=[com_rule("HMI", "400-4000", app=HMI)]), FWR: ok([])}),
+        vec("another program names the port", "fail", {FW: firewall(rules=[com_rule("HMI", "3389", app=HMI)]), FWR: ok([])}),
+        vec("all ports for System (SMB)", "fail", {FW: firewall(rules=[com_rule("System", "*", app="System")]), FWR: ok([])}),
+        vec("range without 445 for System", "pass", {FW: firewall(rules=[com_rule("System", "3000-4000", app="System")]), FWR: ok([])}),
+        vec("all ports for svchost.exe (RDP)", "fail", {FW: firewall(rules=[com_rule("Dienste", "*", app=SVCHOST)]), FWR: ok([])}),
+        vec("all ports for svchost.exe, any service", "fail", {FW: firewall(rules=[com_rule("Dienste", "*", app=SVCHOST, svc="*")]), FWR: ok([])}),
+        vec("all ports for TermService", "fail", {FW: firewall(rules=[com_rule("RDP", "*", app=SVCHOST, svc="TermService")]), FWR: ok([])}),
+        vec("all ports for LanmanServer", "fail", {FW: firewall(rules=[com_rule("SMB", "*", svc="lanmanserver")]), FWR: ok([])}),
+        vec("all ports for another service", "pass", {FW: firewall(rules=[com_rule("CDP", "*", app=SVCHOST, svc="CDPSvc")]), FWR: ok([])}),
+        vec("all ports for a Store app only", "pass", {FW: firewall(rules=[com_rule("Store-App", None, protocol=256)]),
+                                                      FWR: ok([reg_rule("Store-App", "*", protocol=None, scoped=True)])}),
+        vec("same rule once for a Store app, once for everything", "fail", {FW: firewall(rules=[com_rule("Alles", None, protocol=256)]),
+                                                      FWR: ok([reg_rule("Store-App", "*", protocol=None, scoped=True), reg_rule("Alles", "*", protocol=None)])}),
+        vec("a Store app rule of another profile does not excuse", "fail", {FW: firewall(rules=[com_rule("Alles", None, protocol=256)]),
+                                                      FWR: ok([reg_rule("Store-App", "*", protocol=None, profiles=["Public"], scoped=True)])}),
+        vec("all ports for another program in the GPO store", "pass", {FW: firewall(), FWR: ok([reg_rule("HMI", "*", store="gpo", app=HMI)])}),
+        vec("all ports in the GPO store", "fail", {FW: firewall(), FWR: ok([reg_rule("Alles", "*", store="gpo")])}),
         vec("keyword ports do not match", "pass", {FW: firewall(rules=[com_rule("RPC", "RPC"), com_rule("EPMap", "RPC-EPMap")]), FWR: ok([])}),
         vec("udp rule does not open tcp", "pass", {FW: firewall(rules=[com_rule("UDP", "445", protocol=17)]), FWR: ok([])}),
         vec("profile off", "fail", {FW: firewall(public=(False, "block")), FWR: ok([])}),

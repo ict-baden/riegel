@@ -21,7 +21,11 @@ internal sealed record EngineChange(string Version, Func<CheckSpec, bool> Affect
 internal sealed partial class EngineChanges(IReadOnlyList<EngineChange> changes)
 {
     /// <summary>Änderungen der ausgelieferten Auswertung; Prüfart statt Regel-ID, damit auch Kunden-Baselines erfasst sind.</summary>
-    public static EngineChanges Released { get; } = new([]);
+    public static EngineChanges Released { get; } = new(
+    [
+        // FW-11: „alle Ports“ für fremde Programme, Dienste und Store-Apps ist keine Freigabe von RDP, SMB oder WinRM
+        new("1.1.0", c => c is FirewallExposureCheck),
+    ]);
 
     public IReadOnlyList<EngineChange> Changes { get; } = changes;
 

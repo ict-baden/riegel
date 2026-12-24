@@ -1129,6 +1129,983 @@
           "expect": "fail"
         },
         {
+          "name": "all ports without a program",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Alles",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for another program",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "HMI",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Program Files\\Beispiel\\hmi.exe",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "HMI",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": "6",
+                  "lports": [
+                    "*"
+                  ],
+                  "app": "C:\\Program Files\\Beispiel\\hmi.exe"
+                }
+              ]
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "port range for another program",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "HMI",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "400-4000",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Program Files\\Beispiel\\hmi.exe",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "another program names the port",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "HMI",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "3389",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Program Files\\Beispiel\\hmi.exe",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for System (SMB)",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "System",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "System",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "range without 445 for System",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "System",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "3000-4000",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "System",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "all ports for svchost.exe (RDP)",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Dienste",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Windows\\system32\\svchost.exe",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for svchost.exe, any service",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Dienste",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Windows\\system32\\svchost.exe",
+                    "service": "*"
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for TermService",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "RDP",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Windows\\system32\\svchost.exe",
+                    "service": "TermService"
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for LanmanServer",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "SMB",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": "lanmanserver"
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for another service",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "CDP",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Windows\\system32\\svchost.exe",
+                    "service": "CDPSvc"
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": []
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "all ports for a Store app only",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Store-App",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 256,
+                    "localPorts": null,
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "Store-App",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": null,
+                  "lports": [
+                    "*"
+                  ],
+                  "scoped": true
+                }
+              ]
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "same rule once for a Store app, once for everything",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Alles",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 256,
+                    "localPorts": null,
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "Store-App",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": null,
+                  "lports": [
+                    "*"
+                  ],
+                  "scoped": true
+                },
+                {
+                  "store": "local",
+                  "name": "Alles",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": null,
+                  "lports": [
+                    "*"
+                  ]
+                }
+              ]
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "a Store app rule of another profile does not excuse",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "Alles",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 256,
+                    "localPorts": null,
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": null,
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "local",
+                  "name": "Store-App",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": null,
+                  "lports": [
+                    "*"
+                  ],
+                  "profiles": [
+                    "Public"
+                  ],
+                  "scoped": true
+                }
+              ]
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports for another program in the GPO store",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": []
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "gpo",
+                  "name": "HMI",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": "6",
+                  "lports": [
+                    "*"
+                  ],
+                  "app": "C:\\Program Files\\Beispiel\\hmi.exe"
+                }
+              ]
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "all ports in the GPO store",
+          "machine": {
+            "build": 26100,
+            "ubr": 6899,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": []
+              }
+            },
+            "parsed:firewall-rules-registry": {
+              "status": "ok",
+              "value": [
+                {
+                  "store": "gpo",
+                  "name": "Alles",
+                  "action": "Allow",
+                  "active": true,
+                  "dir": "In",
+                  "protocol": "6",
+                  "lports": [
+                    "*"
+                  ]
+                }
+              ]
+            }
+          },
+          "expect": "fail"
+        },
+        {
           "name": "keyword ports do not match",
           "machine": {
             "build": 26100,

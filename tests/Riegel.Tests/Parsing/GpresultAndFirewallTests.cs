@@ -140,6 +140,30 @@ public sealed class GpresultAndFirewallTests
         Assert.Equal("X", json.GetProperty("id").GetString());
     }
 
+    /// <summary>
+    /// Regeln nur für eine Store-App (AppPkgId=, unter Windows 11 PFN=) oder einen von Windows gesetzten Anlass (TTK=):
+    /// Sie öffnen keinen Port eines Dienstes. Schnittstelle und Benutzer schränken anders ein – „nur LAN“ bleibt offen.
+    /// </summary>
+    [Theory]
+    [InlineData("AppPkgId=S-1-15-2-1|LUOwn=S-1-5-18|", true)]
+    [InlineData("PFN=Beispiel.App_8wekyb3d8bbwe|LUOwn=S-1-5-18|", true)]
+    [InlineData("TTK=ProxSharing|", true)]
+    [InlineData("TTK2_22=WFDPrint|", true)]
+    [InlineData("TTK2_28=WFDCDPSvc|", true)]
+    [InlineData("", false)]
+    [InlineData("IFType=Lan|", false)]
+    [InlineData("IF={00000000-0000-4000-8000-000000000001}|", false)]
+    [InlineData("LUAuth=O:LSD:(A;;CC;;;S-1-5-32-545)|", false)]
+    [InlineData("App=C:\\Beispiel\\hmi.exe|Svc=Beispiel|", false)]
+    public void Einschraenkung_auf_Store_App_oder_Anlass_wird_erkannt(string fields, bool scoped)
+    {
+        var rule = FirewallRuleParser.Parse("local", "R", "v2.31|Action=Allow|Active=TRUE|Dir=In|" + fields);
+        Assert.False(rule.Invalid);
+        Assert.Equal(scoped, rule.Scoped);
+        var json = FirewallRuleParser.ToParsedItem([rule]).EnumerateArray().Single();
+        Assert.Equal(scoped, json.TryGetProperty("scoped", out var value) && value.GetBoolean());
+    }
+
     [Fact]
     public void Ausgabe_hat_die_Felder_aus_spec_7_3()
     {

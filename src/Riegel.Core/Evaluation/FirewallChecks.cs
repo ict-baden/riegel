@@ -148,13 +148,29 @@ internal sealed partial class EvaluationSession
     private static readonly FirewallProfileName[] AllProfiles = [FirewallProfileName.Domain, FirewallProfileName.Private, FirewallProfileName.Public];
 
     /// <summary>Eine eingehende Freigabe aus COM oder einem Registry-Speicher, vereinheitlicht.</summary>
+    /// <param name="App">Programmdatei; null = jedes Programm.</param>
+    /// <param name="Service">Windows-Dienst; null = jeder.</param>
+    /// <param name="Scoped">Nur für eine Store-App oder einen von Windows gesetzten Anlass (nur aus der Registry bekannt).</param>
     private sealed record FwRule(string Name, string Store, bool? Enabled, bool? Inbound, bool? Allow, int? Protocol,
-        IReadOnlyList<string> Ports, bool? AnyRemote, int? ProfileMask);
+        IReadOnlyList<string> Ports, bool? AnyRemote, int? ProfileMask, string? App, string? Service, bool Scoped)
+    {
+        /// <summary>
+        /// Gleiche Regel aus beiden Quellen: alles, was COM und Registry beide nennen, außer dem Namen (COM löst
+        /// „@FirewallAPI.dll,-28775“ auf). Vom Programm nur der Dateiname, denn COM ersetzt %SystemRoot%.
+        /// </summary>
+        public (bool?, bool?, bool?, int?, string, bool?, int?, string, string) Shape { get; } =
+            (Enabled, Inbound, Allow, Protocol, string.Join(",", Ports.Order(StringComparer.Ordinal)), AnyRemote, ProfileMask, FileName(App),
+                (Service ?? "").ToLowerInvariant());
+    }
+
+    private static string FileName(string? app) => app is null ? "" : app[(app.LastIndexOfAny(['\\', '/']) + 1)..].ToLowerInvariant();
 
     /// <summary>
     /// Eingehende Freigaben für die Ports von beliebigen Adressen im wirksamen Regelsatz: COM-Regeln und
     /// parsed:firewall-rules-registry (GPO- und lokaler Speicher); lokale Regeln zählen nicht in Profilen, in denen die
     /// Zusammenführung aus ist. Ein abgeschaltetes Profil oder „eingehend erlauben“ ist eine Freigabe für alle Ports.
+    /// Eine Regel für alle Ports oder einen Bereich zählt nur, wenn sie für den Dienst hinter dem Port gilt
+    /// (<see cref="CanServe"/>); nennt sie den Port, zählt sie immer.
     /// Fail bei einem sicheren Treffer; „nicht prüfbar“, wenn ein Teil des Regelsatzes fehlt oder unklar ist.
     /// </summary>
     private Outcome FirewallExposure(FirewallExposureCheck c)
@@ -227,8 +243,14 @@ internal sealed partial class EvaluationSession
         if (registryKnown)
             foreach (var r in parsed.Value.EnumerateArray()) rules.Add(RegistryStoreRule(r));
 
+        // COM nennt weder Store-App noch Anlass einer Regel: Sind alle Gegenstücke in der Registry so eingeschränkt, ist es
+        // auch die COM-Regel. Steht dieselbe Regel in beiden Quellen, genügt die COM-Fassung mit dem lesbaren Namen.
+        var registryRules = rules.Where(r => r.Store != "com").ToLookup(r => r.Shape);
+        var comRules = rules.Where(r => r.Store == "com").Select(r => r.Shape).ToHashSet();
         foreach (var rule in rules)
         {
+            if (rule.Store == "com" && registryRules[rule.Shape] is var same && same.Any() && same.All(r => r.Scoped)) continue;
+            if (rule.Store == "local" && rule.Name.StartsWith('@') && comRules.Contains(rule.Shape)) continue;
             if (rule.Enabled == false || rule.Inbound == false || rule.Allow == false) continue;
             bool protocolUnclear = rule.Protocol == -1;
             bool unclearShape = rule.Enabled is null || rule.Inbound is null || rule.Allow is null || rule.AnyRemote is null || rule.ProfileMask is null
@@ -237,6 +259,7 @@ internal sealed partial class EvaluationSession
             foreach (var port in c.Ports)
             {
                 if ((!protocolUnclear && !ProtocolMatches(rule.Protocol, port.Protocol)) || !PortMatches(rule.Ports, port.Port)) continue;
+                if (!NamesPort(rule.Ports, port.Port) && !CanServe(rule, port.Port)) continue;
                 foreach (var profile in considered)
                 {
                     if (rule.ProfileMask is { } mask && (mask & Known.ProfileBit(profile)) == 0) continue;
@@ -283,7 +306,8 @@ internal sealed partial class EvaluationSession
         return new FwRule(JsonRead.String(r, "name") ?? "?", "com", JsonRead.Bool(r, "enabled"), Word(r, "direction", "in", "out"),
             Word(r, "action", "allow", "block"), ProtocolOf(JsonRead.Get(r, "protocol")),
             ports is null ? ["*"] : ports.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-            anyRemote, JsonRead.Integer(r, "profiles") is { } p ? (int)(p & 0x7) : null);
+            anyRemote, JsonRead.Integer(r, "profiles") is { } p ? (int)(p & 0x7) : null, AppOf(JsonRead.String(r, "application")),
+            ServiceOf(JsonRead.String(r, "service")), Scoped: false);
     }
 
     /// <summary>Regel aus parsed:firewall-rules-registry ([MS-GPFAS]-Grammatik, vom Paket parsing zerlegt).</summary>
@@ -322,8 +346,14 @@ internal sealed partial class EvaluationSession
         var ports = List(r, "lports");
         return new FwRule(JsonRead.String(r, "name") ?? "?", (JsonRead.String(r, "store") ?? "").ToLowerInvariant(), active,
             Word(JsonRead.String(r, "dir"), "in", "out"), Word(JsonRead.String(r, "action"), "allow", "block"),
-            ProtocolOf(JsonRead.Get(r, "protocol")), ports.Count == 0 ? ["*"] : ports, remote.Count == 0 ? true : IsAnyAddress(remote), mask);
+            ProtocolOf(JsonRead.Get(r, "protocol")), ports.Count == 0 ? ["*"] : ports, remote.Count == 0 ? true : IsAnyAddress(remote), mask,
+            AppOf(JsonRead.String(r, "app")), ServiceOf(JsonRead.String(r, "svc")), JsonRead.Bool(r, "scoped") == true);
     }
+
+    private static string? AppOf(string? value) => string.IsNullOrWhiteSpace(value) || value.Trim() == "*" ? null : value.Trim();
+
+    /// <summary>„*“ heißt „nur Dienste, aber jeder“ ([MS-GPFAS], Svc=) – für die Frage nach dem Dienst wie nicht genannt.</summary>
+    private static string? ServiceOf(string? value) => string.IsNullOrWhiteSpace(value) || value.Trim() == "*" ? null : value.Trim();
 
     /// <summary>Beliebige Adresse: „*“, „Any“ oder leer (spec 2.3).</summary>
     private static bool IsAnyAddress(IReadOnlyList<string> addresses) =>
@@ -366,5 +396,36 @@ internal sealed partial class EvaluationSession
             else if (int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var single) && single == port) return true;
         }
         return false;
+    }
+
+    /// <summary>Der Port steht ausdrücklich in der Regel, nicht nur in einem Bereich oder „alle“.</summary>
+    private static bool NamesPort(IReadOnlyList<string> ports, int port) =>
+        ports.Any(t => int.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out var p) && p == port);
+
+    /// <summary>
+    /// Kann eine Regel ohne ausdrücklichen Port den Dienst dahinter erreichbar machen? RDP (3389) nimmt der Dienst
+    /// TermService in svchost.exe an, SMB (445) und WinRM (5985, 5986, über http.sys) der Kernel, in Regeln „System“. Eine
+    /// Freigabe „alle Ports“ für ein anderes Programm, einen anderen Dienst oder eine Store-App öffnet nur, was dieses
+    /// Programm selbst anbietet. Bei jedem anderen Port ist der Dienst dahinter nicht bekannt: dort zählt jede Regel.
+    /// </summary>
+    private static bool CanServe(FwRule rule, int port)
+    {
+        if (port is not (3389 or 445 or 5985 or 5986)) return true;
+        if (rule.Scoped) return false;
+        if (rule.Service is { } service)
+            return service.ToUpperInvariant() switch
+            {
+                "TERMSERVICE" => port == 3389,
+                "LANMANSERVER" => port == 445,
+                "WINRM" => port is 5985 or 5986,
+                _ => false,
+            };
+        return FileName(rule.App) switch
+        {
+            "" => true,
+            "svchost.exe" => port == 3389,
+            "system" => port != 3389,
+            _ => false,
+        };
     }
 }

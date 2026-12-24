@@ -131,7 +131,7 @@ then carries `"valueFilter": [ … ]`; a value outside the filter is **not colle
 | `parsed:secedit` | `{ "sections": { "<Section>": { "<key>": "<raw value>" } } }`; `[Privilege Rights]` values as arrays split on `,`; `[Registry Values]` as `{ "type": <n>, "value": "<raw>" }` |
 | `parsed:registry-pol` | `[ { key, value, t, v } ]` |
 | `parsed:gpresult` | `{ gpos: [ { name, guid } ], registry: [ { key, value, gpo } ], security: [ { name, gpo } ] }` |
-| `parsed:firewall-rules-registry` | `[ { store: gpo\|local, name, action, active, dir, protocol, lports, ra, profiles, app, svc } ]` |
+| `parsed:firewall-rules-registry` | `[ { store: gpo\|local, name, action, active, dir, protocol, lports, ra, profiles, app, svc, scoped? } ]` |
 
 The constants for these keys are in `ItemKeys` (`ItemKeys.Registry(path)`, `ItemKeys.Wmi(ns, class)`,
 `ItemKeys.WmiMethod(ns, class, method)`, `ItemKeys.LocalGroup(sid)`).
@@ -161,8 +161,9 @@ The constants for these keys are in `ItemKeys` (`ItemKeys.Registry(path)`, `Item
   `ValidCommunities` do.
 - **Derived items** (`parsed:*`, computed by the reader): `parsed:gpresult` may carry `policies: [ { name, gpo } ]`
   (administrative-template settings by name; gpresult gives no registry path for them); `parsed:firewall-rules-registry`
-  entries carry `id` (the registry value name, which is the rule ID) and `invalid: true` for rule strings that break the
-  [MS-GPFAS] grammar; `parsed:registry-pol` lists only value entries; `[Registry Values]` entries of `parsed:secedit`
+  entries carry `id` (the registry value name, which is the rule ID), `invalid: true` for rule strings that break the
+  [MS-GPFAS] grammar and `scoped: true` for rules that apply only to a Store app (`AppPkgId=`, `PFN=`) or to a trigger
+  set by Windows (`TTK=`, for example Wi-Fi Direct); `parsed:registry-pol` lists only value entries; `[Registry Values]` entries of `parsed:secedit`
   with a secret-like name are `{ type, value: "redacted", redacted: true }`. `raw:registry-pol` may carry
   `redacted: true` (base64 without the secret data, `sha256` of the original file). The reader also derives missing
   `parsed:*` items in synthetic files and passes the raw item's status on (a denied `raw:secedit-inf` gives a denied

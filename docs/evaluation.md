@@ -201,7 +201,7 @@ Evidence is read in the order shown; the first source that can decide does so.
 | `defenderSetting` | `MSFT_MpComputerStatus` or `MSFT_MpPreference` | [Defender gating](#microsoft-defender-gating) first |
 | `asrRule` | `MSFT_MpPreference`, then policy store, then MDM | gating, modes, real-time protection; the three rules that Microsoft says need cloud-delivered protection (prevalence/age/trusted list `01443614…`, obfuscated scripts `5beb7efe…`, advanced ransomware protection `c1db55ab…`) pass only with `MAPSReporting` 1 or 2, fail "configured but not effective" with 0 and are not checkable when it cannot be read |
 | `firewallProfile` | enabled/default inbound: a set Group Policy value (`EnableFirewall`, `DefaultInboundAction` 1 = block, 0 = allow) decides, otherwise the local setting from the firewall service; policy store, then local store for logging and local-rule merge | policy store not readable, or no policy and no service state → not checkable; "not configured" logging/merge is a fail when the rule asks for the hardened setting, otherwise not checkable |
-| `firewallExposure` | effective profile state (as `firewallProfile`), runtime rule list, `parsed:firewall-rules-registry` (GPO and local store), merge setting per profile | fail if a profile is off, allows inbound by default, or an enabled inbound allow rule opens a listed port to any address (`*`, `Any`, empty) on a considered profile; local rules do not count where merging is off; pass only with the runtime list **and** the registry stores; anything unclear → not checkable |
+| `firewallExposure` | effective profile state (as `firewallProfile`), runtime rule list, `parsed:firewall-rules-registry` (GPO and local store), merge setting per profile | fail if a profile is off, allows inbound by default, or an enabled inbound allow rule opens a listed port to any address (`*`, `Any`, empty) on a considered profile (a rule for all ports or a range [only when it can reach the service](#firewall-rules-for-all-ports)); local rules do not count where merging is off; pass only with the runtime list **and** the registry stores; anything unclear → not checkable |
 | `lifecycle` | machine header, `rules/lifecycle/windows.json`, plant `esuCovered` | first matching product; evaluation date ≤ end of support → pass; with ESU covered and an ESU end listed by Microsoft → pass until that date; a build older than every entry of its kind whose support has ended → fail; otherwise not checkable ("No lifecycle entry …": extend the catalogue) |
 | `updateAge` | `rules/lifecycle/builds.json`, then newest hotfix `InstalledOn`, then Windows Update history | release day of build + UBR; between two listed updates decided by the span; newer than the table → not checkable "catalogue too old"; older than the oldest entry → fail "mindestens N Tage" when that already exceeds the limit; the newest hotfix `InstalledOn` and the update history can only prove a finding: `Win32_QuickFixEngineering` lists every CBS update (also servicing stack and .NET) with its installation date, not the release date, and the history also contains signature updates – a recent date alone is not checkable |
 | `lsaProtection` | `api:lsass-protection` (only with `--deep`), then Wininit event 12 after the last start, then `RunAsPPL` | registry alone is never pass: configured → not checkable with ConfiguredOnly; not configured → not checkable (a UEFI-locked or default-on protection is not visible in the registry) |
@@ -211,6 +211,24 @@ Evidence is read in the order shown; the first source that can decide does so.
 | `localAccounts` | `api:netuserenum` | any matching (enabled) account fails and is listed; "unused" = last logon older than the plant's `unusedAccountDays`, or never logged on (as DISA counts "Never") |
 | `localGroup` | `api:localgroup:<SID>` | `maxMembers`, `allowedSids` (well-known SIDs or `*-<RID>`); a member without SID → not checkable |
 | `inventory` | the listed items | `info` with a list; not checkable if none of the items could be read |
+
+### Firewall rules for all ports
+
+Windows and many programs bring inbound rules for *all* ports of one program, service or Store app. Such a rule opens only
+what this program itself offers. A rule that names a port always counts. A rule for all ports or a port range counts for
+the ports whose service is known only when it applies to that service:
+
+| Port | Counts when the rule applies to |
+|---|---|
+| 3389 (RDP) | any program; `svchost.exe` without a service or with any service; the service `TermService` |
+| 445 (SMB) | any program; `System`; the service `LanmanServer` |
+| 5985, 5986 (WinRM) | any program; `System`; the service `WinRM` |
+
+These are the programs in Windows' own rules for these ports (recorded fixtures). For every other port – customer baselines can list
+any – Riegel does not know which program listens, so every matching rule counts. Rules only for a Store app or for a trigger set by Windows
+(`scoped` in `parsed:firewall-rules-registry`) do not reach these services either; the firewall service does not report this
+restriction, so its rule list is matched with the registry store. A rule that is limited to a network interface or
+interface type still counts: it opens the port to everybody on that network. A rule found in both sources is listed once.
 
 ## Time base
 

@@ -125,6 +125,9 @@ first customer pilot on OT or validated machines, like signing:
 - **FW-01 to FW-06 and FW-11** take the Group Policy value when set, else the local setting reported by the firewall
   service (`INetFwPolicy2`). Settings made only through MDM (Firewall CSP) and the effective state of the active store
   (`MSFT_NetFirewallProfile`) are not collected yet; that needs a new collector version.
+- **FW-11** judges rules, not listening programs: a third-party program that offers its own RDP, SMB or WinRM server
+  behind a rule for all its ports is not reported ([which rules count](evaluation.md#firewall-rules-for-all-ports)). When
+  the rules in the registry are missing from the export, rules for Store apps cannot be told apart and count.
 - **DEF-17** and **MED-06** do not recognise settings made only through MDM; the ASR rules read the effective state from
   Defender first, and a value only in the Group Policy store is "configured, effect not proven".
 - **Office detection** (ASR-05) and **remote-access tools** (APP-06) match documented keys and product names; display

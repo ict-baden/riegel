@@ -12,10 +12,15 @@ namespace Riegel.Core.Parsing;
 /// <param name="LocalPorts">Einträge aus LPort=, LPort2_10= und LPort2_20= (Ports, Bereiche „a-b“, Schlüsselwörter).</param>
 /// <param name="RemoteAddresses">Einträge aus RA4=, RA6=, RA42= und RA62=; leer = jede Adresse.</param>
 /// <param name="Profiles">domain, private, public; ohne Profile= alle drei.</param>
+/// <param name="Scoped">
+/// Nur für eine Store-App (AppPkgId=, PFN=) oder einen von Windows gesetzten Anlass (TTK=, z. B. Wi-Fi Direct): Die Regel
+/// lässt keinen Verkehr zu einem Dienst oder Programm des Desktops zu. Schnittstelle und Benutzer (IF=, IFType=, LUAuth=)
+/// zählen nicht dazu – auch eine Regel nur für das LAN öffnet den Port für jeden dort.
+/// </param>
 /// <param name="Invalid">Wert folgt nicht der Grammatik (oder ist kein Text) – die Regel ist dann unbekannt, nie „nicht vorhanden“.</param>
 internal sealed record FirewallRule(string Store, string Id, string? Name, string? Action, bool Active, string? Direction, int? Protocol,
     IReadOnlyList<string> LocalPorts, IReadOnlyList<string> RemoteAddresses, IReadOnlyList<string> Profiles, string? App, string? Service,
-    bool Invalid);
+    bool Invalid, bool Scoped = false);
 
 /// <summary>
 /// Firewall-Regeln im Textformat aus [MS-GPFAS] 2.2.2.19 „Firewall Rule and the Firewall Rule Grammar Rule“,
@@ -25,7 +30,8 @@ internal sealed record FirewallRule(string Store, string Id, string? Name, strin
 /// (Port-Schlüsselwörter), 2.2.2.4 (Dir: In/Out), 2.2.2.5 (Action: Allow/Block/ByPass), 2.2.2.13 (Adress-Schlüsselwörter)
 /// und 2.2.2.14 (TRUE/FALSE). Laut Grammatik gilt: ohne <c>Profile=</c> alle Profile, ohne <c>Active=</c> false, ohne
 /// <c>Protocol=</c> jedes Protokoll. ABNF-Zeichenketten sind ohne Groß/klein (RFC 4234). Unbekannte Felder (neuere
-/// Versionen) werden übergangen.
+/// Versionen) werden übergangen. <c>PFN=</c> (Paketfamilie einer Store-App) steht nicht in der Grammatik; Windows 11 und
+/// Server 2025 schreiben es statt <c>AppPkgId=</c> (aufgezeichnete Fixtures).
 /// </summary>
 internal static class FirewallRuleParser
 {
@@ -49,7 +55,7 @@ internal static class FirewallRuleParser
         // FIELD endet immer mit „|“: das letzte Stück ist leer
         if (fields.Length < 2 || fields[^1].Length != 0) return invalid;
         string? name = null, action = null, dir = null, app = null, svc = null;
-        bool active = false;
+        bool active = false, scoped = false;
         int? protocol = null;
         var ports = new List<string>();
         var remote = new List<string>();
@@ -111,10 +117,15 @@ internal static class FirewallRuleParser
                 case "SVC":
                     svc = value;
                     break;
+                case "APPPKGID":
+                case "PFN":
+                case var t when t == "TTK" || t.StartsWith("TTK2_", StringComparison.Ordinal):
+                    scoped = true;
+                    break;
             }
         }
         IReadOnlyList<string> profileList = anyProfile ? [.. profiles] : ["domain", "private", "public"];
-        return new FirewallRule(store, id, name, action, active, dir, protocol, ports, remote, profileList, app, svc, false);
+        return new FirewallRule(store, id, name, action, active, dir, protocol, ports, remote, profileList, app, svc, false, scoped);
     }
 
     private static bool ValidVersion(string text)
@@ -140,8 +151,9 @@ internal static class FirewallRuleParser
 
     /// <summary>
     /// Wert von <c>parsed:firewall-rules-registry</c> (spec 7.3): <c>[ { store, id, name, action, active, dir, protocol,
-    /// lports, ra, profiles, app, svc } ]</c>; fehlerhafte Regeln mit <c>invalid: true</c>. <c>id</c> und <c>invalid</c>
-    /// ergänzen die Form aus spec 7.3.
+    /// lports, ra, profiles, app, svc } ]</c>; fehlerhafte Regeln mit <c>invalid: true</c>, Regeln nur für eine Store-App
+    /// oder einen von Windows gesetzten Anlass mit <c>scoped: true</c>. <c>id</c>, <c>invalid</c> und <c>scoped</c> ergänzen
+    /// die Form aus spec 7.3.
     /// </summary>
     internal static JsonElement ToParsedItem(IEnumerable<FirewallRule> rules) => JsonValues.Build(w =>
     {
@@ -168,6 +180,7 @@ internal static class FirewallRuleParser
             WriteList(w, "profiles", r.Profiles);
             WriteNullable(w, "app", r.App);
             WriteNullable(w, "svc", r.Service);
+            if (r.Scoped) w.WriteBoolean("scoped", true);
             w.WriteEndObject();
         }
         w.WriteEndArray();
