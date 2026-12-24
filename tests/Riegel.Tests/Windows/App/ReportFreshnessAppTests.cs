@@ -86,7 +86,8 @@ public sealed class ReportFreshnessAppTests
     public void Rechner_ohne_Export_wird_genannt() => With(async (session, vm, _, _) =>
     {
         await session.SaveExceptionAsync(Exception("EX-0001", session.Plant!.Machine(Host)!.Latest!.Results.First(r => r.Status == ResultStatus.Fail).RuleId, All));
-        Directory.Delete(Path.Combine(session.Plant.Folder, "snapshots"), recursive: true);
+        var snapshots = Path.Combine(session.Plant.Folder, "snapshots");
+        await Sta.ChangeFiles(() => Directory.Delete(snapshots, recursive: true));
         var notices = new List<(NoticeKind Kind, string Text)>();
         session.Notice += (kind, text) => notices.Add((kind, text));
         await vm.ReEvaluateCommand.ExecuteAsync();
@@ -148,7 +149,7 @@ public sealed class ReportFreshnessAppTests
         var folder = session.Plant!.Folder;
         var export = StoredSecretsTests.WithSecrets(DateTimeOffset.UtcNow.AddDays(-1)).WriteTo(temp.Sub("geheim"));
         await session.ImportAsync([export], null, null, writeRecord: false);
-        OldStorage.Restore(folder, export);
+        await Sta.ChangeFiles(() => OldStorage.Restore(folder, export));
         var notices = new List<(NoticeKind Kind, string Text)>();
         session.Notice += (kind, text) => notices.Add((kind, text));
 

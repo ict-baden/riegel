@@ -56,6 +56,20 @@ internal static class Sta
             await Task.Delay(25);
         }
     }
+
+    /// <summary>
+    /// Dateien einer offenen Anlage ändern oder löschen. Nach jeder Änderung der Anlage liest die Seite „Vergleich“ die
+    /// Exporte im Hintergrund, ohne dass jemand darauf wartet: Solange sie eine Datei offen hält, noch einmal versuchen.
+    /// </summary>
+    public static Task ChangeFiles(Action change) => Until(() =>
+    {
+        try
+        {
+            change();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }, "Dateien der Anlage frei");
 }
 
 /// <summary>Dialoge für Tests: antworten ohne Fenster; Bearbeitungsdialoge füllt <see cref="OnShow"/> aus.</summary>
