@@ -168,7 +168,7 @@ export SHA-256, whether the `.sha256` sidecar matches (red when missing or diffe
 
 | `BannerKind` | Text (en; the PDF uses the report language) |
 |---|---|
-| `IncompleteCheck` | "Incomplete check: only X % checkable" (*Unvollständige Prüfung: nur X % prüfbar*) – affected machines and missing areas |
+| `IncompleteCheck` | "Incomplete check: only X % checkable" (*Unvollständige Prüfung: nur X % prüfbar*) – affected machines and missing areas (report categories with rules that were not checkable, most frequent first; on the one-pager the first five, in the machine report those of the machine) |
 | `StaleSnapshot` | "Outdated collection: collected N days before the evaluation date" – affected machines |
 | `StaleCatalogue` | "Rule catalogue older than 6 months – lifecycle and patch data may be outdated" |
 | `PreTranslation` | "Machine pre-translation – not reviewed" (es, fr, zh-Hans) |
