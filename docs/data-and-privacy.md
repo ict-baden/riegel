@@ -167,8 +167,18 @@ site and the account names are not needed.
 
 - **Snapshots on sticks:** delete them after the import; the plant folder keeps the imported copy.
 - **A plant:** delete the plant folder (and its copies in evidence packs). Riegel keeps no other copy.
-- **One machine:** delete `snapshots\<host>\`, `runs\<host>\`, `approved\<host>.json` and `history\approved\<host>\`,
-  and remove it from `riegel-plant.json` in the app.
+- **One machine:** Riegel has no function for this, neither in the app nor on the command line. Close Riegel, keep a copy of the
+  plant folder if the evidence may still be needed, and then
+  1. delete (or move out of the plant folder) `snapshots\<host>\`, `runs\<host>\`, `approved\<host>.json`,
+     `history\approved\<host>\` and `remediation\<host>\`, as far as they exist;
+  2. remove the entry of the machine under `machines` in `riegel-plant.json` with a text editor, if there is one.
+
+  New reports and evidence packs then no longer contain the machine. Do not leave out any of it: a folder left in `runs\` puts
+  the machine back into every list, and an export left in `snapshots\` can be evaluated again.
+  Its name remains in the import records (`imports\`), in documents under `reports\`, in the registers and in the older versions
+  under `history\`. A register entry that names it gives the warning `RGL-0426` until you change its scope.
+  **Evidence packs already written** do not change: they still contain the machine, and `verify` still confirms them. If
+  its data has to go, delete those packs too.
 - **App data:** delete `%LocalAppData%\Riegel`. Uninstalling the MSI leaves it in place.
 - **Registers** are the customer's change-controlled documents; their `history\` is append-only by design, so delete
   it only together with the plant.
