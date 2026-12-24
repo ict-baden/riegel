@@ -163,8 +163,8 @@ public static partial class Log
     /// <summary>Pfade, Namen und Adressen aus einer Protokollzeile entfernen.</summary>
     internal static string Clean(string message) => Scrubber.Value.Apply(QuotedPath().Replace(message, "'…'"));
 
-    /// <summary>Ein Text in Hochkomma mit einem Pfadtrenner, wie ihn .NET in IO-Meldungen setzt.</summary>
-    [GeneratedRegex(@"'[^'\r\n]*[\\/][^'\r\n]*'")]
+    /// <summary>Ein Text in Hochkomma mit einem Pfadtrenner, wie ihn .NET in IO-Meldungen setzt; ein Hochkomma mitten im Wort beendet ihn nicht.</summary>
+    [GeneratedRegex(@"'(?:[^'\r\n]|'(?=[\p{L}\d]))*[\\/](?:[^'\r\n]|'(?=[\p{L}\d]))*'")]
     private static partial Regex QuotedPath();
 
     private static string OneLine(string text) => text.Replace("\r", " ", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);

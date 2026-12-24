@@ -91,7 +91,9 @@ public static class DiagnosticsPackage
 /// Rechner-, Benutzer- und Domänenname dieses Rechners, bekannte Hostnamen (z. B. der Anlage), UNC-Server und -Pfade
 /// (<c>\\server\…</c>, <c>\\?\UNC\…</c>, <c>//server/…</c>), lokale Pfade, Konto-SIDs (Domäne/Rechner S-1-5-21-…,
 /// Entra ID S-1-12-1-…), „DOMÄNE\name“, Text in „…“, IP- und E-Mail-Adressen. Gleiche Namen werden gleich nummeriert,
-/// damit das Protokoll lesbar bleibt. Bekannte SIDs wie S-1-5-32-544 bleiben stehen.
+/// damit das Protokoll lesbar bleibt. Bekannte SIDs wie S-1-5-32-544 bleiben stehen. Ordner heißen oft nach Firmen und
+/// Projekten und enthalten Leerzeichen: Ein Pfad reicht deshalb bis zum nächsten Zeichen, das nicht in ihm stehen kann,
+/// im Zweifel bis zum Zeilenende.
 /// </summary>
 public sealed partial class Anonymizer
 {
@@ -157,15 +159,23 @@ public sealed partial class Anonymizer
     [GeneratedRegex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+")]
     private static partial Regex Email();
 
+    /// <summary>
+    /// Rest eines Pfads, mit Leerzeichen. Er endet an Anführungszeichen, „|“, „&lt;“, „&gt;“, „*“, „?“, am Doppelpunkt (außer
+    /// dem eines weiteren Laufwerks), am Komma vor einem Pfad oder einer SID und am Zeilenende; ein Hochkomma mitten im Wort
+    /// gehört dazu.
+    /// </summary>
+    private const string Tail = @"(?:[^„“”""'|<>:*?,\r\n]|:(?=[\\/])|'(?=[\p{L}\d])|,(?!\s*(?:S-\d|[A-Za-z]:[\\/]|\\\\|//)))*";
+
     // \\server[\rest…] und \\?\UNC\server\…
-    [GeneratedRegex(@"\\\\(\?\\UNC\\)?(?<server>[^\\\s„“""'|<>:*?]+)(?<rest>\\[^\s„“""'|<>]*)?")]
+    [GeneratedRegex(@"\\\\(\?\\UNC\\)?(?<server>[^\\\s„“""'|<>:*?]+)(?<rest>\\" + Tail + ")?")]
     private static partial Regex Unc();
 
     // //server/share… (URLs mit „://“ bleiben stehen)
-    [GeneratedRegex(@"(?<![:\w/])//(?<server>[^/\s„“""'|<>:*?]+)(?<rest>/[^\s„“""'|<>]*)?")]
+    [GeneratedRegex(@"(?<![:\w/])//(?<server>[^/\s„“""'|<>:*?]+)(?<rest>/" + Tail + ")?")]
     private static partial Regex UncSlash();
 
-    [GeneratedRegex(@"(?<![\w\\])(?<drive>[A-Za-z]):\\[^\s„“""'|<>]*")]
+    // C:\…, C:/… und \\?\C:\…
+    [GeneratedRegex(@"(?<![\w\\])(\\\\[?.]\\)?(?<drive>[A-Za-z]):[\\/]" + Tail)]
     private static partial Regex DrivePath();
 
     [GeneratedRegex(@"S-1-5-21(-\d+){3,4}", RegexOptions.IgnoreCase)]

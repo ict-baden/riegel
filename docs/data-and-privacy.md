@@ -128,7 +128,9 @@ domain member is still open. Network data in it: the **default gateway address**
 - **Remediation files** contain old values of the machine for the rollback `.reg`; they never contain values that were
   redacted.
 - **The diagnostics package** (*About* › *Create diagnostics package*) contains version, system information and the
-  log of the last days – with machine, account, domain and server names, paths, SIDs and addresses replaced. It never
+  log of the last days – with machine, account, domain and server names, paths, SIDs and addresses replaced. A path is
+  removed with the text behind it up to the next character that cannot be part of it; of the program itself only the file
+  name and the kind of location (`Program Files`, `user profile`, `other folder`) are named. The package never
   contains snapshots, registers, runs, reports or setting values.
 
 ## On the analysis PC

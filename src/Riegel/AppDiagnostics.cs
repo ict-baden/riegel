@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using Riegel.Core.About;
 using Riegel.Core.Diagnostics;
 using Riegel.Session;
-using Riegel.ViewModels;
 
 namespace Riegel;
 
@@ -40,7 +39,7 @@ internal static class AppDiagnostics
             new("Build", AppInfo.Commit ?? "unknown"),
             new("Publisher", AppInfo.Publisher),
             new("Collector", AppInfo.CollectorVersion),
-            new("Executable", Environment.ProcessPath is { } exe ? SettingsViewModel.Shorten(exe) : "unknown"),
+            new("Executable", Environment.ProcessPath is { } exe ? Location(exe) : "unknown"),
         };
         if (session is not null)
         {
@@ -56,5 +55,16 @@ internal static class AppDiagnostics
             }
         }
         return info;
+    }
+
+    /// <summary>Dateiname und Art des Orts statt des Pfads: Ordner heißen oft nach dem Kunden.</summary>
+    internal static string Location(string exe)
+    {
+        bool Below(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder) is { Length: > 0 } root
+            && exe.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        var kind = Below(Environment.SpecialFolder.ProgramFiles) || Below(Environment.SpecialFolder.ProgramFilesX86) ? "Program Files"
+            : Below(Environment.SpecialFolder.UserProfile) ? "user profile"
+            : "other folder";
+        return $"{Path.GetFileName(exe)} ({kind})";
     }
 }

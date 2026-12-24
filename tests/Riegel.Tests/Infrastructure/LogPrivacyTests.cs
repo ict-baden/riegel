@@ -23,6 +23,27 @@ public sealed class LogPrivacyTests
         Assert.DoesNotContain(secret, cleaned, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Ein Pfad reichte nur bis zum ersten Leerzeichen; Firmen- und Projektnamen dahinter blieben im Protokoll und im Diagnosepaket.</summary>
+    [Theory]
+    [InlineData(@"Executable: D:\Programme Musterfirma AG\Werk Sued\Riegel.exe", @"Executable: D:\…")]
+    [InlineData(@"\\fileserver\Projekte Kunde Beispiel\Linie 3\x.json", @"\\SERVER-1\…")]
+    [InlineData(@"'D:\Programme Musterfirma AG\x.json'", @"'D:\…'")]
+    [InlineData(@"Nicht gefunden: \\?\UNC\fileserver\Kunde, Werk 2\x.json", @"Nicht gefunden: \\SERVER-1\…")]
+    [InlineData(@"Nicht gefunden: \\?\D:\Kunde Beispiel\x.json: RGL-0002", @"Nicht gefunden: D:\…: RGL-0002")]
+    [InlineData("//fileserver/Kunde Beispiel/Linie 3/x.json", "//SERVER-1/…")]
+    [InlineData("D:/Kunde Beispiel/Linie 3/x.json", @"D:\…")]
+    [InlineData("Datei \"D:\\L'Atelier Kunde\\Werk 1\\x.json\" gesperrt", "Datei \"D:\\…\" gesperrt")]
+    [InlineData(@"\\fileserver\Werk 1 nach D:\Kunde Beispiel\x.json", @"\\SERVER-1\…")]
+    [InlineData(@"\\fileserver\Werk 1, D:\Kunde Beispiel\x.json, S-1-5-32-544", @"\\SERVER-1\…, D:\…, S-1-5-32-544")]
+    [InlineData(@"   at Riegel.X.Y() in C:\Bau Kunde\src\X.cs:line 42", @"   at Riegel.X.Y() in C:\…:line 42")]
+    [InlineData("https://ict-baden.de/produkte/riegel/ und 11:15:22", "https://ict-baden.de/produkte/riegel/ und 11:15:22")]
+    public void Pfade_mit_Leerzeichen_fallen_ganz_weg(string text, string expected) =>
+        Assert.Equal(expected, new Anonymizer("PC-LABOR-01", "techniker", "WERK").Apply(text));
+
+    [Fact]
+    public void Hochkomma_im_Pfad_beendet_ihn_im_Protokoll_nicht() =>
+        Assert.Equal("Could not find file '…'.", Log.Clean(@"Could not find file 'D:\L'Atelier Kunde\Werk Sued\x.json'."));
+
     [Fact]
     public void Rechner_und_Benutzername_werden_ersetzt()
     {
