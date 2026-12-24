@@ -79,16 +79,22 @@ internal static class SeceditParser
         return (type, comma < 0 ? "" : raw[(comma + 1)..]);
     }
 
-    /// <summary>Wertname am Ende eines [Registry Values]-Pfads (<c>MACHINE\…\Lsa\NoLMHash</c> → NoLMHash).</summary>
-    internal static string ValueNameOf(string registryValuePath)
+    /// <summary>
+    /// Was von einem [Registry Values]-Eintrag (<c>MACHINE\…\Lsa\NoLMHash</c>) geheim ist: der Pfad ohne SNMP-Community und
+    /// ob die Daten geschwärzt werden. Ein Rohwert ohne lesbaren Typ gilt nicht als Zahl.
+    /// </summary>
+    private static (string Path, bool SecretData) Safe(string path, int? type, ref int communities)
     {
-        int cut = registryValuePath.LastIndexOf('\\');
-        return cut < 0 ? registryValuePath : registryValuePath[(cut + 1)..];
+        int cut = path.LastIndexOf('\\');
+        var key = cut < 0 ? "" : path[..cut];
+        bool secret = Secrets.ShouldRedact(key, path[(cut + 1)..], type is { } t ? RegTypes.Name((uint)Math.Max(0, t)) : null);
+        return (Secrets.IsSnmpCommunitiesKey(key) ? key + "\\" + Secrets.RedactedName(++communities) : path, secret);
     }
 
-    /// <summary>Wert von <c>parsed:secedit</c> aus den Sektionen. Geheime Wertnamen in [Registry Values] werden geschwärzt.</summary>
+    /// <summary>Wert von <c>parsed:secedit</c> aus den Sektionen. Geheime Werte in [Registry Values] werden geschwärzt.</summary>
     internal static JsonElement ToParsedItem(IReadOnlyList<InfSection> sections) => JsonValues.Build(w =>
     {
+        int communities = 0;
         w.WriteStartObject();
         w.WritePropertyName("sections");
         w.WriteStartObject();
@@ -100,7 +106,9 @@ internal static class SeceditParser
             bool registry = string.Equals(section.Name, RegistryValues, StringComparison.OrdinalIgnoreCase);
             foreach (var (key, value) in section.Entries)
             {
-                w.WritePropertyName(key);
+                var split = registry ? SplitRegistryValue(value) : null;
+                var (path, secret) = registry ? Safe(key, split?.Type, ref communities) : (key, false);
+                w.WritePropertyName(path);
                 if (rights)
                 {
                     w.WriteStartArray();
@@ -111,11 +119,11 @@ internal static class SeceditParser
                     }
                     w.WriteEndArray();
                 }
-                else if (registry && SplitRegistryValue(value) is { } rv)
+                else if (split is { } rv)
                 {
                     w.WriteStartObject();
                     w.WriteNumber("type", rv.Type);
-                    if (Secrets.ShouldRedact(ValueNameOf(key), Parsing.RegTypes.Name((uint)Math.Max(0, rv.Type))))
+                    if (secret)
                     {
                         w.WriteString("value", CanonicalValue.Redacted);
                         w.WriteBoolean("redacted", true);
@@ -128,7 +136,7 @@ internal static class SeceditParser
                 }
                 else
                 {
-                    w.WriteStringValue(value);
+                    w.WriteStringValue(secret ? CanonicalValue.Redacted : value);
                 }
             }
             w.WriteEndObject();
@@ -138,14 +146,14 @@ internal static class SeceditParser
     });
 
     /// <summary>
-    /// Schwärzt in einem INF-Text die Daten geheimer Wertnamen in [Registry Values] („…\DefaultPassword=1,"x"“ →
-    /// „…\DefaultPassword=1,“). Gibt null zurück, wenn nichts zu schwärzen war.
+    /// Schwärzt in einem INF-Text die Daten geheimer Werte in [Registry Values] („…\DefaultPassword=1,"x"“ →
+    /// „…\DefaultPassword=1,“) und die Namen von SNMP-Communities. Gibt null zurück, wenn nichts zu schwärzen war.
     /// </summary>
     internal static string? RedactText(string text)
     {
         var builder = new StringBuilder(text.Length);
         bool inRegistry = false, changed = false;
-        int start = 0;
+        int start = 0, communities = 0;
         for (int i = 0; i <= text.Length; i++)
         {
             if (i < text.Length && text[i] != '\n') continue;
@@ -153,12 +161,19 @@ internal static class SeceditParser
             var trimmed = line.Trim();
             if (trimmed.StartsWith('[') && trimmed.EndsWith(']'))
                 inRegistry = string.Equals(trimmed[1..^1].Trim(), RegistryValues, StringComparison.OrdinalIgnoreCase);
-            else if (inRegistry && trimmed.IndexOf('=') is var eq and > 0
-                     && SplitRegistryValue(trimmed[(eq + 1)..]) is { } rv && rv.Value.Trim().Length > 0
-                     && Secrets.ShouldRedact(ValueNameOf(trimmed[..eq].Trim()), RegTypes.Name((uint)Math.Max(0, rv.Type))))
+            else if (inRegistry && trimmed.IndexOf('=') is var eq and > 0)
             {
-                line = trimmed[..eq] + "=" + rv.Type.ToString(CultureInfo.InvariantCulture) + "," + (line.EndsWith('\r') ? "\r" : "");
-                changed = true;
+                var path = trimmed[..eq].Trim();
+                var raw = trimmed[(eq + 1)..].Trim();
+                var split = SplitRegistryValue(raw);
+                var (safePath, secret) = Safe(path, split?.Type, ref communities);
+                bool hasData = (split is { } rv ? rv.Value : raw).Trim().Length > 0;
+                if (safePath != path || (secret && hasData))
+                {
+                    var data = !secret ? raw : split is { } typed ? typed.Type.ToString(CultureInfo.InvariantCulture) + "," : "";
+                    line = safePath + "=" + data + (line.EndsWith('\r') ? "\r" : "");
+                    changed = true;
+                }
             }
             builder.Append(line);
             if (i < text.Length) builder.Append('\n');

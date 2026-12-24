@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Text.Json;
 using Riegel.Core.Model;
+using Riegel.Core.Parsing;
 
 namespace Riegel.Core.Evaluation;
 
@@ -171,6 +172,9 @@ internal sealed class EvidenceStore
         if (JsonRead.TryGet(k.Value, "valueFilter", out var filter) && filter.ValueKind == JsonValueKind.Array
             && !filter.EnumerateArray().Any(f => f.ValueKind == JsonValueKind.String && string.Equals(f.GetString(), name, StringComparison.OrdinalIgnoreCase)))
             return new(k.Key, name, EvidenceClass.Unavailable, null, null, null, false, false, RglCodesEngine.AbsenceNotProvable);
+        // SNMP-Communities: Namen und Texte sind geschwärzt. Ob es einen bestimmten Wert gibt, sagt der Export nicht
+        if (Secrets.IsSnmpCommunitiesKey(k.Key) && values.EnumerateObject().Any())
+            return new(k.Key, name, EvidenceClass.Unavailable, null, null, null, false, false, RglCodesEngine.RedactedValue);
         if (JsonRead.TryGet(values, name, out var raw))
         {
             if (raw.ValueKind != JsonValueKind.Object)

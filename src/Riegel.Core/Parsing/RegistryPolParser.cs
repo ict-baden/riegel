@@ -177,13 +177,15 @@ internal static class RegistryPolParser
     /// <summary>
     /// Wert von <c>parsed:registry-pol</c>: <c>[ { key, value, t, v } ]</c> für die gesetzten Werte. Lösch-, Anlege- und
     /// Rechte-Einträge sind keine Werte und stehen nicht darin (der Baseline-Import wertet **Del. aus). Geheime
-    /// Wertnamen werden geschwärzt.
+    /// Werte werden geschwärzt.
     /// </summary>
     internal static JsonElement ToParsedItem(IReadOnlyList<PolEntry> entries, int maxStringChars) => JsonValues.Build(w =>
     {
         w.WriteStartArray();
+        int communities = 0;
         foreach (var e in entries)
         {
+            var name = SafeName(e, ref communities);
             if (e.Kind != PolEntryKind.Value) continue;
             RegValue value;
             try
@@ -194,10 +196,10 @@ internal static class RegistryPolParser
             {
                 value = RegValue.Bytes("unknown", e.Data);
             }
-            if (Secrets.ShouldRedact(e.ValueName, value.Type)) value = RegValue.RedactedValue(value.Type, value.IsEmpty);
+            if (Secrets.ShouldRedact(e.MachineKey, e.ValueName, value.Type)) value = RegValue.RedactedValue(value.Type, value.IsEmpty);
             w.WriteStartObject();
             w.WriteString("key", e.MachineKey);
-            w.WriteString("value", e.ValueName);
+            w.WriteString("value", name);
             // t und v wie in einem reg:-Eintrag
             using var inner = new MemoryStream();
             using (var iw = new Utf8JsonWriter(inner)) value.WriteTo(iw, maxStringChars);
@@ -209,22 +211,25 @@ internal static class RegistryPolParser
     });
 
     /// <summary>
-    /// Registry.pol mit geschwärzten Daten bei geheimen Wertnamen (Größe 0). Gibt null zurück, wenn nichts zu tun war.
+    /// Registry.pol ohne Geheimnisse: Daten geheimer Werte leer (Größe 0), Namen von SNMP-Communities ersetzt. Gibt null
+    /// zurück, wenn nichts zu tun war.
     /// </summary>
     internal static byte[]? Redact(ReadOnlySpan<byte> original, IReadOnlyList<PolEntry> entries)
     {
-        if (!entries.Any(e => IsSecret(e) && e.Data.Length > 0)) return null;
         using var stream = new MemoryStream();
         stream.Write(original[..8]);
         Span<byte> buffer = stackalloc byte[4];
+        bool changed = false;
+        int communities = 0;
         foreach (var e in entries)
         {
-            bool secret = IsSecret(e);
-            var data = secret ? [] : e.Data;
+            var name = SafeName(e, ref communities);
+            var data = IsSecret(e) ? [] : e.Data;
+            changed |= name != e.ValueName || data.Length != e.Data.Length;
             WriteChar(stream, '[');
             WriteString(stream, e.Key);
             WriteChar(stream, ';');
-            WriteString(stream, e.ValueName);
+            WriteString(stream, name);
             WriteChar(stream, ';');
             BinaryPrimitives.WriteUInt32LittleEndian(buffer, e.Type);
             stream.Write(buffer);
@@ -235,10 +240,32 @@ internal static class RegistryPolParser
             stream.Write(data);
             WriteChar(stream, ']');
         }
-        return stream.ToArray();
+        return changed ? stream.ToArray() : null;
     }
 
-    private static bool IsSecret(PolEntry e) => e.Kind == PolEntryKind.Value && Secrets.ShouldRedact(e.ValueName, RegTypes.Name(e.Type));
+    /// <summary>
+    /// Geheime Daten: bei gesetzten Werten, auch „**soft.&lt;Wert&gt;“ und solchen ohne Typ. „**DeleteValues“ führt unter
+    /// ValidCommunities die Communities in den Daten.
+    /// </summary>
+    private static bool IsSecret(PolEntry e) => e.Kind switch
+    {
+        PolEntryKind.Value or PolEntryKind.CreateKey or PolEntryKind.OtherSpecial => Secrets.ShouldRedact(e.MachineKey, e.ValueName, RegTypes.Name(e.Type)),
+        PolEntryKind.DeleteValues => Secrets.IsSnmpCommunitiesKey(e.MachineKey),
+        _ => false,
+    };
+
+    /// <summary>Wertname ohne SNMP-Community; Sondernamen („**del.&lt;Community&gt;“) behalten ihren Anfang.</summary>
+    private static string SafeName(PolEntry e, ref int communities)
+    {
+        if (!Secrets.IsSnmpCommunitiesKey(e.MachineKey)) return e.ValueName;
+        int from = e.Kind switch
+        {
+            PolEntryKind.Value or PolEntryKind.CreateKey => 0,
+            PolEntryKind.DeleteValue or PolEntryKind.OtherSpecial => e.ValueName.IndexOf('.') + 1,
+            _ => e.ValueName.Length,
+        };
+        return from == e.ValueName.Length ? e.ValueName : e.ValueName[..from] + Secrets.RedactedName(++communities);
+    }
 
     private static void WriteChar(Stream s, char c)
     {

@@ -281,7 +281,7 @@ the running system (WMI, APIs, events). Without an attribution the source is `un
 | RGL-0231 | heuristic evidence only |
 | RGL-0232 | target clock implausible |
 | RGL-0233 | unexpected value in the raw data |
-| RGL-0234 | redacted value cannot be compared |
+| RGL-0234 | redacted value cannot be compared (also: a single SNMP community of a customer baseline) |
 | RGL-0235 | catalogue data missing or too old |
 | RGL-0236 | Defender state cannot be determined |
 | RGL-0237 | no decisive evidence |

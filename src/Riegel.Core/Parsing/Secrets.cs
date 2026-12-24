@@ -8,8 +8,9 @@ namespace Riegel.Core.Parsing;
 /// Schwärzen von Geheimnissen (spec 7.3): Wertnamen, die (ohne Groß/klein) password, passwd, pwd, secret, token,
 /// credential, passphrase oder community enthalten, dazu DefaultPassword und AltDefaultPassword, werden als
 /// <c>{ "t": …, "redacted": true, "empty": … }</c> geschrieben. Unter jedem Schlüssel mit
-/// <c>\SNMP\Parameters\ValidCommunities</c> im Pfad werden die Wertnamen (die Community-Zeichenketten) zu
-/// <c>redacted-&lt;n&gt;</c>. Der Sammler schwärzt beim Erfassen, der Leser beim Import noch einmal.
+/// <c>\SNMP\Parameters\ValidCommunities</c> im Pfad werden die Wertnamen zu <c>redacted-&lt;n&gt;</c> und alle Daten außer
+/// Zahlen geschwärzt: Der SNMP-Dienst führt die Community als Wertnamen (mit den Rechten als Zahl), die Gruppenrichtlinie
+/// (SNMP.admx) unter laufenden Nummern als Text. Der Sammler schwärzt beim Erfassen, der Leser beim Import noch einmal.
 /// <para>
 /// Abweichung vom Wortlaut von spec 7.3 (Integrationsanfrage): Zahlenwerte (dword, qword) bleiben stehen. Eine 32- oder
 /// 64-Bit-Zahl unter einem solchen Namen ist ein Schalter, kein Geheimnis – z. B. <c>LimitBlankPasswordUse</c> (Lsa),
@@ -31,15 +32,28 @@ internal static class Secrets
         return false;
     }
 
-    /// <summary>Wird ein Wert dieses Namens und Typs (Snapshot-Kodierung) geschwärzt? Zahlenwerte nie.</summary>
-    internal static bool ShouldRedact(string valueName, string? type) => IsSecretName(valueName) && !IsNumericType(type);
+    /// <summary>
+    /// Verrät die Beschriftung einer Richtlinie oder ihres Eingabefelds (gpresult, in der Sprache des Rechners) einen
+    /// geheimen Inhalt? Die Registry-Namen stehen dort nicht.
+    /// </summary>
+    internal static bool IsSecretLabel(string label) =>
+        IsSecretName(label) || Labels.Any(l => label.Contains(l, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] Labels = ["snmp", "kennwort", "passwort", "mot de passe", "contraseña", "密码"];
+
+    /// <summary>Wird ein Wert mit diesem Schlüssel, Namen und Typ (Snapshot-Kodierung) geschwärzt? Zahlenwerte nie.</summary>
+    internal static bool ShouldRedact(string keyPath, string valueName, string? type) =>
+        (IsSecretName(valueName) || IsSnmpCommunitiesKey(keyPath)) && !IsNumericType(type);
 
     /// <summary>dword und qword (auch als Zahl 4 bzw. 11 in Sicherheitsvorlagen und Registry.pol).</summary>
     internal static bool IsNumericType(string? type) => type is "dword" or "qword";
 
-    /// <summary>Schlüssel, unter dem die Wertnamen selbst geheim sind (SNMP-Communities).</summary>
+    /// <summary>Schlüssel, unter dem Wertnamen und Texte geheim sind (SNMP-Communities).</summary>
     internal static bool IsSnmpCommunitiesKey(string keyPath) =>
         keyPath.Contains(@"\SNMP\Parameters\ValidCommunities", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Ersatz für den <paramref name="number"/>-ten geheimen Wertnamen, wie ihn der Sammler schreibt.</summary>
+    internal static string RedactedName(int number) => "redacted-" + number.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Schwärzt den Wert eines <c>reg:</c>-Eintrags erneut. Gibt null zurück, wenn nichts zu tun war (der Eintrag bleibt
@@ -55,8 +69,8 @@ internal static class Secrets
         foreach (var property in values.EnumerateObject())
         {
             index++;
-            if (snmp && property.Name != "redacted-" + index.ToString(CultureInfo.InvariantCulture)) needed = true;
-            if (ShouldRedact(property.Name, TypeOf(property.Value)) && !IsRedacted(property.Value)) needed = true;
+            if (snmp && property.Name != RedactedName(index)) needed = true;
+            if (ShouldRedact(keyPath, property.Name, TypeOf(property.Value)) && !IsRedacted(property.Value)) needed = true;
         }
         if (!needed) return null;
         return Model.JsonValues.Build(w =>
@@ -72,9 +86,8 @@ internal static class Secrets
                     foreach (var property in values.EnumerateObject())
                     {
                         n++;
-                        var name = snmp ? "redacted-" + n.ToString(CultureInfo.InvariantCulture) : property.Name;
-                        w.WritePropertyName(name);
-                        if (ShouldRedact(property.Name, TypeOf(property.Value)) && !IsRedacted(property.Value)) WriteRedacted(w, property.Value);
+                        w.WritePropertyName(snmp ? RedactedName(n) : property.Name);
+                        if (ShouldRedact(keyPath, property.Name, TypeOf(property.Value)) && !IsRedacted(property.Value)) WriteRedacted(w, property.Value);
                         else property.Value.WriteTo(w);
                     }
                     w.WriteEndObject();

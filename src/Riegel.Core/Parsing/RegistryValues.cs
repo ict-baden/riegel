@@ -244,9 +244,8 @@ internal sealed class RegKeyData(string path)
         int n = 0;
         foreach (var (name, value) in Values)
         {
-            var effectiveName = snmp ? "redacted-" + (++n).ToString(CultureInfo.InvariantCulture) : name;
-            w.WritePropertyName(effectiveName);
-            var effective = !value.Redacted && Secrets.ShouldRedact(name, value.Type) ? RegValue.RedactedValue(value.Type, value.IsEmpty) : value;
+            w.WritePropertyName(snmp ? Secrets.RedactedName(++n) : name);
+            var effective = !value.Redacted && Secrets.ShouldRedact(Path, name, value.Type) ? RegValue.RedactedValue(value.Type, value.IsEmpty) : value;
             effective.WriteTo(w, maxStringChars);
         }
         w.WriteEndObject();

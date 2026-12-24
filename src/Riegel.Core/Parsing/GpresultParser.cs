@@ -232,26 +232,103 @@ internal static class GpresultParser
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(property, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
 
     /// <summary>
-    /// Schwärzt im XML die Daten von <c>RegistrySetting</c>-Werten mit geheimem Namen (spec 7.3). Gibt null zurück, wenn
-    /// nichts zu tun war (der Text bleibt dann unverändert).
+    /// Schwärzt im XML, was Riegel nicht braucht und geheim sein kann (spec 7.3). Gibt null zurück, wenn nichts zu tun war
+    /// (der Text bleibt dann unverändert).
+    /// <list type="bullet">
+    /// <item><c>RegistrySetting</c>: Daten geheimer Werte, Namen und Texte unter ValidCommunities (SNMP).</item>
+    /// <item><c>Properties</c> der Gruppenrichtlinien-Einstellungen (Registry, Umgebungsvariablen, INI-Dateien): <c>value</c>,
+    /// wenn <c>name</c> oder <c>property</c> geheim klingt; dazu jedes Attribut wie <c>cpassword</c>. Form nach [MS-GPPREF],
+    /// nicht an einer echten Domäne geprüft.</item>
+    /// <item><c>Policy</c> (administrative Vorlagen): Texte und Listen, deren Beschriftung geheim klingt. Den Registry-Namen
+    /// nennt das XML dort nicht.</item>
+    /// </list>
     /// </summary>
     internal static string? Redact(string xml, string source, long maxChars)
     {
         var document = Load(xml, source, maxChars);
         bool changed = false;
-        foreach (var value in document.Descendants().Where(e => e.Name.LocalName == "Value" && e.Parent?.Name.LocalName == "RegistrySetting"))
+        int communities = 0;
+        foreach (var element in document.Descendants().ToList())
         {
-            var name = Text(Child(value, "Name"));
-            if (name is null || !Secrets.IsSecretName(name)) continue;
-            // Zahlen (Number) sind Schalter, keine Geheimnisse (siehe Secrets)
-            foreach (var data in value.Elements().Where(e => e.Name.LocalName is not ("Name" or "Number")).ToList())
+            foreach (var attribute in element.Attributes().Where(a => !a.IsNamespaceDeclaration && Secrets.IsSecretName(a.Name.LocalName)).ToList())
+                Set(attribute, "");
+            switch (element.Name.LocalName)
             {
-                if (data.IsEmpty || data.Value.Length == 0) continue;
-                data.RemoveNodes();
-                changed = true;
+                case "RegistrySetting":
+                    RedactSetting(element);
+                    break;
+                case "Properties":
+                    RedactPreference(element);
+                    break;
+                case "Policy":
+                    RedactPolicy(element);
+                    break;
             }
         }
         if (!changed) return null;
         return (document.Declaration is { } declaration ? declaration + "\n" : "") + document.ToString(SaveOptions.DisableFormatting);
+
+        void RedactSetting(XElement setting)
+        {
+            bool snmp = Secrets.IsSnmpCommunitiesKey(@"\" + Text(Child(setting, "KeyPath")));
+            foreach (var value in Children(setting, "Value"))
+            {
+                if (Child(value, "Name") is not { } nameElement || Text(nameElement) is not { } name) continue;
+                // Zahlen (Number) sind Schalter, keine Geheimnisse (siehe Secrets)
+                if (snmp || Secrets.IsSecretName(name))
+                    foreach (var data in value.Elements().Where(e => e.Name.LocalName is not ("Name" or "Number")).ToList()) Clear(data);
+                if (snmp) SetText(nameElement, Secrets.RedactedName(++communities));
+            }
+        }
+
+        void RedactPreference(XElement properties)
+        {
+            if ((Attribute(properties, "name") ?? Attribute(properties, "property")) is not { } nameAttribute) return;
+            bool snmp = Secrets.IsSnmpCommunitiesKey(@"\" + Attribute(properties, "key")?.Value);
+            if (!snmp && !Secrets.IsSecretName(nameAttribute.Value)) return;
+            if (Attribute(properties, "type")?.Value is not ("REG_DWORD" or "REG_QWORD"))
+            {
+                if (Attribute(properties, "value") is { } value) Set(value, "");
+                foreach (var values in Children(properties, "Values")) Clear(values);
+            }
+            if (snmp) Set(nameAttribute, Secrets.RedactedName(++communities));
+            // Das Element darüber wiederholt den Namen, bei Umgebungsvariablen in status auch den Wert („NAME = Wert“)
+            if (properties.Parent is not { } item) return;
+            if (snmp && Attribute(item, "name") is { } title) Set(title, nameAttribute.Value);
+            if (Attribute(item, "status") is { } status) Set(status, nameAttribute.Value);
+        }
+
+        void RedactPolicy(XElement policy)
+        {
+            static bool Secret(XElement? label) => Text(label) is { } text && Secrets.IsSecretLabel(text);
+            bool all = Secret(Child(policy, "Name")) || Secret(Child(policy, "Category"));
+            foreach (var part in policy.Elements().Where(e => e.Name.LocalName is "EditText" or "ListBox" or "MultiText"))
+                if (all || Secret(Child(part, "Name")))
+                    foreach (var value in Children(part, "Value")) Clear(value);
+        }
+
+        void Clear(XElement element)
+        {
+            if (element.IsEmpty || element.Value.Length == 0) return;
+            element.RemoveNodes();
+            changed = true;
+        }
+
+        void SetText(XElement element, string text)
+        {
+            if (element.Value == text) return;
+            element.Value = text;
+            changed = true;
+        }
+
+        void Set(XAttribute attribute, string text)
+        {
+            if (attribute.Value == text) return;
+            attribute.Value = text;
+            changed = true;
+        }
     }
+
+    private static XAttribute? Attribute(XElement element, string localName) =>
+        element.Attributes().FirstOrDefault(a => !a.IsNamespaceDeclaration && a.Name.LocalName == localName);
 }

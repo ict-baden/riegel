@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Riegel.Core.Catalogue;
 using Riegel.Core.Evaluation;
 using Riegel.Core.Model;
+using Riegel.Core.Parsing;
 
 namespace Riegel.Core.Evidence;
 
@@ -36,6 +37,9 @@ internal sealed partial class EngineChanges(IReadOnlyList<EngineChange> changes)
             Field: AccountPolicyField.MaxPwAgeDays or AccountPolicyField.LockoutDurationMin,
             Op: CheckOperator.Eq or CheckOperator.Ne or CheckOperator.In or CheckOperator.NotIn,
         } a && PolicyExpected.Unlimited(a.Expected)),
+        // Kunden-Baselines: Unter ValidCommunities (SNMP) schwärzt der Leser Namen und Texte, ein einzelner Wert ist nicht prüfbar
+        new("1.1.0", c => c is RegistryCheck r && Secrets.IsSnmpCommunitiesKey(r.Key)),
+        new("1.1.0", c => c is RegistryEffectiveCheck e && e.Sources.Any(s => Secrets.IsSnmpCommunitiesKey(s.Key))),
     ]);
 
     public IReadOnlyList<EngineChange> Changes { get; } = changes;

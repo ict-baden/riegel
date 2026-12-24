@@ -136,6 +136,10 @@ internal static class GpoBackupReader
             var key = e.MachineKey;
             switch (e.Kind)
             {
+                // Geheime Werte schwärzt der Leser in jedem Export: nicht prüfbar, und der Sollwert stünde lesbar in der Baseline und in jedem Bericht
+                case PolEntryKind.Value when Secrets.ShouldRedact(key, e.ValueName, RegTypes.Name(e.Type)) || Secrets.IsSnmpCommunitiesKey(key):
+                case PolEntryKind.DeleteValue or PolEntryKind.DeleteValues when Secrets.IsSnmpCommunitiesKey(key):
+                    break;
                 case PolEntryKind.Value:
                     RegValue value;
                     try
@@ -221,6 +225,8 @@ internal static class GpoBackupReader
         if (cut <= 8 || SeceditParser.SplitRegistryValue(raw) is not { } rv) return null;
         var key = @"HKLM\" + path[8..cut];
         var name = path[(cut + 1)..];
+        // Wie bei Registry.pol: geheime Werte sind nicht prüfbar und gehören in keine Baseline
+        if (Secrets.ShouldRedact(key, name, RegTypes.Name((uint)rv.Type)) || Secrets.IsSnmpCommunitiesKey(key)) return null;
         var data = rv.Value.Trim();
         RegValueType type;
         System.Text.Json.JsonElement expected;
