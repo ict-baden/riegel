@@ -8,6 +8,7 @@ using PdfSharp.Pdf.IO;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
 using Riegel.Core.Reports.Pdf;
+using Riegel.Core.Resources;
 using Riegel.Core.Samples;
 using Riegel.Tests.TestSupport;
 using static Riegel.Tests.Reports.Pdf.PdfTest;
@@ -394,6 +395,22 @@ public sealed class ReportPdfTests : IDisposable
         Assert.DoesNotContain("A.2 ", text);
         Assert.Contains("Läufen 20261018T090000Z-a1b2c3.", text.Replace("\n", " "));
         Assert.True(PageCount(path) > 5);
+    }
+
+    /// <summary>Fehlt kein Bereich (z. B. nur ohne Administratorrechte erfasst), entfällt der Halbsatz statt „Fehlende Bereiche: –“.</summary>
+    [PdfTheory]
+    [InlineData("de", "Fehlende Bereiche")]
+    [InlineData("en", "Missing areas")]
+    [InlineData("zh-Hans", "缺失的部分")]
+    public void Unvollständige_Prüfung_ohne_leere_Bereichsliste(string language, string words)
+    {
+        var data = Data(language);
+        var text = Text(Writer().BuildReport(data));
+        Assert.Contains(words, text, StringComparison.Ordinal);
+        var none = data with { Banners = [.. data.Banners.Select(b => b.Kind == BannerKind.IncompleteCheck ? b with { Areas = [] } : b)] };
+        text = Text(Writer().BuildReport(none));
+        Assert.Contains(PdfStrings.ResourceManager.GetString("Banner_Incomplete_NoAreas", new System.Globalization.CultureInfo(language))![^12..], text.Replace("\n", " "), StringComparison.Ordinal);
+        Assert.DoesNotContain(words, text, StringComparison.Ordinal);
     }
 
     [PdfFact]

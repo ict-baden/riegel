@@ -116,6 +116,9 @@
   <data name="Banner_Incomplete_Detail" xml:space="preserve">
     <value>Postes concernés : {0}. Domaines manquants : {1}. Les valeurs apparaissent en gris ; une valeur élevée sur une fraction des règles ne permet aucune conclusion.</value>
   </data>
+  <data name="Banner_Incomplete_NoAreas" xml:space="preserve">
+    <value>Postes concernés : {0}. Les valeurs apparaissent en gris ; une valeur élevée sur une fraction des règles ne permet aucune conclusion.</value>
+  </data>
   <data name="Banner_PreTranslation_Detail" xml:space="preserve">
     <value>Les textes de ce document ont été traduits automatiquement et n'ont pas encore été relus par un locuteur natif ; la version allemande ou anglaise fait foi.</value>
   </data>

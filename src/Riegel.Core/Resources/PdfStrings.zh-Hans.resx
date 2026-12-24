@@ -116,6 +116,9 @@
   <data name="Banner_Incomplete_Detail" xml:space="preserve">
     <value>受影响的计算机：{0}。缺失的部分：{1}。数值以灰色显示；仅基于部分规则得出的高数值不能作为结论。</value>
   </data>
+  <data name="Banner_Incomplete_NoAreas" xml:space="preserve">
+    <value>受影响的计算机：{0}。数值以灰色显示；仅基于部分规则得出的高数值不能作为结论。</value>
+  </data>
   <data name="Banner_PreTranslation_Detail" xml:space="preserve">
     <value>本文档的文本为机器翻译，尚未经母语人士审核；以德文或英文版本为准。</value>
   </data>

@@ -32,7 +32,7 @@ public sealed class DocumentPdfTests : IDisposable
         }).ToList();
         var report = SampleData.Report();
         var top = Enumerable.Range(1, 5).Select(i => report.Findings[0] with { RuleId = $"NET-{i:D2}", Title = "SMBv1-Server deaktiviert und nicht mehr erreichbar" }).ToList();
-        return sample with { Language = language, Plants = rows, TopFindings = top, Banners = [.. report.Banners.Take(3)], PreTranslated = language is "es" or "fr" or "zh-Hans" };
+        return sample with { Language = language, Plants = rows, TopFindings = top, Banners = [.. report.Banners.Take(3).Select(b => b.Kind == BannerKind.IncompleteCheck ? b with { Areas = [.. RuleCategories.All.Take(5)] } : b)], PreTranslated = language is "es" or "fr" or "zh-Hans" };
     }
 
     [PdfTheory]

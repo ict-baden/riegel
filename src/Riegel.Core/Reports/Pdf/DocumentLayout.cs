@@ -706,7 +706,7 @@ internal abstract class DocumentLayout
         return banner.Kind switch
         {
             BannerKind.IncompleteCheck => (T.F("Banner_Incomplete", T.Percent(banner.CheckedShare)),
-                T.F("Banner_Incomplete_Detail", hosts, areas.Length == 0 ? T.Dash : areas), true),
+                areas.Length == 0 ? T.F("Banner_Incomplete_NoAreas", hosts) : T.F("Banner_Incomplete_Detail", hosts, areas), true),
             BannerKind.StaleSnapshot => (T.F("Banner_StaleSnapshot", T.Number(banner.AgeDays)), T.F("Banner_Hosts", hosts), true),
             BannerKind.StaleCatalogue => (T.T("Banner_StaleCatalogue"), banner.AgeDays is { } age ? T.F("Banner_StaleCatalogue_Detail", T.Number(age)) : null, true),
             BannerKind.PreTranslation => (PreTranslationLine(), null, true),

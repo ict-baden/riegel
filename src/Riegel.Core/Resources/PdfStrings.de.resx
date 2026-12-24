@@ -115,6 +115,9 @@
   <data name="Banner_Incomplete_Detail" xml:space="preserve">
     <value>Betroffene Rechner: {0}. Fehlende Bereiche: {1}. Die Werte sind grau dargestellt; ein hoher Wert auf einem Bruchteil der Regeln ist keine Aussage.</value>
   </data>
+  <data name="Banner_Incomplete_NoAreas" xml:space="preserve">
+    <value>Betroffene Rechner: {0}. Die Werte sind grau dargestellt; ein hoher Wert auf einem Bruchteil der Regeln ist keine Aussage.</value>
+  </data>
   <data name="Banner_PreTranslation_Detail" xml:space="preserve">
     <value>Die Texte dieses Dokuments sind maschinell übersetzt und noch nicht von Muttersprachlern geprüft; maßgeblich ist die deutsche oder englische Fassung.</value>
   </data>

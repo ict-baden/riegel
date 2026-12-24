@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
+using Riegel.Core.ReportBuilding;
 
 namespace Riegel.Core.Reports.Pdf;
 
@@ -41,10 +42,11 @@ internal static class MachineView
         bool incomplete = (m.Flags & RunFlags.Incomplete) != 0 || s.CheckedShare < 90 || !m.Collection.IsAdmin;
         var score = new ScoreView(dc ? null : s.Score, dc ? null : s.Documented, s.CheckedShare, incomplete,
             m.Categories.Any(c => c.Capped));
-        var banners = d.Banners.Where(b => b.Hosts.Count == 0 || Affects(b.Hosts))
+        // Prüfumfang und fehlende Bereiche sind die dieses Rechners, nicht die der Anlage
+        var banners = d.Banners.Where(b => b.Kind != BannerKind.IncompleteCheck && (b.Hosts.Count == 0 || Affects(b.Hosts)))
             .Select(b => b.Hosts.Count == 0 ? b : b with { Hosts = [host] }).ToList();
-        if (incomplete && banners.All(b => b.Kind != BannerKind.IncompleteCheck))
-            banners.Insert(0, new Banner(BannerKind.IncompleteCheck, s.CheckedShare, [host], null, []));
+        if (incomplete)
+            banners.Insert(0, new Banner(BannerKind.IncompleteCheck, s.CheckedShare, [host], null, MissingAreas.Of(m.Results.Select(r => (r.Result, r.Category)))));
 
         var header = d.Header with { Hosts = [host] };
         var signOff = d.SignOff with { RunIds = [m.RunId] };

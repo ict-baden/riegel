@@ -115,6 +115,10 @@
   <data name="Banner_Incomplete_Detail" xml:space="preserve">
     <value>Affected machines: {0}. Missing areas: {1}. Values are shown in grey; a high value on a fraction of the rules is no headline.</value>
   </data>
+  <data name="Banner_Incomplete_NoAreas" xml:space="preserve">
+    <value>Affected machines: {0}. Values are shown in grey; a high value on a fraction of the rules is no headline.</value>
+    <comment>like Banner_Incomplete_Detail when no area is missing (e.g. only not collected as administrator)</comment>
+  </data>
   <data name="Banner_PreTranslation_Detail" xml:space="preserve">
     <value>The texts of this document were machine-translated and have not yet been reviewed by a native speaker; the German or English version is authoritative.</value>
   </data>

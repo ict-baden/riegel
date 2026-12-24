@@ -119,13 +119,7 @@ internal sealed partial class ReportDataBuilder(RiegelServices services, ICatalo
         List<string> Hosts(RunFlags flag) => [.. runs.Where(x => (x.Flags & flag) != 0).Select(x => x.HostName)];
         if (incomplete)
         {
-            var affected = runs.Where(x => (x.Flags & RunFlags.Incomplete) != 0).ToList();
-            var areas = (affected.Count > 0 ? affected : runs).SelectMany(x => x.Results)
-                .Where(x => x.RuleSetId == ScoreCalculator.OwnRuleSet && x.Status == ResultStatus.NotCheckable)
-                .GroupBy(x => ScoreCalculator.CategoryOf(x, cat))
-                .OrderByDescending(g => g.Count()).ThenBy(g => IndexOf(g.Key))
-                .Select(g => g.Key).ToList();
-            banners.Add(new Banner(BannerKind.IncompleteCheck, share, [.. affected.Select(x => x.HostName)], null, areas));
+            banners.Add(new Banner(BannerKind.IncompleteCheck, share, Hosts(RunFlags.Incomplete), null, MissingAreas.Of([.. runs.Select(x => (x, cat))])));
         }
         var stale = runs.Where(x => (x.Flags & RunFlags.StaleSnapshot) != 0).ToList();
         if (stale.Count > 0)
@@ -141,7 +135,7 @@ internal sealed partial class ReportDataBuilder(RiegelServices services, ICatalo
         return banners;
     }
 
-    private static int IndexOf(string category)
+    internal static int IndexOf(string category)
     {
         for (int i = 0; i < RuleCategories.All.Count; i++)
             if (RuleCategories.All[i] == category) return i;
@@ -381,7 +375,8 @@ internal sealed partial class ReportDataBuilder(RiegelServices services, ICatalo
         if (incompleteHosts.Count > 0 || rows.Any(x => x.Incomplete))
         {
             var totals = ScoreCalculator.Totals.Sum(allRuns.Select(x => ScoreCalculator.Totals.Of(x.Run.Results, x.Catalogue)));
-            banners.Add(new Banner(BannerKind.IncompleteCheck, totals.CheckedShare, incompleteHosts, null, []));
+            banners.Add(new Banner(BannerKind.IncompleteCheck, totals.CheckedShare, incompleteHosts, null,
+                MissingAreas.Of([.. allRuns.Select(x => (x.Run, x.Catalogue))], MissingAreas.SummaryMax)));
         }
         if (staleHosts.Count > 0) banners.Add(new Banner(BannerKind.StaleSnapshot, null, staleHosts, staleAge, []));
         var released = catalogues.Count > 0 ? catalogues.Min(c => c.ReleasedOn) : (catalogue ?? services.Catalogue.LoadEmbedded()).ReleasedOn;

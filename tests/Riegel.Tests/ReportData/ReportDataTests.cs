@@ -116,6 +116,27 @@ public sealed class ReportDataTests : IClassFixture<ReportDataTests.Fixture>
         Assert.Equal(0, M("M-0003").OpenCount);
     }
 
+    /// <summary>
+    /// Übersicht und Rechnerbericht nannten „Fehlende Bereiche: –“, obwohl der Anlagenbericht sie kennt; im Rechnerbericht
+    /// standen dazu Prüfumfang und Bereiche der ganzen Anlage.
+    /// </summary>
+    [Fact]
+    public void Fehlende_Bereiche_auch_in_Uebersicht_und_Rechnerbericht()
+    {
+        var summary = _f.Rig.Builder.BuildSummary([_f.Rig.Plant.Plant], Today, "de").Banners.Single(b => b.Kind == BannerKind.IncompleteCheck);
+        Assert.Equal(["audit", "accounts"], summary.Areas);
+        foreach (var machine in Data.Machines)
+        {
+            var banners = Core.Reports.Pdf.MachineView.For(Data, machine).Banners.Where(b => b.Kind == BannerKind.IncompleteCheck).ToList();
+            if ((machine.Flags & RunFlags.Incomplete) == 0) { Assert.Empty(banners); continue; }
+            var banner = Assert.Single(banners);
+            Assert.Equal([machine.HostName], banner.Hosts);
+            Assert.Equal(machine.Summary.CheckedShare, banner.CheckedShare);
+            Assert.Equal(machine.Results.Where(r => r.Result.Status == ResultStatus.NotCheckable).Select(r => r.Category).Distinct().Order(StringComparer.Ordinal),
+                banner.Areas.Order(StringComparer.Ordinal));
+        }
+    }
+
     [Fact]
     public void Banner_nach_spec_2_4_und_2_8()
     {

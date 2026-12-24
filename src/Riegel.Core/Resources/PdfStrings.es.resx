@@ -116,6 +116,9 @@
   <data name="Banner_Incomplete_Detail" xml:space="preserve">
     <value>Equipos afectados: {0}. Áreas que faltan: {1}. Los valores se muestran en gris; un valor alto calculado sobre una fracción de las reglas no es significativo.</value>
   </data>
+  <data name="Banner_Incomplete_NoAreas" xml:space="preserve">
+    <value>Equipos afectados: {0}. Los valores se muestran en gris; un valor alto calculado sobre una fracción de las reglas no es significativo.</value>
+  </data>
   <data name="Banner_PreTranslation_Detail" xml:space="preserve">
     <value>Los textos de este documento se tradujeron automáticamente y aún no los ha revisado un hablante nativo; la versión alemana o inglesa es la que prevalece.</value>
   </data>
