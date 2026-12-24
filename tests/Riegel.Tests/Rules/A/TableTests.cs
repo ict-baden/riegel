@@ -110,7 +110,7 @@ public sealed partial class TableTests
         {
             var label = $"{b.Build} ({b.Name})";
             if (!b.Source.StartsWith("https://learn.microsoft.com/en-us/windows/release-health/", StringComparison.Ordinal)) problems.Add($"{label}: Quelle {b.Source}");
-            if (b.Seen != Seen) problems.Add($"{label}: gesehen {b.Seen}");
+            if (b.Seen != table.Builds[0].Seen) problems.Add($"{label}: gesehen {b.Seen}, andere {table.Builds[0].Seen}");
             if (b.Releases.Count == 0) problems.Add($"{label}: keine Updates");
             for (var i = 1; i < b.Releases.Count; i++)
             {
@@ -121,7 +121,7 @@ public sealed partial class TableTests
             {
                 if (r.Kb is { } kb && !KbPattern().IsMatch(kb)) problems.Add($"{label}: KB {kb}");
                 if (r.Kind is { } kind && kind is not ("B" or "D" or "OOB")) problems.Add($"{label}: Art {kind}");
-                if (r.Date > Seen) problems.Add($"{label}: UBR {r.Ubr} liegt in der Zukunft");
+                if (r.Date > b.Seen) problems.Add($"{label}: UBR {r.Ubr} liegt in der Zukunft");
             }
         }
         foreach (var dup in table.Builds.GroupBy(b => (b.Build, b.Name)).Where(g => g.Count() > 1)) problems.Add($"{dup.Key}: doppelt");
@@ -131,18 +131,20 @@ public sealed partial class TableTests
     [Fact]
     public void Build_Tabelle_deckt_die_letzten_24_Monate_ohne_Luecke_ab()
     {
-        // Unterstützte Builds: von Oktober 2024 (oder dem ersten Update des Builds) bis zum Patchday 2026-10-13, ohne
+        // Unterstützte Builds: von Oktober 2024 (oder dem ersten Update des Builds) bis zum jüngsten Patchday der Tabelle, ohne
         // eine Lücke von mehr als einem Patchzyklus (62 Tage zwischen zwei Einträgen).
         var problems = new List<string>();
         var windowStart = new DateOnly(2024, 10, 18);
-        foreach (var build in new[] { 14393, 17763, 19044, 19045, 20348, 22631, 26100, 26200 })
+        var patchday = RuleData.Builds.Builds.SelectMany(b => b.Releases).Where(r => r.Kind == "B").Max(r => r.Date);
+        Assert.True(patchday >= new DateOnly(2026, 12, 8), $"Tabelle endet am {patchday}");
+        foreach (var build in new[] { 14393, 17763, 19044, 19045, 20348, 26100, 26200, 26300, 28000 })
         {
             foreach (var b in RuleData.Builds.Builds.Where(b => b.Build == build))
             {
                 var label = $"{b.Build} ({b.Name})";
-                if (b.Releases[^1].Date != new DateOnly(2026, 10, 13)) problems.Add($"{label}: letztes Update {b.Releases[^1].Date}, erwartet 2026-10-13");
+                if (b.Releases.Last(r => r.Kind == "B").Date != patchday) problems.Add($"{label}: letztes Update {b.Releases[^1].Date}, Patchday war {patchday}");
                 var dates = b.Releases.Select(r => r.Date).OrderBy(d => d).ToList();
-                if (dates[0] > windowStart && build is 14393 or 17763 or 19044 or 19045 or 20348 or 22631)
+                if (dates[0] > windowStart && build is 14393 or 17763 or 19044 or 19045 or 20348)
                     problems.Add($"{label}: erstes Update {dates[0]} – weniger als 24 Monate");
                 for (var i = 1; i < dates.Count; i++)
                     if (dates[i].DayNumber - dates[i - 1].DayNumber > 62) problems.Add($"{label}: Lücke {dates[i - 1]} bis {dates[i]}");

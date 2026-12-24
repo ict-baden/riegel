@@ -652,7 +652,8 @@ add("TTIM",
     rule("TTIM-02", ("days since last cumulative update", "Tage seit dem letzten kumulativen Update"), {"type": "updateAge", "maxDays": 35}, [
         vec("current", "pass", {}, m=machine(build=99001, ubr=300)),
         vec("65 days old", "fail", {}, m=machine(build=99001, ubr=100)),
-        vec("newer than the table", "notCheckable", {QFE: ok(rows({"HotFixID": "KB0000009", "InstalledOn": "2026-10-13T00:00:00Z"}))}, m=machine(build=99001, ubr=400)),
+        vec("newer than the table, last entry 2 days old", "pass", {QFE: st("notCollected")}, m=machine(build=99001, ubr=400)),
+        vec("newer than the table, last entry 65 days old", "notCheckable", {QFE: ok(rows({"HotFixID": "KB0000009", "InstalledOn": "2026-10-13T00:00:00Z"}))}, m=machine(build=99002, ubr=400)),
         vec("older than the oldest entry", "fail", {}, m=machine(build=99001, ubr=50)),
         vec("between entries, at most 37 days: undecided, QFE recent is no proof", "notCheckable", {QFE: ok(rows({"HotFixID": "KB0000009", "InstalledOn": "2026-10-10T00:00:00Z"}))}, m=machine(build=99001, ubr=250)),
         vec("between entries, QFE not collected", "notCheckable", {QFE: st("notCollected")}, m=machine(build=99001, ubr=250)),
@@ -940,6 +941,8 @@ TABLES = {
             {"ubr": 100, "date": "2026-08-11", "kb": "KB0000100", "kind": "B"},
             {"ubr": 200, "date": "2026-09-08", "kb": "KB0000200", "kind": "B"},
             {"ubr": 300, "date": "2026-10-13", "kb": "KB0000300", "kind": "B"}], "source": SRC + "/builds", "seen": SEEN},
+        {"build": 99002, "name": "Testsystem B", "releases": [
+            {"ubr": 100, "date": "2026-08-11", "kb": "KB0000100", "kind": "B"}], "source": SRC + "/builds", "seen": SEEN},
     ]},
     "capabilities/test.json": {"schema": "riegel.capabilities/1", "capabilities": [
         {"capability": "testFeature", "exists": [{"os": "client", "minBuild": 22000}, {"os": "server", "minBuild": 20348}], "source": SRC + "/capability", "seen": SEEN},

@@ -41,7 +41,7 @@
     <value>Schutzfunktion {0} gibt es auf diesem Betriebssystem nicht</value>
   </data>
   <data name="Detail_CatalogueTooOld" xml:space="preserve">
-    <value>Update {0}.{1} ist neuer als die Build-Tabelle – Regelwerk zu alt</value>
+    <value>Update {0}.{1} ist neuer als der letzte Stand, den Riegel für diesen Build kennt (veröffentlicht am {2}); sein Alter ist nicht bestimmbar – Riegel aktualisieren</value>
   </data>
   <data name="Detail_ClockSuspect" xml:space="preserve">
     <value>Uhr des Zielrechners unplausibel – Alter nicht prüfbar</value>
@@ -134,7 +134,7 @@
     <value>Bedingung nicht erfüllt: {0} = {1}</value>
   </data>
   <data name="Detail_NaDc" xml:space="preserve">
-    <value>Domänencontroller – Regelwerk 2026.10.1 ist nicht für Domänencontroller ausgelegt</value>
+    <value>Domänencontroller – Regelwerk {0} ist nicht für Domänencontroller ausgelegt</value>
   </data>
   <data name="Detail_NaDomainJoined" xml:space="preserve">
     <value>Rechner ist Domänenmitglied; die Regel gilt für Einzelrechner</value>

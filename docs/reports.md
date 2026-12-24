@@ -174,7 +174,7 @@ export SHA-256, whether the `.sha256` sidecar matches (red when missing or diffe
 | `PreTranslation` | "Machine pre-translation – not reviewed" (es, fr, zh-Hans) |
 | `ExperimentalGpoAttribution` | "Source: domain GPO (not tested in a real domain)" |
 | `ClockSuspect` | "Implausible clock: age-based results are not checkable" |
-| `DomainController` | "Domain controllers: not scored – catalogue 2026.10.1 is not designed for domain controllers" (*Domänencontroller: nicht bewertet*) |
+| `DomainController` | "Domain controllers: not rated – the catalogue is not designed for domain controllers" (*Domänencontroller: nicht bewertet*) |
 
 The pre-translation banner follows the language the document is actually written in, not the data: it appears for
 es, fr and zh-Hans and never for en and de, even if the data contains it.

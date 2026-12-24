@@ -42,7 +42,7 @@
     <value>La función de protección {0} no existe en este sistema operativo</value>
   </data>
   <data name="Detail_CatalogueTooOld" xml:space="preserve">
-    <value>La actualización {0}.{1} es más reciente que la tabla de compilaciones: catálogo demasiado antiguo</value>
+    <value>La actualización {0}.{1} es más reciente que la última que Riegel conoce para esta compilación (publicada el {2}); no se puede determinar su antigüedad: actualice Riegel</value>
   </data>
   <data name="Detail_ClockSuspect" xml:space="preserve">
     <value>Reloj del equipo de destino poco plausible: antigüedad no comprobable</value>
@@ -135,7 +135,7 @@
     <value>Condición no cumplida: {0} = {1}</value>
   </data>
   <data name="Detail_NaDc" xml:space="preserve">
-    <value>Controlador de dominio: el catálogo 2026.10.1 no está diseñado para controladores de dominio</value>
+    <value>Controlador de dominio: el catálogo {0} no está diseñado para controladores de dominio</value>
   </data>
   <data name="Detail_NaDomainJoined" xml:space="preserve">
     <value>El equipo está unido a un dominio; la regla se aplica a equipos independientes</value>

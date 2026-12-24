@@ -181,9 +181,27 @@
           "expect": "fail"
         },
         {
-          "name": "newer than the table",
+          "name": "newer than the table, last entry 2 days old",
           "machine": {
             "build": 99001,
+            "ubr": 400,
+            "edition": "Professional",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 0,
+            "isAdmin": true
+          },
+          "items": {
+            "wmi:root\\cimv2:Win32_QuickFixEngineering": {
+              "status": "notCollected"
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "newer than the table, last entry 65 days old",
+          "machine": {
+            "build": 99002,
             "ubr": 400,
             "edition": "Professional",
             "installationType": "Client",

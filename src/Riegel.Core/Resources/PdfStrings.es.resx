@@ -102,7 +102,7 @@
     <value>Reloj no plausible: los resultados basados en la antigüedad no son verificables</value>
   </data>
   <data name="Banner_DomainController" xml:space="preserve">
-    <value>Controladores de dominio: sin valorar – el catálogo 2026.10.1 no está diseñado para controladores de dominio</value>
+    <value>Controladores de dominio: sin valorar – el catálogo no está diseñado para controladores de dominio</value>
   </data>
   <data name="Banner_ExperimentalGpo" xml:space="preserve">
     <value>Fuente: GPO de dominio (no probado en un dominio real)</value>
@@ -816,7 +816,7 @@
     <value>El resultado describe el estado en el momento de la recopilación; los cambios posteriores solo se ven en una nueva ejecución.</value>
   </data>
   <data name="Method_Limit_Dc" xml:space="preserve">
-    <value>Controladores de dominio: el catálogo 2026.10.1 no está diseñado para controladores de dominio; se enumeran pero no se valoran.</value>
+    <value>Controladores de dominio: el catálogo no está diseñado para controladores de dominio; se enumeran pero no se valoran.</value>
   </data>
   <data name="Method_Limit_Gpo" xml:space="preserve">
     <value>La atribución a GPO de dominio es experimental: aún no se ha probado en un dominio real.</value>
@@ -1176,7 +1176,7 @@
     <value>Valores por categoría</value>
   </data>
   <data name="Summary_DomainControllers" xml:space="preserve">
-    <value>Controladores de dominio: {0} – sin valorar (el catálogo 2026.10.1 no está diseñado para controladores de dominio).</value>
+    <value>Controladores de dominio: {0} – sin valorar (el catálogo no está diseñado para controladores de dominio).</value>
   </data>
   <data name="Summary_Heading" xml:space="preserve">
     <value>Resumen para la dirección</value>

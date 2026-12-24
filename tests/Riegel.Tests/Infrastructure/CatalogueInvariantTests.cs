@@ -219,7 +219,8 @@ public sealed partial class CatalogueInvariantTests
         var header = RiegelJson.ReadFile<CatalogueDocument>(Path.Combine(RepoPaths.Rules, "catalogue.json"), 1024 * 1024);
         Assert.Equal(SchemaIds.Catalogue, header.Schema);
         Assert.Equal("riegel", header.Id);
-        Assert.Equal("2026.10.1", header.Version);
+        Assert.Matches(@"^\d{4}\.\d{2}(\.[1-9]\d*)?$", header.Version);
+        Assert.StartsWith(header.ReleasedOn.ToString("yyyy.MM", System.Globalization.CultureInfo.InvariantCulture), header.Version, StringComparison.Ordinal);
         Assert.True(header.ReleasedOn >= new DateOnly(2026, 10, 18), "releasedOn ist frühestens der Tag des Gerüsts");
         Assert.Null(header.Rules);
     }

@@ -20,8 +20,9 @@ public sealed class ReleasedPackTests
     /// <summary>Ergebnisse je Paket, die diese Version anders auswertet („Rechner: Regel“).</summary>
     private static readonly Dictionary<string, string[]> Expected = new(StringComparer.Ordinal)
     {
-        // 1.1.0: FW-11 zählt „alle Ports“ für fremde Programme, Dienste und Store-Apps nicht mehr
-        [Pack100] = ["HMI-NEU-01: FW-11", "RUNNER-11-ARM: FW-11", "RUNNER-2022: FW-11", "RUNNER-2025: FW-11"],
+        // 1.1.0: FW-11 zählt „alle Ports“ für fremde Programme, Dienste und Store-Apps nicht mehr; LIFE-02 wertet ein Update
+        // nach dem letzten Eintrag der Build-Tabelle als höchstens so alt wie dieser
+        [Pack100] = ["HMI-NEU-01: FW-11", "HMI-NEU-01: LIFE-02", "RUNNER-11-ARM: FW-11", "RUNNER-2022: FW-11", "RUNNER-2025: FW-11"],
     };
 
     private static string Folder => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evidence");

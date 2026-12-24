@@ -102,7 +102,7 @@
     <value>时钟不可信：基于时间的结果无法检查</value>
   </data>
   <data name="Banner_DomainController" xml:space="preserve">
-    <value>域控制器：未评分 – 目录 2026.10.1 并非为域控制器设计</value>
+    <value>域控制器：未评分 – 目录并非为域控制器设计</value>
   </data>
   <data name="Banner_ExperimentalGpo" xml:space="preserve">
     <value>来源：域 GPO（未在真实域中测试）</value>
@@ -816,7 +816,7 @@
     <value>结果描述的是采集时的状态；之后的更改只有在新的运行中才可见。</value>
   </data>
   <data name="Method_Limit_Dc" xml:space="preserve">
-    <value>域控制器：目录 2026.10.1 并非为域控制器设计；它们会被列出，但不评分。</value>
+    <value>域控制器：目录并非为域控制器设计；它们会被列出，但不评分。</value>
   </data>
   <data name="Method_Limit_Gpo" xml:space="preserve">
     <value>与域 GPO 的对应关系属于实验功能：尚未在真实域中测试。</value>
@@ -1176,7 +1176,7 @@
     <value>各类别数值</value>
   </data>
   <data name="Summary_DomainControllers" xml:space="preserve">
-    <value>域控制器：{0} – 未评分（目录 2026.10.1 并非为域控制器设计）。</value>
+    <value>域控制器：{0} – 未评分（目录并非为域控制器设计）。</value>
   </data>
   <data name="Summary_Heading" xml:space="preserve">
     <value>管理层摘要</value>

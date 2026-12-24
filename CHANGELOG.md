@@ -7,9 +7,15 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ## [Unveröffentlicht]
 
 ### Behoben
+- **LIFE-02 ist auf aktuellen Rechnern nicht mehr „nicht prüfbar“.** Die Build-Tabelle endete mit dem Patchday im Oktober; jeder danach aktualisierte Rechner war „neuer als die Build-Tabelle“. Ein Update nach dem letzten Eintrag gilt jetzt als höchstens so alt wie dieser („<=N“, erfüllt, solange das unter `updateMaxDays` liegt). Erst wenn auch der letzte Eintrag zu alt ist, bleibt die Regel „nicht prüfbar“, mit dem Hinweis, Riegel zu aktualisieren.
 - **FW-11 nennt nur noch Regeln, die RDP, SMB oder WinRM wirklich öffnen.** Bisher zählte jede eingehende Freigabe „alle Ports“ für irgendein Programm, einen Dienst oder eine Store-App: Auf den drei aufgezeichneten Rechnern waren das 71, 79 und 143 Zeilen und immer alle vier Ports, obwohl nur zwei Regeln Fernzugriff freigeben (Remotedesktop auf tcp/3389 und WinRM auf tcp/5986). Nennt eine Regel den Port, zählt sie weiterhin immer; bei „alle Ports“ oder einem Bereich nur, wenn sie für den Dienst dahinter gilt. Eine Regel aus Firewall-Dienst und Registry steht einmal da, mit dem lesbaren Namen. Einzelheiten und Grenzen in `docs/evaluation.md`. **Ausnahmen prüfen:** Der Istwert von FW-11 wird meist kürzer. Eine Ausnahme mit dem bisherigen Wert als `acceptedValue` passt dann nicht mehr (Kennzeichen „Wert weicht ab“) und muss neu freigegeben werden.
 - **`verify` für Pakete älterer Versionen:** Hat sich die Auswertung einer Regel seit der Riegel-Version des Pakets geändert, meldete `verify` ein unverändertes Paket als „abweichend“ (Exitcode 2, der Befund für Manipulation). Jetzt gibt es dafür den Status `engineChanged` mit Exitcode 1 „nicht nachgeprüft“ (RGL-0574): Er nennt jede betroffene Regel mit beiden Werten und die Version, mit der sie sich prüfen lässt. Weicht irgendetwas anderes ab, bleibt es bei Exitcode 2, und „reproduziert“ meldet `verify` nie, wenn ein Ergebnis abweicht. In `--format json` kommt die Liste `result.engineChanged` dazu.
 - **`--licenses` und Info-Seite:** Die Hinweise der .NET-Laufzeit verweisen auf ihren Eintrag „.NET 10 runtime“ statt auf „section 12“ (das ist WiX).
+
+### Regelwerk 2026.12
+- Build-Tabelle bis 11.12.2026 (66 Updates seit dem 13.10.2026, auch außerplanmäßige und Hotpatches) für Windows 10 1607 bis 22H2, Windows 11 23H2 bis 26H2 und 26H1 und Server 2016 bis 2025. Die Begründung von FW-11 nennt, welche Regeln für alle Ports zählen. Sonst sind die Regeln unverändert.
+- `tools/update-builds/update-builds.py` ergänzt die Tabelle aus den drei Release-Health-Seiten von Microsoft; `docs/development.md` beschreibt den monatlichen Schritt, und die CI warnt, wenn der jüngste Eintrag älter als 40 Tage ist.
+- Hinweise zu Domänencontrollern nennen im Bericht keine Katalogversion mehr; im Ergebnis steht die Version des Katalogs, mit dem ausgewertet wurde.
 
 ### Geändert
 - **.NET 10.0.16:** Die mitgelieferten Hinweise der .NET-Laufzeit und die Pakete `System.Management`, `System.CodeDom` und `System.Security.Cryptography.Pkcs` haben den Stand 10.0.16 (Sicherheitsupdate vom 08.12.2026). Riegel 1.0.0 enthält die Laufzeit 10.0.15.
@@ -22,9 +28,15 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ### English
 
 #### Fixed
+- **LIFE-02 is no longer "not checkable" on up-to-date machines.** The build table ended with the October Patch Tuesday, so every machine updated after it was "newer than the build table". An update after the last entry now counts as at most as old as that entry ("<=N", met as long as that is within `updateMaxDays`). Only when the last entry is too old as well does the rule stay "not checkable", with the advice to update Riegel.
 - **FW-11 lists only rules that really open RDP, SMB or WinRM.** Until now every inbound rule for "all ports" of any program, service or Store app counted: 71, 79 and 143 lines and always all four ports on the three recorded machines, although only two rules open remote access (Remote Desktop on tcp/3389 and WinRM on tcp/5986). A rule that names the port still always counts; a rule for all ports or a range only when it applies to the service behind the port. A rule found in the firewall service and in the registry is listed once, with its readable name. Details and limits in `docs/evaluation.md`. **Check your exceptions:** the actual value of FW-11 usually gets shorter. An exception whose `acceptedValue` is the old value then no longer matches (flag "value differs") and needs a new approval.
 - **`verify` for packs of earlier versions:** when the evaluation of a rule had changed since the Riegel version of a pack, `verify` called an unchanged pack a mismatch (exit code 2, the finding for a changed pack). There is now the status `engineChanged` with exit code 1 "not verified" (RGL-0574): it names every such rule with both values and the version to check it with. Any other difference stays exit code 2, and `verify` never says "reproduced" when a result differs. `--format json` adds the list `result.engineChanged`.
 - **`--licenses` and info page:** the notices of the .NET runtime refer to their entry ".NET 10 runtime" instead of "section 12" (which is WiX).
+
+#### Rule catalogue 2026.12
+- Build table up to 2026-12-11 (66 updates since 2026-10-13, including out-of-band updates and hotpatches) for Windows 10 1607 to 22H2, Windows 11 23H2 to 26H2 and 26H1, and Server 2016 to 2025. The rationale of FW-11 says which rules for all ports count. The rules are otherwise unchanged.
+- `tools/update-builds/update-builds.py` adds new updates from Microsoft's three release health pages; `docs/development.md` describes the monthly step, and the CI warns when the newest entry is older than 40 days.
+- Notes on domain controllers no longer name a catalogue version in the report; the result names the version of the catalogue it was evaluated with.
 
 #### Changed
 - **.NET 10.0.16:** the shipped notices of the .NET runtime and the packages `System.Management`, `System.CodeDom` and `System.Security.Cryptography.Pkcs` are at 10.0.16 (security update of 2026-12-08). Riegel 1.0.0 contains runtime 10.0.15.

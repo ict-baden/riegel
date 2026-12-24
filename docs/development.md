@@ -124,6 +124,7 @@ tools/SnapshotAnonymizer         anonymises runner recordings into fixtures
 tools/collect-builtin            collect-builtin.cmd (built-in commands)
 tools/readonly-proof             read-only proof (CI runners only)
 tools/screenshots, tools/banner  documentation images
+tools/update-builds              build table from the release health pages (monthly)
 installer/                       MSI (WiX 5)
 ```
 
@@ -363,6 +364,21 @@ Releases never depend on artifacts (the organisation's artifact storage may be f
    version and SHA-256; it has the eleven files with `SHA256SUMS.txt` and the SBOM (release-check); `THIRD-PARTY-NOTICES.txt`
    lists every shipped package; the build provenance verifies (`gh attestation verify <file> --repo ict-baden/riegel`);
    once signing is set up, `Get-AuthenticodeSignature` shows `Valid` for the programs and the MSI.
+
+### Monthly build table
+
+LIFE-02 compares the installed update with `rules/lifecycle/builds.json`. A machine updated after the last entry of the
+table can only be called current for `updateMaxDays` (35) after that entry; then the rule is not checkable for everybody
+who is up to date. So, every month after Patch Tuesday (second Tuesday) and once the release health pages list it:
+
+1. `python tools/update-builds/update-builds.py` – reads the three Microsoft pages and adds the new updates (also
+   out-of-band and hotpatch). It never changes an existing entry and stops when a page contradicts one.
+2. New `version` and `releasedOn` in `rules/catalogue.json`, the new line in `ReleasedCatalogues.cs` (`CatalogueLockTests`
+   prints it), the version in `README.md`, and [docs/rules.md](rules.md) again with `RuleTool rules-doc`.
+3. An entry in `CHANGELOG.md` and a patch release.
+
+The linux job of the CI warns when the newest entry is older than 40 days. It is only a warning: time passing must not
+block a release.
 
 **Catalogue versions.** Every change to the catalogue (rules, tables, the header) that reaches `main` is released
 through `latest`. It therefore needs a new `version` (`YYYY.MM`, or `YYYY.MM.N` for a further change in the same month)

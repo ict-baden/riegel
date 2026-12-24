@@ -22,6 +22,8 @@ internal static partial class ReleasedCatalogues
         ["2026.10"] = "17afec3c0c9ea3c0da569dd156b2ee7dcbae361ffb88c39ffdcd4fb5126142dc",
         // v0.1.2 (2026-10-21): NET-25 nimmt Domänencontroller aus, deutlicherer Hinweis für Server.
         ["2026.10.1"] = "e4ad34a04c3b6760eb5d93fbfe167959e63813f2be402e9ead838cb47725acce",
+        // Für 1.1.0 (2026-12-24): Build-Tabelle bis 2026-12-11, FW-11 erklärt Regeln für alle Ports.
+        ["2026.12"] = "90edd803b336256b555dd9ad97bff9af8365daeaabb08dabbcb6bbc25aa4b549",
     };
 
     /// <summary>SHA-256 der veröffentlichten Fassung <paramref name="id"/> <paramref name="version"/>; null, wenn unbekannt.</summary>

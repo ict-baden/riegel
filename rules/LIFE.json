@@ -379,10 +379,10 @@
           "expect": "fail"
         },
         {
-          "name": "Revision newer than the table (catalogue too old)",
+          "name": "Windows 11 22H2: revision newer than the last update of the table, which is itself older than 35 days",
           "machine": {
-            "build": 26100,
-            "ubr": 99999,
+            "build": 22621,
+            "ubr": 6061,
             "edition": "Professional",
             "installationType": "Client",
             "productType": 1,

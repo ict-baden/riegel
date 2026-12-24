@@ -29,7 +29,7 @@ public sealed class CommandTests
         using var _ = new UiCulture("en");
         var version = Cli.Run("--version");
         Assert.Equal(0, version.Exit);
-        Assert.Matches(@"^Riegel \S+.* · collector \S+ · catalogue 2026\.10", version.Out);
+        Assert.Matches(@"^Riegel \S+.* · collector \S+ · catalogue " + System.Text.RegularExpressions.Regex.Escape(RepoPaths.CatalogueVersion), version.Out);
 
         var info = Cli.Run("--info");
         Assert.Equal(0, info.Exit);

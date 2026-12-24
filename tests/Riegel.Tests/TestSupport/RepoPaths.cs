@@ -31,6 +31,10 @@ public static class RepoPaths
     /// <summary>Datei eines synthetischen Exports, z. B. „win11-24h2-workgroup-admin“.</summary>
     public static string Synthetic(string name) => Path.Combine(SyntheticFixtures, name + ".snapshot.json");
 
+    /// <summary>Version des eigenen Regelwerks laut rules/catalogue.json; sie ändert sich mit jeder Änderung am Katalog.</summary>
+    public static string CatalogueVersion { get; } =
+        System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Rules, "catalogue.json"))).RootElement.GetProperty("version").GetString()!;
+
     /// <summary>Regeldateien unter rules/ (ohne catalogue.json), sortiert.</summary>
     public static IReadOnlyList<string> RuleFiles() =>
         Directory.Exists(Rules)

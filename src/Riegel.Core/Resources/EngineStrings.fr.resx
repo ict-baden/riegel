@@ -42,7 +42,7 @@
     <value>La fonction de protection {0} n'existe pas sur ce système d'exploitation</value>
   </data>
   <data name="Detail_CatalogueTooOld" xml:space="preserve">
-    <value>La mise à jour {0}.{1} est plus récente que la table des builds – catalogue trop ancien</value>
+    <value>La mise à jour {0}.{1} est plus récente que la dernière connue de Riegel pour ce build (publiée le {2}) ; son âge ne peut pas être déterminé – mettez Riegel à jour</value>
   </data>
   <data name="Detail_ClockSuspect" xml:space="preserve">
     <value>Horloge de la machine cible peu plausible – âge non vérifiable</value>
@@ -135,7 +135,7 @@
     <value>Condition non remplie : {0} = {1}</value>
   </data>
   <data name="Detail_NaDc" xml:space="preserve">
-    <value>Contrôleur de domaine – le catalogue 2026.10.1 n'est pas conçu pour les contrôleurs de domaine</value>
+    <value>Contrôleur de domaine – le catalogue {0} n'est pas conçu pour les contrôleurs de domaine</value>
   </data>
   <data name="Detail_NaDomainJoined" xml:space="preserve">
     <value>La machine est membre d'un domaine ; la règle s'applique aux machines autonomes</value>

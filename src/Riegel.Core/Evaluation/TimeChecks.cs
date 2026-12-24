@@ -63,8 +63,8 @@ internal sealed partial class EvaluationSession
 
     /// <summary>
     /// Tage seit dem letzten kumulativen Update, gemessen an CollectedAtUtc: Veröffentlichungstag von Build + UBR aus
-    /// rules/lifecycle/builds.json; eine UBR zwischen zwei Einträgen wird über die Spanne entschieden; neuer als die
-    /// Tabelle → „Regelwerk zu alt“; älter als ihr ältester Eintrag → „mindestens N Tage“. Ohne Tabellenentscheidung
+    /// rules/lifecycle/builds.json; eine UBR zwischen zwei Einträgen wird über die Spanne entschieden; neuer als der
+    /// letzte Eintrag → höchstens so alt wie dieser, sonst „Riegel aktualisieren“; älter als ihr ältester Eintrag → „mindestens N Tage“. Ohne Tabellenentscheidung
     /// können das neueste QFE-InstalledOn und der Update-Verlauf nur einen Befund belegen (beide nennen auch andere
     /// Updates, und das Installationsdatum ist nicht das Veröffentlichungsdatum).
     /// </summary>
@@ -90,14 +90,16 @@ internal sealed partial class EvaluationSession
                 return (table with { Status = age <= maxDays ? ResultStatus.Pass : ResultStatus.Fail, Actual = age.ToString(CultureInfo.InvariantCulture) })
                     .With(T["Detail_InstalledRelease", build, ubr, Iso(exact.Date), exact.Kb ?? "–"]);
             }
-            if (higher is null)
-                return (table with { Status = ResultStatus.NotCheckable, ReasonCode = RglCodesEngine.CatalogueDataMissing }).With(T["Detail_CatalogueTooOld", build, ubr]);
-            int minAge = AgeOf(higher.Date);
-            if (minAge > maxDays)
+            if (higher is not null && AgeOf(higher.Date) is var minAge && minAge > maxDays)
                 return (table with { Actual = ">=" + minAge.ToString(CultureInfo.InvariantCulture) }).With(T["Detail_AtLeastDays", minAge, build, ubr]);
+            // Mindestens so neu wie der nächstniedrigere Eintrag – auch wenn es der letzte der Tabelle ist: Ein Rechner, der
+            // nach dem Stand des Regelwerks ein Update bekam, ist aktuell und nicht „nicht prüfbar“
             if (lower is not null && AgeOf(lower.Date) <= maxDays)
                 return (table with { Status = ResultStatus.Pass, Actual = "<=" + AgeOf(lower.Date).ToString(CultureInfo.InvariantCulture) })
                     .With(T["Detail_AtMostDays", AgeOf(lower.Date), build, ubr]);
+            if (higher is null)
+                return (table with { Status = ResultStatus.NotCheckable, ReasonCode = RglCodesEngine.CatalogueDataMissing })
+                    .With(T["Detail_CatalogueTooOld", build, ubr, Iso(lower!.Date)]);
             tableNote = T["Detail_UbrNotInTable", build, ubr];
         }
 

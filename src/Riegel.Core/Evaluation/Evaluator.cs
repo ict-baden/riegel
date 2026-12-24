@@ -160,7 +160,7 @@ internal sealed partial class EvaluationSession
         {
             Use(FactNames.DomainIsDc);
             if (Facts.IsDc is not { } dc) unknown.Add(FactNames.DomainIsDc);
-            else if (dc) NotApplicable(RglCodesEngine.NotApplicableDomainController, T["Detail_NaDc"]);
+            else if (dc) NotApplicable(RglCodesEngine.NotApplicableDomainController, T["Detail_NaDc", Catalogue.Version]);
         }
         foreach (var condition in a.When)
         {

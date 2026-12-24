@@ -4130,8 +4130,8 @@
         "de": "Keine eingehende Regel öffnet RDP, SMB oder WinRM für beliebige Adressen"
       },
       "rationale": {
-        "en": "Remote Desktop (TCP 3389), SMB (TCP 445) and WinRM (TCP 5985, 5986) are the usual paths for lateral movement and ransomware. An enabled inbound allow rule for these ports should name the management or engineering hosts that need it, not every address. The rule evaluates the effective rule set of the active profiles (firewall service plus Group Policy and local rule stores) and lists the rules it finds.",
-        "de": "Remotedesktop (TCP 3389), SMB (TCP 445) und WinRM (TCP 5985, 5986) sind die üblichen Wege für die seitliche Ausbreitung von Angreifern und Ransomware. Eine aktive eingehende Zulassungsregel für diese Ports soll die Verwaltungs- oder Engineering-Rechner nennen, die sie brauchen – nicht jede Adresse. Die Regel bewertet den wirksamen Regelsatz der aktiven Profile (Firewall-Dienst sowie Gruppenrichtlinien- und lokale Regelablage) und listet die gefundenen Regeln."
+        "en": "Remote Desktop (TCP 3389), SMB (TCP 445) and WinRM (TCP 5985, 5986) are the usual paths for lateral movement and ransomware. An enabled inbound allow rule for these ports should name the management or engineering hosts that need it, not every address. The rule evaluates the effective rule set of the active profiles (firewall service plus Group Policy and local rule stores) and lists the rules it finds. A rule for all ports counts only when it applies to the service behind the port, not when it belongs to another program, service or Store app.",
+        "de": "Remotedesktop (TCP 3389), SMB (TCP 445) und WinRM (TCP 5985, 5986) sind die üblichen Wege für die seitliche Ausbreitung von Angreifern und Ransomware. Eine aktive eingehende Zulassungsregel für diese Ports soll die Verwaltungs- oder Engineering-Rechner nennen, die sie brauchen – nicht jede Adresse. Die Regel bewertet den wirksamen Regelsatz der aktiven Profile (Firewall-Dienst sowie Gruppenrichtlinien- und lokale Regelablage) und listet die gefundenen Regeln. Eine Regel für alle Ports zählt nur, wenn sie für den Dienst hinter dem Port gilt, nicht wenn sie zu einem anderen Programm, Dienst oder einer Store-App gehört."
       },
       "otNote": {
         "en": "Vendor remote maintenance and HMI data exchange often rely on RDP or file shares. Restrict the remote addresses to the engineering or jump hosts; where a vendor needs wider access, document it as an exception.",
@@ -4366,6 +4366,140 @@
                   "RDP": {
                     "t": "sz",
                     "v": "v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=3389|Name=Beispielregel|"
+                  }
+                },
+                "subkeys": []
+              }
+            },
+            "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsFirewall\\FirewallRules": {
+              "status": "keyMissing"
+            }
+          },
+          "expect": "fail"
+        },
+        {
+          "name": "all ports open for an HMI program only",
+          "machine": {
+            "build": 26100,
+            "edition": "Enterprise",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 1,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "HMI",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "C:\\Program Files\\Example\\hmi.exe",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "reg:HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules": {
+              "status": "ok",
+              "value": {
+                "values": {
+                  "HMI": {
+                    "t": "sz",
+                    "v": "v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=C:\\Program Files\\Example\\hmi.exe|Name=HMI|"
+                  }
+                },
+                "subkeys": []
+              }
+            },
+            "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsFirewall\\FirewallRules": {
+              "status": "keyMissing"
+            }
+          },
+          "expect": "pass"
+        },
+        {
+          "name": "all ports open for System (SMB, WinRM)",
+          "machine": {
+            "build": 26100,
+            "edition": "Enterprise",
+            "installationType": "Client",
+            "productType": 1,
+            "domainRole": 1,
+            "isAdmin": true
+          },
+          "items": {
+            "api:firewall": {
+              "status": "ok",
+              "value": {
+                "currentProfiles": 2,
+                "profiles": {
+                  "domain": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "private": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  },
+                  "public": {
+                    "enabled": true,
+                    "defaultInbound": "block",
+                    "defaultOutbound": "allow"
+                  }
+                },
+                "rulesCollected": true,
+                "rules": [
+                  {
+                    "name": "System",
+                    "enabled": true,
+                    "direction": "in",
+                    "action": "allow",
+                    "protocol": 6,
+                    "localPorts": "*",
+                    "remoteAddresses": "*",
+                    "profiles": 7,
+                    "application": "System",
+                    "service": null
+                  }
+                ]
+              }
+            },
+            "reg:HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules": {
+              "status": "ok",
+              "value": {
+                "values": {
+                  "System": {
+                    "t": "sz",
+                    "v": "v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=System|Name=System|"
                   }
                 },
                 "subkeys": []

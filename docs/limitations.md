@@ -15,7 +15,7 @@ real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) ins
 - **Windows machines only.** Linux targets (edge devices, Linux-based HMIs) are not checked; use Lynis or OpenSCAP
   there. The Linux command line evaluates Windows snapshots only.
 - **Machine settings only**, no per-user policies.
-- **Domain controllers** are detected; catalogue 2026.10.1 is not designed for them, rules marked `excludeDc` do not
+- **Domain controllers** are detected; the catalogue is not designed for them, rules marked `excludeDc` do not
   apply there, and DCs get no hardening score.
 - **No manual attestation** (BIOS password, boot order, locked cabinet) yet; reserved for a later catalogue.
 - **Not a compliance statement.** Riegel supports evidence for NIS2/BSIG, ISO 27001 A.8.9, IEC 62443, TISAX and GMP
@@ -147,7 +147,9 @@ first customer pilot on OT or validated machines, like signing:
   used only as heuristic evidence.
 - How `secedit` encodes "password never expires" is unverified (read as a maximum age of 0 or −1).
 - A catalogue older than six months gives a banner; lifecycle and build tables need a new catalogue for new Windows
-  releases (UBR newer than the table: *not checkable*, "catalogue too old").
+  releases. **LIFE-02** with an update newer than the build table passes while the last update in the table is within the
+  limit; `<=N` then means "at most N days old". Once that update is over the limit too, the age is not known and the rule is
+  *not checkable* until Riegel is updated.
 
 ## Reports and outputs
 

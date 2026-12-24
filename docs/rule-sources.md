@@ -11,8 +11,8 @@
 ## Principles
 
 - **Own texts.** Titles, rationales, plant notes and remedies are written by ICT Baden in English and German. No text
-  is copied from the sources below; rules that adapted a CC BY 4.0 text would list it under `textSources` (none do in
-  catalogue 2026.10.1).
+  is copied from the sources below; rules that adapted a CC BY 4.0 text would list it under `textSources` (none do so
+  far).
 - **Value provenance.** The expected value of every `check` rule and every cited OS default is backed by at least one of
   ACSC, the CC BY 4.0 Microsoft Windows Server documentation, a Microsoft Learn fact page or a DISA STIG, recorded in the
   rule's `verified` list with the URL or document and the date seen. Microsoft Security Baseline references only
@@ -100,13 +100,15 @@ the repository.
   Windows 10 1607/1809/21H2/22H2, Windows 11 21H2 to 26H2 and 26H1, and Windows Server 2016/2019/2022/2025, including
   hotpatch releases. Sources: https://learn.microsoft.com/en-us/windows/release-health/release-information,
   https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information and
-  https://learn.microsoft.com/en-us/windows/release-health/windows-server-release-info (pages dated 2026-10-13).
+  https://learn.microsoft.com/en-us/windows/release-health/windows-server-release-info (pages dated 2026-12-11).
+  `tools/update-builds/update-builds.py` reads them and adds what is new.
   Windows 11 24H2 and Windows Server 2025 share build 26100 but use different UBR sequences since January 2026; their two
   entries carry `os: client` and `os: server`, and the engine picks the entry by the machine's OS kind.
   Windows 7, 8.1 and Server 2008 R2/2012/2012 R2 publish no UBR table; LIFE-02 falls back to hotfix dates there.
 - `rules/capabilities/system.json`: Credential Guard, VBS, memory integrity and LSA protection availability per build, each
   with its Microsoft Learn or Windows Server documentation page.
-- Next expected update: builds monthly after Patch Tuesday; lifecycle dates when Microsoft announces changes. A catalogue
+- Next expected update: builds monthly after Patch Tuesday
+  ([Monthly build table](development.md#monthly-build-table)); lifecycle dates when Microsoft announces changes. A catalogue
   more than six months old gets a banner in the reports.
 
 ## STIG status

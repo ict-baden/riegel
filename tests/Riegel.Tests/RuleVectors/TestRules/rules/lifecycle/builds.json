@@ -26,6 +26,20 @@
       ],
       "source": "https://example.org/riegel-test/builds",
       "seen": "2026-10-18"
+    },
+    {
+      "build": 99002,
+      "name": "Testsystem B",
+      "releases": [
+        {
+          "ubr": 100,
+          "date": "2026-08-11",
+          "kb": "KB0000100",
+          "kind": "B"
+        }
+      ],
+      "source": "https://example.org/riegel-test/builds",
+      "seen": "2026-10-18"
     }
   ]
 }

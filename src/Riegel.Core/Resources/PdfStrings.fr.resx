@@ -102,7 +102,7 @@
     <value>Horloge invraisemblable : les résultats fondés sur l'âge ne sont pas vérifiables</value>
   </data>
   <data name="Banner_DomainController" xml:space="preserve">
-    <value>Contrôleurs de domaine : non évalués – le catalogue 2026.10.1 n'est pas conçu pour les contrôleurs de domaine</value>
+    <value>Contrôleurs de domaine : non évalués – le catalogue n'est pas conçu pour les contrôleurs de domaine</value>
   </data>
   <data name="Banner_ExperimentalGpo" xml:space="preserve">
     <value>Source : GPO de domaine (non testé dans un domaine réel)</value>
@@ -816,7 +816,7 @@
     <value>Le résultat décrit l'état au moment de la collecte ; les changements ultérieurs n'apparaissent que dans une nouvelle exécution.</value>
   </data>
   <data name="Method_Limit_Dc" xml:space="preserve">
-    <value>Contrôleurs de domaine : le catalogue 2026.10.1 n'est pas conçu pour les contrôleurs de domaine ; ils sont listés mais non évalués.</value>
+    <value>Contrôleurs de domaine : le catalogue n'est pas conçu pour les contrôleurs de domaine ; ils sont listés mais non évalués.</value>
   </data>
   <data name="Method_Limit_Gpo" xml:space="preserve">
     <value>L'attribution aux GPO de domaine est expérimentale : pas encore testée dans un domaine réel.</value>
@@ -1176,7 +1176,7 @@
     <value>Valeurs par catégorie</value>
   </data>
   <data name="Summary_DomainControllers" xml:space="preserve">
-    <value>Contrôleurs de domaine : {0} – non évalués (le catalogue 2026.10.1 n'est pas conçu pour les contrôleurs de domaine).</value>
+    <value>Contrôleurs de domaine : {0} – non évalués (le catalogue n'est pas conçu pour les contrôleurs de domaine).</value>
   </data>
   <data name="Summary_Heading" xml:space="preserve">
     <value>Synthèse pour la direction</value>

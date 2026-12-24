@@ -25,6 +25,8 @@ internal sealed partial class EngineChanges(IReadOnlyList<EngineChange> changes)
     [
         // FW-11: „alle Ports“ für fremde Programme, Dienste und Store-Apps ist keine Freigabe von RDP, SMB oder WinRM
         new("1.1.0", c => c is FirewallExposureCheck),
+        // LIFE-02: neuer als der letzte Eintrag der Build-Tabelle ist höchstens so alt wie dieser; anderer Text, wenn auch der zu alt ist
+        new("1.1.0", c => c is UpdateAgeCheck),
     ]);
 
     public IReadOnlyList<EngineChange> Changes { get; } = changes;
