@@ -129,7 +129,8 @@ msiexec /i Riegel-1.1.0-x64.msi /qn /l*v msi.log   # silent with a log
 msiexec /x Riegel-1.1.0-x64.msi /qn                # uninstall
 ```
 
-The installer closes a running Riegel before it replaces files. CI installs and uninstalls every MSI on a disposable
+The installer closes a running Riegel before it replaces files. It never restarts the computer by itself (since 1.1.0;
+older versions: add `/norestart`); exit code 3010 means successful, restart required. CI installs and uninstalls every MSI on a disposable
 runner, also as an update over the current `latest` build and over the newest tag release, and checks the program
 files with their file version, `Riegel.Cli.exe --version`, `collector\` and that *Programs and Features* lists Riegel
 once. Riegel's programs carry the version and the build number (`1.1.0.<run>`; the collector keeps its own version), so

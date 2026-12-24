@@ -25,6 +25,9 @@
 
     <Icon Id="RiegelIcon" SourceFile="$(AssetsDir)\riegel.ico" />
     <Property Id="ARPPRODUCTICON" Value="RiegelIcon" />
+    <!-- Nie ungefragt neu starten: Ist beim stillen Installieren (/qn) eine Datei gesperrt, startet Windows Installer den
+         Rechner sonst sofort neu. Stattdessen meldet er den Exitcode 3010 (erfolgreich, Neustart nötig). -->
+    <Property Id="REBOOT" Value="ReallySuppress" />
     <Property Id="ARPURLINFOABOUT" Value="https://ict-baden.de/produkte/riegel/" />
     <Property Id="ARPHELPLINK" Value="https://github.com/ict-baden/riegel/blob/main/SUPPORT.md" />
 

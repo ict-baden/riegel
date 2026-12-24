@@ -611,6 +611,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: MSI-Installationstest (nur auf dem Wegwerf-Runner)
+        timeout-minutes: 25
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -626,8 +627,22 @@ jobs:
           function Invoke-Msi([string] $action, [string] $file) {
             $script:n++
             $log = Join-Path $PWD "msi-$script:n.log"
-            $p = Start-Process msiexec.exe -ArgumentList $action, "`"$file`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
-            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "msiexec $action $(Split-Path $file -Leaf) endete mit $($p.ExitCode)" }
+            $what = "msiexec $action $(Split-Path $file -Leaf)"
+            Write-Host "$(Get-Date -Format HH:mm:ss) $what"
+            # Hält etwas eine Datei offen, beendet der Restart Manager mit /qn dieses Programm (hier den Runner, der Lauf hing
+            # dann ohne Meldung) oder startet den Rechner neu: MSIRMSHUTDOWN=2 und /norestart verhindern beides.
+            # Kein -Wait: Das wartet auch auf Kindprozesse und kennt keine Zeitgrenze.
+            $p = Start-Process msiexec.exe -ArgumentList $action, "`"$file`"", '/qn', '/norestart', 'MSIRMSHUTDOWN=2', '/l*v', "`"$log`"" -PassThru
+            $null = $p.Handle # sonst bleibt ExitCode leer
+            if (-not $p.WaitForExit(300000)) {
+              Get-CimInstance Win32_Process | Where-Object Name -match 'msiexec|Riegel' | Format-List ProcessId, ParentProcessId, CommandLine | Out-String | Write-Host
+              Get-Content $log -Tail 60 -ErrorAction SilentlyContinue
+              $p.Kill($true)
+              throw "$what hängt seit 5 Minuten"
+            }
+            # 3010 = erfolgreich, Neustart nötig: Ob alles da ist, prüfen die Schritte danach
+            if ($p.ExitCode -notin 0, 3010) { Get-Content $log -Tail 60; throw "$what endete mit $($p.ExitCode)" }
+            if ($p.ExitCode -eq 3010) { Write-Host "::warning::$what verlangt einen Neustart (3010)" }
           }
           function Test-Installed([string] $label) {
             foreach ($f in 'Riegel.exe', 'Riegel.Cli.exe', 'collector\Riegel.Collector.exe') {
