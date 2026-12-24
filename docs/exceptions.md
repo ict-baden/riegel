@@ -137,7 +137,8 @@ Entries for retired rules are kept and marked `ruleRetired`.
 4. Riegel stores the content hash with the approval. The registers show the entry as valid at once; **results change with
    the next evaluation**, because a run keeps the registers it was evaluated with. The app evaluates the affected machines
    again before a report or evidence pack, or with *Evaluate again*. On the command line use `report --reevaluate` or
-   `import <plant>\snapshots --reevaluate --plant <plant>`; without it, `report` warns and shows the earlier results.
+   `import <plant>\snapshots --reevaluate --plant <plant>`; without it, `report` and `summary` warn and show the
+   earlier results.
 5. Watch the review dates: `check` and `import` report expiring and expired exceptions only together with a new snapshot.
    [`status`](command-line.md#status) does it on any day, with the registers as they are then, and gives exit code 1.
 

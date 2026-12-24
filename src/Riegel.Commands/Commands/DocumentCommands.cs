@@ -96,6 +96,16 @@ internal static class DocumentCommands
         return CommandApp.Ok;
     }
 
+    /// <summary>Die Läufe, die ein Dokument von heute zeigt: je Rechner der neueste.</summary>
+    private static List<Run> Latest(CommandContext ctx, Plant plant, IReadOnlyList<string>? hosts) =>
+        [.. (hosts ?? PlantHosts.Known(plant))
+            .Select(h => ctx.Services.Plants.ListRuns(plant, h).LastOrDefault(r => r.EvaluationDate <= ctx.Services.Today)).OfType<RunInfo>().DistinctBy(r => r.Id)
+            .Select(r => ctx.Services.Plants.LoadRun(plant, r.Id))];
+
+    /// <summary>Davon die, die nicht mehr zu Registern, Einstellungen oder Regelwerk passen.</summary>
+    private static List<Run> Outdated(CommandContext ctx, Plant plant, List<Run> runs) =>
+        [.. runs.Zip(ctx.Services.Freshness.Check(plant, runs)).Where(x => x.Second.Outdated).Select(x => x.First)];
+
     /// <summary>
     /// Der Bericht zeigt gespeicherte Läufe. Passt einer nicht mehr zu Registern, Einstellungen oder Regelwerk, wird er mit
     /// <c>--reevaluate</c> neu ausgewertet, sonst gibt es eine Warnung. Ein Nachweispaket, das <c>verify</c> nicht bestätigen
@@ -105,15 +115,10 @@ internal static class DocumentCommands
     private static void Refresh(CommandContext ctx, Plant plant, IReadOnlyList<string>? hosts, string language, bool reevaluate, bool evidence)
     {
         var s = ctx.Services;
-        List<Run> Latest() => [.. (hosts ?? PlantHosts.Known(plant))
-            .Select(h => s.Plants.ListRuns(plant, h).LastOrDefault(r => r.EvaluationDate <= s.Today)).OfType<RunInfo>().DistinctBy(r => r.Id)
-            .Select(r => s.Plants.LoadRun(plant, r.Id))];
-        List<Run> Outdated(List<Run> runs) => [.. runs.Zip(s.Freshness.Check(plant, runs)).Where(x => x.Second.Outdated).Select(x => x.First)];
-
         IReadOnlyList<Run> Unredacted(List<Run> runs) => evidence ? s.Freshness.Unredacted(plant, runs) : [];
 
-        var runs = Latest();
-        var outdated = Outdated(runs);
+        var runs = Latest(ctx, plant, hosts);
+        var outdated = Outdated(ctx, plant, runs);
         var unredacted = Unredacted(runs);
         if (reevaluate && outdated.Count + unredacted.Count > 0)
         {
@@ -132,8 +137,8 @@ internal static class DocumentCommands
                 done.Add(run.HostName);
             }
             if (done.Count > 0) ctx.Note("{0}", Plural.Text("Cli_Reevaluated", done.Count, CommandContext.N(done.Count), CheckOutput.Ids(done)));
-            runs = Latest();
-            outdated = Outdated(runs);
+            runs = Latest(ctx, plant, hosts);
+            outdated = Outdated(ctx, plant, runs);
             unredacted = Unredacted(runs);
         }
         if (evidence && s.Freshness.NotReproducible(plant, runs) is { Count: > 0 } changed)
@@ -153,7 +158,9 @@ internal static class DocumentCommands
 
     /// <summary>
     /// <c>summary --plant &lt;dir&gt; [--plant &lt;dir&gt;…] [--out &lt;dir&gt;] [--language &lt;code&gt;]</c>: eine Seite über
-    /// mehrere Anlagen (O6). Ohne <c>--out</c> in den aktuellen Ordner – das Blatt gehört zu keiner einzelnen Anlage.
+    /// mehrere Anlagen (O6). Ohne <c>--out</c> in den aktuellen Ordner – das Blatt gehört zu keiner einzelnen Anlage. Zeigt es
+    /// Läufe von vor einer Änderung, warnt der Befehl wie <c>report</c> und nennt Anlage und Rechner; neu ausgewertet wird hier
+    /// nichts, denn der Befehl schreibt in keinen Anlagenordner.
     /// </summary>
     public static int Summary(CommandContext ctx, IReadOnlyList<string> args)
     {
@@ -161,6 +168,9 @@ internal static class DocumentCommands
         var plants = a.RequiredList("--plant", "<folder>").Select(d => ctx.OpenPlant(d, forWrite: false, "summary")).ToList();
         var language = ctx.ReportLanguage(plants[0], a.Value("--language"));
         var outDir = Path.GetFullPath(a.Value("--out") ?? Directory.GetCurrentDirectory());
+        var outdated = plants.Select(p => (p.Name, Hosts: Outdated(ctx, p, Latest(ctx, p, null)).Select(r => r.HostName).ToList())).Where(x => x.Hosts.Count > 0).ToList();
+        if (outdated.Sum(x => x.Hosts.Count) is > 0 and var count)
+            ctx.Note("{0}", Plural.Text("Cli_ReportOutdated", count, CommandContext.N(count), string.Join(", ", outdated.Select(x => $"{x.Name} ({CheckOutput.Ids(x.Hosts)})"))));
         var data = ctx.Services.ReportData.BuildSummary(plants, ctx.Services.Today, language);
         ctx.Written(ctx.Services.Pdf.WriteSummary(data, new PdfOptions(outDir)));
         return CommandApp.Ok;

@@ -804,7 +804,7 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   </data>
   <data name="Cli_ReportOutdated_one" xml:space="preserve">
     <value>Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of {0} machine are from before: {1}. Evaluate it again with report --reevaluate.</value>
-    <comment>plural form for 1; stderr, {0} = number, {1} = machine names</comment>
+    <comment>plural form for 1; stderr, {0} = number, {1} = machine names; for summary "plant (machine names), …"</comment>
   </data>
   <data name="Cli_ReportOutdated_other" xml:space="preserve">
     <value>Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of {0} machines are from before: {1}. Evaluate them again with report --reevaluate.</value>

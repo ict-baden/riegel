@@ -1875,7 +1875,7 @@ Choose No to assign the role on the Machines page first (Groups and roles).</val
   </data>
   <data name="Notice_ReportOutdated" xml:space="preserve">
     <value>The document shows results from before the last change of registers, settings or rule catalogue: {0}</value>
-    <comment>{0} = machine names</comment>
+    <comment>{0} = machine names; for the summary "plant (machine names), …"</comment>
   </data>
   <data name="Format_DaysAgo_one" xml:space="preserve">
     <value>{0} day ago</value>

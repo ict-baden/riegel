@@ -425,6 +425,8 @@ changed, or Riegel brought a new rule catalogue after a machine was evaluated, i
 warns on stderr with the number and names of these machines; the exit code stays 0. With `--reevaluate` it evaluates
 them again first and stores the new runs (not in read-only mode, `RGL-0457`); machines whose results still fit are left
 alone. Time alone changes nothing: an exception that has expired since does not make a run outdated.
+`summary` shows the same stored runs and warns in the same way, with the plant before its machines (`Linie 3 (HMI-L3-01)`). It
+never evaluates anything, because it writes into no plant folder: run `report --reevaluate` for the named plants first.
 With `--evidence`, a run that `verify` could not confirm with the current plant (for example another `updateMaxDays` with
 an effect on the results) stops the report with `RGL-0575` before anything is written. A change of the registers alone does
 not: the pack contains them in the version the run used.

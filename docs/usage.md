@@ -55,7 +55,8 @@ Results belong to the moment of evaluation. When registers, plant settings, base
 since, a bar above every page says how many machines still show earlier results and offers *Evaluate again* for exactly
 these machines. Before it writes a plant report or an evidence pack, Riegel evaluates them again on its own. In auditor
 mode nothing is evaluated: the document is written with a note, and an evidence pack that `verify` could not confirm is
-refused (`RGL-0575`).
+refused (`RGL-0575`). The management summary across several plants is always written from the stored results; a note names
+the plants and machines that still show earlier ones.
 
 The detail pane shows the last collection (operating system, collected, imported, administrator rights, origin,
 collector version, number of runs, notes such as an outdated collection) and the approved state.

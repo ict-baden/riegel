@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using System.Text.Json.Nodes;
 using Riegel.Core.Evidence;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Reports;
@@ -137,6 +138,30 @@ public sealed class ReportFreshnessAppTests
         var e = await Assert.ThrowsAsync<RiegelException>(() => session.GenerateAsync(request));
         Assert.Equal(RglCodesDataOutputs.RunOutdated, e.Code);
         Assert.False(Directory.Exists(request.OutDir));
+    });
+
+    /// <summary>Die Übersicht nimmt auch andere Anlagen auf, für die kein Balken über den Seiten steht: Der Hinweis nennt sie alle.</summary>
+    [Fact]
+    public void Uebersicht_nennt_veraltete_Rechner_jeder_Anlage() => With(async (session, _, _, temp) =>
+    {
+        using var other = new TempPlant(TempPlant.Default() with { Name = "Linie 4" });
+        Riegel.Tests.Cli.Cli.Run("import", SnapshotBuilder.Windows10Ltsc2019(Host).CollectedAt(TestRuns.Collected).WriteTo(temp.Sub("andere")), "--plant", other.Folder);
+        var notices = new List<(NoticeKind Kind, string Text)>();
+        session.Notice += (kind, text) => notices.Add((kind, text));
+        Task Summary() => session.GenerateAsync(new DocumentRequest(DocumentKind.Summary, Path.Combine(temp.Path, Guid.NewGuid().ToString("N")), "en", PlantFolders: [other.Folder]));
+        await Summary();
+        Assert.Equal([NoticeKind.Success], notices.Select(n => n.Kind));
+
+        var file = other.PathOf(TempPlant.PlantFile);
+        var node = JsonNode.Parse(File.ReadAllText(file))!;
+        node["settings"]!["updateMaxDays"] = 3650;
+        File.WriteAllText(file, node.ToJsonString());
+        await Summary();
+        Assert.Equal((NoticeKind.Warning, Loc.F("Notice_ReportOutdated", $"Linie 4 ({Host})")), notices[^1]);
+
+        await session.SavePlantAsync(p => p with { Settings = p.Settings with { UpdateMaxDays = 3650 } }, "ok");
+        await Summary();
+        Assert.Equal((NoticeKind.Warning, Loc.F("Notice_ReportOutdated", $"Testanlage ({Host}), Linie 4 ({Host})")), notices[^1]);
     });
 
     /// <summary>

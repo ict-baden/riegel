@@ -406,6 +406,8 @@ internal sealed partial class AppSession
         var services = plant.Services;
         var p = d.Settings is null ? plant.Plant : plant.Plant with { Settings = d.Settings };
         var today = services.Today;
+        // Rechner, die das Dokument mit Ergebnissen von vor der letzten Änderung zeigt
+        var outdated = new List<string>();
         var files = await Work(Loc.T("Busy_Report"), () =>
         {
             Directory.CreateDirectory(d.OutDir);
@@ -441,6 +443,9 @@ internal sealed partial class AppSession
                         try { plants.Add(services.Plants.Open(folder, readOnly: true)); }
                         catch (RiegelException e) { Log.Warning($"Übersicht: Anlage übersprungen ({e.Code})"); }
                     }
+                    // Der Balken über den Seiten steht nur für die geöffnete Anlage: hier mit dem Namen jeder Anlage
+                    foreach (var one in plants)
+                        if (PlantContext.OutdatedIn(services, one) is { Count: > 0 } hosts) outdated.Add($"{one.Name} ({string.Join(", ", hosts)})");
                     written.Add(services.Pdf.WriteSummary(services.ReportData.BuildSummary(plants, today, d.Language), new PdfOptions(d.OutDir)));
                     break;
                 }
@@ -479,8 +484,8 @@ internal sealed partial class AppSession
         });
         Log.Info($"Dokument erzeugt: {d.Kind}");
         Report(NoticeKind.Success, Loc.P("Notice_DocumentWritten", files.Count, files.Count, d.OutDir));
-        if (d.Kind is DocumentKind.PlantReport or DocumentKind.Evidence && OutdatedIn(plant, d) is { Count: > 0 } outdated)
-            Report(NoticeKind.Warning, Loc.F("Notice_ReportOutdated", string.Join(", ", outdated)));
+        if (d.Kind is DocumentKind.PlantReport or DocumentKind.Evidence) outdated = OutdatedIn(plant, d);
+        if (outdated.Count > 0) Report(NoticeKind.Warning, Loc.F("Notice_ReportOutdated", string.Join(", ", outdated)));
         if (await UnredactedInAsync(plant, d) is { Count: > 0 } unredacted)
             Report(NoticeKind.Warning, Loc.F("Notice_ExportUnredacted", string.Join(", ", unredacted)));
         return files;
@@ -501,7 +506,8 @@ internal sealed partial class AppSession
     /// <summary>
     /// Bericht und Nachweispaket zeigen gespeicherte Läufe: Rechner, deren Lauf nicht mehr zur Anlage passt, vorher neu
     /// auswerten. Im Prüfermodus geht das nicht; der Bericht entsteht dann mit einem Hinweis, ein Paket, das verify nicht
-    /// bestätigen könnte, gar nicht (RGL-0575). Für das Paket ebenso Rechner, deren Export noch ungeschwärzt abliegt.
+    /// bestätigen könnte, gar nicht (RGL-0575). Für das Paket ebenso Rechner, deren Export noch ungeschwärzt abliegt. Die
+    /// Übersicht über mehrere Anlagen wertet nichts neu aus, sie bekommt nur den Hinweis.
     /// </summary>
     private async Task<PlantContext> RefreshForAsync(PlantContext plant, DocumentRequest d)
     {

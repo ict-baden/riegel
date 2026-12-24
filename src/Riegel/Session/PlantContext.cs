@@ -88,14 +88,8 @@ internal sealed class PlantContext
         var registers = services.Registers.Load(plant);
         var issues = services.Registers.Validate(registers, catalogue, plant, services.Today);
 
-        var hosts = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var m in plant.Machines) hosts.Add(m.HostName);
-        var runsFolder = Path.Combine(plant.Folder!, "runs");
-        if (Directory.Exists(runsFolder))
-            foreach (var dir in Directory.EnumerateDirectories(runsFolder)) hosts.Add(Path.GetFileName(dir));
-
         var machines = new List<MachineState>();
-        foreach (var host in hosts)
+        foreach (var host in HostsOf(plant))
         {
             var entry = plant.Machines.FirstOrDefault(m => string.Equals(m.HostName, host, StringComparison.OrdinalIgnoreCase));
             var group = plant.Groups.FirstOrDefault(g => g.Id == entry?.GroupId);
@@ -115,11 +109,32 @@ internal sealed class PlantContext
 
         // Mit einer unbrauchbaren Baseline lässt sich nichts neu auswerten; der Hinweis darauf steht schon über den Seiten
         var latestRuns = machines.Select(m => m.Latest).OfType<Run>().ToList();
-        IReadOnlyList<string> outdated = baselineProblem is not null ? []
-            : [.. services.Freshness.Check(plant, latestRuns).Where(f => f.Outdated).Select(f => f.HostName)];
+        IReadOnlyList<string> outdated = baselineProblem is not null ? [] : Outdated(services, plant, latestRuns);
         return new PlantContext(services, plant, catalogue, registers, issues, machines, LoadImports(plant), LoadBaselines(plant), baselineProblem,
             outdated, isDemo);
     }
+
+    /// <summary>Rechner der Anlage und solche, die nur Läufe haben.</summary>
+    private static SortedSet<string> HostsOf(Plant plant)
+    {
+        var hosts = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in plant.Machines) hosts.Add(m.HostName);
+        var runsFolder = Path.Combine(plant.Folder!, "runs");
+        if (Directory.Exists(runsFolder))
+            foreach (var dir in Directory.EnumerateDirectories(runsFolder)) hosts.Add(Path.GetFileName(dir));
+        return hosts;
+    }
+
+    private static List<string> Outdated(AppServices services, Plant plant, IReadOnlyList<Run> latest) =>
+        [.. services.Freshness.Check(plant, latest).Where(f => f.Outdated).Select(f => f.HostName)];
+
+    /// <summary>
+    /// Wie <see cref="OutdatedHosts"/> für eine Anlage, die nicht geöffnet ist, sondern nur in der Übersicht vorkommt; mit den
+    /// Läufen, die diese zeigt.
+    /// </summary>
+    public static IReadOnlyList<string> OutdatedIn(AppServices services, Plant plant) =>
+        Outdated(services, plant, [.. HostsOf(plant).Select(h => services.Plants.ListRuns(plant, h).LastOrDefault(r => r.EvaluationDate <= services.Today))
+            .OfType<RunInfo>().DistinctBy(r => r.Id).Select(r => services.Plants.LoadRun(plant, r.Id))]);
 
     private static List<ImportRecord> LoadImports(Plant plant)
     {

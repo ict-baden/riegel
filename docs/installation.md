@@ -234,7 +234,7 @@ Details and the Icinga example: [Command line › Scheduled tasks](command-line.
 - **After an update with a new rule catalogue** (as from 1.0.0 to 1.1.0) the stored results of every plant are
   from the earlier version. Evaluate the machines again once: in the app with *Evaluate again* in the bar above the pages, on
   the command line with `report --reevaluate` or `import <plant>\snapshots --plant <plant> --reevaluate`. Without it, `report`
-  warns and `report --evidence` stops with `RGL-0575`
+  and `summary` warn and `report --evidence` stops with `RGL-0575`
   ([Command line › Documents](command-line.md#documents)). What else has changed in a version is in the
   [CHANGELOG](../CHANGELOG.md).
 - **Uninstalling** removes the program files, the Start menu entry and the registry value. Plant folders are never

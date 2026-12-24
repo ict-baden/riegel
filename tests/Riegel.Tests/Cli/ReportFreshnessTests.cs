@@ -22,10 +22,10 @@ public sealed class ReportFreshnessTests
         private readonly TempFolder _temp = new();
         private int _reports;
 
-        public Rig()
+        public Rig(string name = "Linie 3")
         {
             Plant = Path.Combine(_temp.Path, "anlage");
-            Ok("plant", "init", Plant, "--name", "Linie 3");
+            Ok("plant", "init", Plant, "--name", name);
             Import(Host, new(2026, 10, 16, 8, 0, 0, TimeSpan.Zero));
         }
 
@@ -152,6 +152,27 @@ public sealed class ReportFreshnessTests
         rig.ApproveException();
         Assert.Equal("", rig.Report("--machine", "W11-TEST").Result.Err);
         Assert.Contains(Host, rig.Report("--machine", Host).Result.Err, StringComparison.Ordinal);
+    }
+
+    /// <summary>Die Übersicht zeigt dieselben gespeicherten Läufe wie der Bericht, schwieg aber zu veralteten; jetzt nennt sie Anlage und Rechner.</summary>
+    [Fact]
+    public void Uebersicht_warnt_vor_veralteten_Laeufen_je_Anlage()
+    {
+        using var rig = new Rig();
+        using var other = new Rig("Linie 4");
+        using var temp = new TempFolder();
+        CliResult Summary() => rig.Ok("summary", "--plant", rig.Plant, other.Plant, "--out", temp.Path, "--language", "en");
+        Assert.Equal("", Summary().Err);
+
+        rig.ApproveException();
+        Assert.Equal("Warning: registers, settings, baselines or rule catalogue changed after the evaluation; the results of 1 machine are from before: "
+            + "Linie 3 (HMI-TEST). Evaluate it again with report --reevaluate.", Summary().Err.Trim());
+        other.Setting("updateMaxDays", 3650);
+        Assert.Contains("the results of 2 machines are from before: Linie 3 (HMI-TEST), Linie 4 (HMI-TEST).", Summary().Err, StringComparison.Ordinal);
+
+        Assert.Equal(0, rig.Report("--reevaluate").Result.Exit);
+        Assert.Equal(0, other.Report("--reevaluate").Result.Exit);
+        Assert.Equal("", Summary().Err);
     }
 
     [Fact]
