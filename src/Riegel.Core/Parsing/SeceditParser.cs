@@ -9,17 +9,14 @@ namespace Riegel.Core.Parsing;
 /// <summary>Eine Sektion einer Sicherheitsvorlage (secedit /export, GptTmpl.inf).</summary>
 internal sealed class InfSection(string name)
 {
+    private readonly NamedValues<string> _entries = new();
+
     internal string Name { get; } = name;
 
     /// <summary>Schlüssel → Rohwert (getrimmt), Reihenfolge wie gelesen; doppelte Schlüssel: der letzte gilt.</summary>
-    internal List<KeyValuePair<string, string>> Entries { get; } = [];
+    internal IReadOnlyList<KeyValuePair<string, string>> Entries => _entries.Items;
 
-    internal void Set(string key, string value)
-    {
-        int index = Entries.FindIndex(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase));
-        if (index >= 0) Entries[index] = new(Entries[index].Key, value);
-        else Entries.Add(new(key, value));
-    }
+    internal void Set(string key, string value) => _entries.Set(key, value);
 }
 
 /// <summary>
@@ -40,6 +37,7 @@ internal static class SeceditParser
     internal static List<InfSection> Parse(string text, string source, int maxStringChars)
     {
         var sections = new List<InfSection>();
+        var byName = new Dictionary<string, InfSection>(StringComparer.OrdinalIgnoreCase);
         InfSection? current = null;
         int lineNumber = 0;
         foreach (var raw in TextFiles.Lines(text))
@@ -53,10 +51,10 @@ internal static class SeceditParser
             {
                 if (line[^1] != ']' || line.Length < 3) throw RglCodesParsing.Error(RglCodesParsing.InfInvalid, source, lineNumber);
                 var name = line[1..^1].Trim();
-                current = sections.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (current is null)
+                if (!byName.TryGetValue(name, out current))
                 {
                     current = new InfSection(name);
+                    byName[name] = current;
                     sections.Add(current);
                 }
                 continue;

@@ -61,6 +61,23 @@ public sealed class SeceditAndAuditTests
         Assert.Empty(s.GetProperty("Service General Setting").EnumerateObject());
     }
 
+    /// <summary>Eine präparierte Vorlage (GPO-Sicherung, Nachweispaket) darf das Lesen nicht quadratisch verlangsamen.</summary>
+    [Fact]
+    public void Sehr_viele_Eintraege_in_kurzer_Zeit_und_doppelte_wie_bisher()
+    {
+        var text = new StringBuilder("[Registry Values]\n");
+        for (int i = 0; i < 200_000; i++) text.Append('K').Append(i).Append("=4,1\n");
+        for (int i = 0; i < 50_000; i++) text.Append("[S").Append(i).Append("]\n");
+        text.Append("[REGISTRY VALUES]\nk1=4,2\n");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var sections = SeceditParser.Parse(text.ToString(), "x.inf", 1024);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+        Assert.Equal(50_001, sections.Count);
+        Assert.Equal(("Registry Values", 200_000), (sections[0].Name, sections[0].Entries.Count));
+        // Der letzte gilt, an der ersten Stelle und mit der ersten Schreibweise
+        Assert.Equal(new KeyValuePair<string, string>("K1", "4,2"), sections[0].Entries[1]);
+    }
+
     [Fact]
     public void Rohtext_wird_beim_Import_geschwaerzt()
     {

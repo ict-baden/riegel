@@ -211,11 +211,13 @@ internal sealed class RegValue
 /// <summary>Ein Registry-Schlüssel mit seinen Werten, wie ihn ein Leser zusammensetzt (Reihenfolge wie gelesen).</summary>
 internal sealed class RegKeyData(string path)
 {
+    private readonly NamedValues<RegValue> _values = new();
+
     /// <summary>Vollständiger Pfad <c>HKLM\…</c> in der Schreibweise der Quelle.</summary>
     internal string Path { get; } = path;
 
     /// <summary>Werte nach Name (Groß/klein egal), in Lesereihenfolge.</summary>
-    internal List<KeyValuePair<string, RegValue>> Values { get; } = [];
+    internal IReadOnlyList<KeyValuePair<string, RegValue>> Values => _values.Items;
 
     /// <summary>Unterschlüssel (Namen); null = unbekannt (z. B. aus reg query /v, das keine Unterschlüssel nennt).</summary>
     internal SortedSet<string>? Subkeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -224,12 +226,10 @@ internal sealed class RegKeyData(string path)
     internal List<string>? ValueFilter { get; set; }
 
     /// <summary>Wert setzen (ein gleichnamiger Wert, Groß/klein egal, wird ersetzt).</summary>
-    internal void Set(string name, RegValue value)
-    {
-        int index = Values.FindIndex(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase));
-        if (index >= 0) Values[index] = new(Values[index].Key, value);
-        else Values.Add(new(name, value));
-    }
+    internal void Set(string name, RegValue value) => _values.Set(name, value);
+
+    /// <summary>Wert nach Name (Groß/klein egal), null wenn er fehlt.</summary>
+    internal RegValue? Find(string name) => _values.Find(name);
 
     /// <summary>Als Wert eines <c>reg:</c>-Eintrags (spec 7.3), mit Schwärzung der Geheimnisse.</summary>
     internal JsonElement ToItemValue(int maxStringChars) => Model.JsonValues.Build(w =>
