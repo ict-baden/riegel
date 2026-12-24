@@ -16,8 +16,8 @@ namespace Riegel.Core.Runs;
 /// <list type="bullet">
 /// <item>Vorheriger Lauf = neuester Lauf eines anderen Exports mit CollectedAtUtc ≤ dem eigenen; derselbe Export
 /// erneut ausgewertet ergibt <c>reEvaluationOf</c> (kein neuer Stand).</item>
-/// <item>Regression: Vergleichsbasis pass, exception, notApplicable oder outOfScope, jetzt fail – außer der Fail kommt
-/// nur von einer abgelaufenen Ausnahme. Regel ohne Ergebnis in der Basis: <c>NewRule</c>.</item>
+/// <item>Regression: Vergleichsbasis pass, exception, notApplicable oder outOfScope, jetzt fail – außer die Basis war
+/// exception und nur deren Ausnahme ist abgelaufen. Regel ohne Ergebnis in der Basis: <c>NewRule</c>.</item>
 /// <item>Lauf-Flags: StaleSnapshot (staleDays), ClockSuspect, MachineIdentityChanged, Incomplete (&lt; 90 % prüfbar
 /// oder ohne Admin), DomainController.</item>
 /// </list>
@@ -144,9 +144,11 @@ internal sealed class RunService(RiegelServices services, IEvaluator? evaluator 
             .. cleaned.Select(x =>
             {
                 if (!before.TryGetValue((x.RuleSetId, x.RuleId), out var old)) return x with { Flags = x.Flags | ResultFlags.NewRule };
+                // Nur wo die Ausnahme den Befund bisher trug, ist ihr Ablauf keine Verschlechterung: War die Regel erfüllt,
+                // hat sich der Rechner geändert – auch wenn im Register noch eine abgelaufene Ausnahme steht
                 bool regression = x.Status == ResultStatus.Fail &&
-                    old is ResultStatus.Pass or ResultStatus.Exception or ResultStatus.NotApplicable or ResultStatus.OutOfScope &&
-                    (x.Flags & ResultFlags.ExceptionExpired) == 0;
+                    (old is ResultStatus.Pass or ResultStatus.NotApplicable or ResultStatus.OutOfScope ||
+                     (old == ResultStatus.Exception && (x.Flags & ResultFlags.ExceptionExpired) == 0));
                 return regression ? x with { Flags = x.Flags | ResultFlags.Regression } : x;
             }),
         ];

@@ -23,6 +23,10 @@ public sealed class AssessorRegressionTests
     [InlineData(StatusChangeKind.TailoringRemoved, ResultStatus.OutOfScope, ResultStatus.Pass, ResultFlags.None, false)]
     [InlineData(StatusChangeKind.TailoringRemoved, ResultStatus.OutOfScope, ResultStatus.NotApplicable, ResultFlags.None, false)]
     [InlineData(StatusChangeKind.ExceptionExpired, ResultStatus.Exception, ResultStatus.Fail, ResultFlags.ExceptionExpired, false)]
+    // die Regel war erfüllt: eine längst abgelaufene Ausnahme im Register verdeckt die Verschlechterung nicht
+    [InlineData(StatusChangeKind.Worse, ResultStatus.Pass, ResultStatus.Fail, ResultFlags.ExceptionExpired, true)]
+    [InlineData(StatusChangeKind.Worse, ResultStatus.NotApplicable, ResultStatus.Fail, ResultFlags.ExceptionExpired, true)]
+    [InlineData(StatusChangeKind.TailoringRemoved, ResultStatus.OutOfScope, ResultStatus.Fail, ResultFlags.ExceptionExpired, true)]
     [InlineData(StatusChangeKind.Worse, ResultStatus.Pass, ResultStatus.Fail, ResultFlags.NewRule, false)]
     [InlineData(StatusChangeKind.Other, ResultStatus.NotCheckable, ResultStatus.Fail, ResultFlags.None, false)]
     public void Verschlechterung_wie_die_Kennzeichen_am_Ergebnis(StatusChangeKind kind, ResultStatus from, ResultStatus to, ResultFlags toFlags, bool expected) =>

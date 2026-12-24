@@ -89,6 +89,7 @@ snapshot, catalogue and registers, so batch imports and re-evaluations never col
 |---|---|---|---|
 | `pass`, `exception`, `notApplicable`, `outOfScope` | `fail` | `Regression` | regression ("Verschlechtert") |
 | `exception` | `fail` because the exception **expired** | `ExceptionExpired` | not a regression; own block "abgelaufene Ausnahmen" |
+| `pass`, `notApplicable`, `outOfScope` | `fail`, and the register still holds an **expired** exception for the rule | `Regression`, `ExceptionExpired` | regression: the machine changed, the exception did not cover the rule before |
 | – (rule had no result in the basis, e.g. new in the catalogue) | any | `NewRule` | newly open if `fail`; never a regression |
 | `notCheckable` | `fail` | – | newly open ("neu offen"), not a regression |
 | `fail` | `fail` | – | standing finding |

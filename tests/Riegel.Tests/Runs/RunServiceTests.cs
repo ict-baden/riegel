@@ -3,6 +3,7 @@ using Riegel.Core.Model;
 using Riegel.Core.Plants;
 using Riegel.Core.Runs;
 using Riegel.Core.Services;
+using Riegel.Tests.Cli;
 using Riegel.Tests.Plants;
 using Riegel.Tests.TestSupport;
 using static Riegel.Tests.Plants.WorkflowKit;
@@ -117,6 +118,38 @@ public sealed class RunServiceTests
         Assert.Equal(2, after.Summary.NewlyOpen); // NET-01 (vorher nicht prüfbar) und NET-09 (neue Regel)
         Assert.Equal(1, after.Summary.ExceptionsExpired);
         Assert.Equal(2, after.Summary.OpenHigh);
+    }
+
+    /// <summary>
+    /// Eine abgelaufene Ausnahme im Register nimmt nur den Befund aus, den sie bis dahin trug. War die Regel erfüllt, nicht
+    /// anwendbar oder zugeschnitten, bleibt „jetzt nicht erfüllt“ eine Verschlechterung.
+    /// </summary>
+    [Theory]
+    [InlineData(ResultStatus.Pass, true)]
+    [InlineData(ResultStatus.NotApplicable, true)]
+    [InlineData(ResultStatus.OutOfScope, true)]
+    [InlineData(ResultStatus.Exception, false)]
+    [InlineData(ResultStatus.NotCheckable, false)]
+    [InlineData(ResultStatus.Fail, false)]
+    public void Abgelaufene_Ausnahme_verdeckt_keine_Verschlechterung(ResultStatus before, bool regression)
+    {
+        var basis = TestRuns.Make("HMI-TEST", [TestRuns.Result("NET-08", before)]);
+        var marked = RunService.MarkChanges([TestRuns.Result("NET-08", ResultStatus.Fail, flags: ResultFlags.ExceptionExpired)], basis).Single();
+        Assert.Equal(regression, (marked.Flags & ResultFlags.Regression) != 0);
+        Assert.True((marked.Flags & ResultFlags.ExceptionExpired) != 0);
+    }
+
+    [Fact]
+    public void Verschlechterung_trotz_abgelaufener_Ausnahme_im_Register()
+    {
+        using var rig = new Rig();
+        rig.Plant.WriteRegisters(Set([Exception("EX-0001", "NET-08", All, accepted: "*").Approve(Today.AddMonths(-14), Today.AddDays(-60))]));
+        var before = rig.Evaluate(Hmi(new(2026, 10, 1, 8, 0, 0, TimeSpan.Zero)).Script("NET-08", "pass|1"));
+        rig.Clock.Advance(TimeSpan.FromMinutes(1));
+        var after = rig.Evaluate(Hmi(new(2026, 10, 16, 8, 0, 0, TimeSpan.Zero)).Script("NET-08", "fail|0"));
+        Assert.Equal(before.Id, after.PreviousRunId);
+        Assert.Equal(ResultFlags.Regression | ResultFlags.ExceptionExpired, R(after, "NET-08").Flags);
+        Assert.Equal(1, after.Summary.Regressions);
     }
 
     [Fact]
