@@ -158,7 +158,8 @@ console does not wait for it.
 Riegel.Cli.exe collect --out D:\Exporte
 
 # Evaluate a snapshot without a plant (exit code 0 OK, 1 warning, 2 critical, 3 error)
-Riegel.Cli.exe check --snapshot D:\Exporte\HMI-01_20261018T080000Z.snapshot.json
+# --details lists every open rule with expected and actual value – configuration data, not for public logs
+Riegel.Cli.exe check --snapshot D:\Exporte\HMI-01_20261018T080000Z.snapshot.json --details
 
 # A plant: import every export in D:\Exporte with collection record, report, evidence pack – and verify it like an auditor
 Riegel.Cli.exe plant init D:\Riegel\Linie3 --name "Linie 3"

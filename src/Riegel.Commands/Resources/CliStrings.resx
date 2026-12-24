@@ -497,6 +497,7 @@ applies the plant's registers, stores the run, and compares it with the previous
   --this-pc               collect this PC first (Windows; the default there without --snapshot)
   --no-store              with --plant: evaluate and compare, but write nothing
   --brief                 one line per machine for Icinga/Nagios, with performance data
+  --details               list every open and every not checkable rule: expected and actual value or reason (text only)
   --format text|json      output format (default: text)
   --alert change|state    change (default with --plant) or state (default without)
   --critical &lt;list&gt;       tokens for exit code 2, comma-separated; replaces the list; none = no token
@@ -587,7 +588,7 @@ exports in it (*.snapshot.json, *.snapshot.json.gz).
   --record                          also write the collection record (PDF)
   --reevaluate                      evaluate exports again that are already in the plant with a run (otherwise skipped)
                                     with &lt;plant&gt;/snapshots: the newest export of every machine
-  --brief, --format, --alert, --critical, --warning    as for check (default alert mode: change)
+  --brief, --details, --format, --alert, --critical, --warning    as for check (default alert mode: change)
 
 Exit codes as for check.</value>
   </data>
@@ -956,5 +957,33 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   <data name="Cli_BundlePartUnread" xml:space="preserve">
     <value>Warning: a part of the bundle {0} cannot be read and is not evaluated – {1}</value>
     <comment>stderr; {1} is the RGL-0262/0263 message with the file name</comment>
+  </data>
+  <data name="Cli_DetailsOpen" xml:space="preserve">
+    <value>  Open findings ({0})</value>
+    <comment>check --details; {0} = number</comment>
+  </data>
+  <data name="Cli_DetailsNotCheckable" xml:space="preserve">
+    <value>  Not checkable ({0})</value>
+    <comment>check --details; {0} = number</comment>
+  </data>
+  <data name="Cli_DetailsFinding" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+    <comment>{0} = severity, {1} = rule, {2} = title</comment>
+  </data>
+  <data name="Cli_DetailsRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+    <comment>{0} = rule, {1} = title</comment>
+  </data>
+  <data name="Cli_DetailsValues" xml:space="preserve">
+    <value>      Expected: {0} · Actual: {1}</value>
+    <comment>canonical values as in the report</comment>
+  </data>
+  <data name="Cli_DetailsReason" xml:space="preserve">
+    <value>      Reason: {0}</value>
+    <comment>{0} = RGL code and text</comment>
+  </data>
+  <data name="Cli_DetailsNote" xml:space="preserve">
+    <value>      {0}</value>
+    <comment>flags, register entries, details of the evaluation</comment>
   </data>
 </root>

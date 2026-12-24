@@ -485,6 +485,7 @@ die Register der Anlage angewendet, der Lauf gespeichert und mit dem letzten Lau
   --this-pc               zuerst diesen PC erfassen (Windows; dort Standard ohne --snapshot)
   --no-store              mit --plant: auswerten und vergleichen, aber nichts schreiben
   --brief                 eine Zeile je Rechner für Icinga/Nagios, mit Leistungsdaten
+  --details               jede offene und jede nicht prüfbare Regel mit Soll, Ist oder Grund auflisten (nur Text)
   --format text|json      Ausgabeformat (Standard: text)
   --alert change|state    Veränderung (Standard mit --plant) oder Zustand (Standard ohne)
   --critical &lt;Liste&gt;      Tokens für Exitcode 2, durch Kommas getrennt; ersetzt die Liste; none = kein Token
@@ -575,7 +576,7 @@ Exporte darin (*.snapshot.json, *.snapshot.json.gz).
   --record                          zusätzlich das Erhebungsprotokoll (PDF) schreiben
   --reevaluate                      Exporte, die schon mit Lauf in der Anlage liegen, erneut auswerten (sonst übersprungen)
                                     mit &lt;Anlage&gt;/snapshots: den neuesten Export jedes Rechners
-  --brief, --format, --alert, --critical, --warning    wie bei check (Standard-Alarmart: change)
+  --brief, --details, --format, --alert, --critical, --warning    wie bei check (Standard-Alarmart: change)
 
 Exitcodes wie bei check.</value>
   </data>
@@ -899,5 +900,26 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   </data>
   <data name="Cli_BundlePartUnread" xml:space="preserve">
     <value>Warnung: Ein Teil des Pakets {0} ist nicht lesbar und wird nicht bewertet – {1}</value>
+  </data>
+  <data name="Cli_DetailsOpen" xml:space="preserve">
+    <value>  Offene Befunde ({0})</value>
+  </data>
+  <data name="Cli_DetailsNotCheckable" xml:space="preserve">
+    <value>  Nicht prüfbar ({0})</value>
+  </data>
+  <data name="Cli_DetailsFinding" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_DetailsRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_DetailsValues" xml:space="preserve">
+    <value>      Soll: {0} · Ist: {1}</value>
+  </data>
+  <data name="Cli_DetailsReason" xml:space="preserve">
+    <value>      Grund: {0}</value>
+  </data>
+  <data name="Cli_DetailsNote" xml:space="preserve">
+    <value>      {0}</value>
   </data>
 </root>

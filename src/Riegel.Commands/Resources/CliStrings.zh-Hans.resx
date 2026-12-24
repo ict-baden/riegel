@@ -485,6 +485,7 @@ SHA-256：{1}</value>
   --this-pc               先采集本机（Windows；在 Windows 上未指定 --snapshot 时为默认）
   --no-store              与 --plant 一起使用：评估并比较，但不写入任何内容
   --brief                 每台计算机一行，供 Icinga/Nagios 使用，含性能数据
+  --details               列出每条未解决和无法检查的规则：预期值、实际值或原因（仅文本输出）
   --format text|json      输出格式（默认：text）
   --alert change|state    变化（使用 --plant 时默认）或状态（不使用时默认）
   --critical &lt;列表&gt;       触发退出代码 2 的关键字，用逗号分隔；替换默认列表；none = 不使用关键字
@@ -572,7 +573,7 @@ verify：0 已重现，1 未经验证，2 不一致 · compare-snapshot：0 一�
   --record                          同时写入采集记录（PDF）
   --reevaluate                      重新评估已在装置中且有运行记录的导出文件（否则跳过）
                                     指定 &lt;装置&gt;/snapshots 时：每台计算机的最新导出文件
-  --brief, --format, --alert, --critical, --warning    与 check 相同（默认告警模式：change）
+  --brief, --details, --format, --alert, --critical, --warning    与 check 相同（默认告警模式：change）
 
 退出代码与 check 相同。</value>
   </data>
@@ -894,5 +895,26 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   </data>
   <data name="Cli_BundlePartUnread" xml:space="preserve">
     <value>警告：包 {0} 中有一部分无法读取，未进行评估 – {1}</value>
+  </data>
+  <data name="Cli_DetailsOpen" xml:space="preserve">
+    <value>  未解决的发现项（{0}）</value>
+  </data>
+  <data name="Cli_DetailsNotCheckable" xml:space="preserve">
+    <value>  无法检查（{0}）</value>
+  </data>
+  <data name="Cli_DetailsFinding" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_DetailsRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_DetailsValues" xml:space="preserve">
+    <value>      预期值：{0} · 实际值：{1}</value>
+  </data>
+  <data name="Cli_DetailsReason" xml:space="preserve">
+    <value>      原因：{0}</value>
+  </data>
+  <data name="Cli_DetailsNote" xml:space="preserve">
+    <value>      {0}</value>
   </data>
 </root>

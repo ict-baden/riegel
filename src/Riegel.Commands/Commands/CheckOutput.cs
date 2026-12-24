@@ -30,7 +30,8 @@ internal static class CheckOutput
             ctx.Line(BriefLine.Format(a));
     }
 
-    public static void Text(CommandContext ctx, IReadOnlyList<RunAssessment> assessments, AlertPolicy policy)
+    /// <param name="details">Katalog für <c>--details</c> (<see cref="RuleDetails"/>), null ohne.</param>
+    public static void Text(CommandContext ctx, IReadOnlyList<RunAssessment> assessments, AlertPolicy policy, ICatalogue? details = null)
     {
         foreach (var a in assessments)
         {
@@ -61,6 +62,7 @@ internal static class CheckOutput
                 ctx.Line(CliStrings.Cli_CheckResult, StateName(a.Outcome.ExitCode), a.Outcome.ExitCode, string.Join(", ", fired));
             else
                 ctx.Line(CliStrings.Cli_CheckResultOk, StateName(a.Outcome.ExitCode), a.Outcome.ExitCode);
+            if (details is not null) RuleDetails.Write(ctx, run, details);
             ctx.Line();
         }
         ctx.Line(CliStrings.Cli_CheckPolicy, policy.ModeName, Tokens(policy.Critical), Tokens(policy.Warning));

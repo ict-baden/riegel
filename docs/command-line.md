@@ -35,10 +35,11 @@ The examples use `Riegel.Cli.exe`; on Linux write `riegel` (the downloaded file 
 ## Overview
 
 ```text
-Riegel.Cli.exe check [--plant <folder>] [--snapshot <file>…|--this-pc] [--brief] [--alert change|state]
+Riegel.Cli.exe check [--plant <folder>] [--snapshot <file>…|--this-pc] [--brief|--details] [--alert change|state]
                      [--critical <list>] [--warning <list>] [--no-store] [--format text|json]
 Riegel.Cli.exe collect [--out <folder>] [--gzip] [--minimal] [--deep] [--pseudonymize]
 Riegel.Cli.exe import <file|folder>… --plant <folder> [--collected-by-role <role>] [--witness-role <role>] [--record] [--reevaluate]
+                      [--brief|--details] [--alert change|state] [--critical <list>] [--warning <list>] [--format text|json]
 Riegel.Cli.exe report --plant <folder> [--machine <host>…] [--format pdf,xlsx,csv,json] [--per-machine] [--no-appendix]
                       [--preset audit|as-delivered] [--evidence] [--reevaluate] [--include-baseline-content] [--pdfa]
                       [--language <code>] [--out <folder>]
@@ -117,6 +118,7 @@ Evaluates snapshots against the catalogue.
 | `--this-pc` | collect this PC first (Windows; the default there without `--snapshot`) |
 | `--no-store` | with `--plant`: evaluate and compare, but write nothing |
 | `--brief` | one line per machine for Icinga/Nagios ([below](#icinga-and-nagios)) |
+| `--details` | after each machine, list every open and every not checkable rule ([below](#details)); not with `--brief` or `--format json` (`RGL-0454`) |
 | `--format text\|json` | text (default) or JSON ([below](#output-encoding-and-json)) |
 | `--alert change\|state` | alert mode, see [Exit codes and tokens](#exit-codes-and-tokens) |
 | `--critical <list>` | tokens that give exit code 2; replaces the list of the alert mode; `none` = no token |
@@ -140,6 +142,37 @@ Alert mode change: critical regression,newhigh; warning expired,expiring,pending
 ```
 
 (Example values; the counts come from the catalogue and your machine.)
+
+### Details
+
+`--details` answers "which rules are open?" without a plant and without reading JSON. After the lines above it lists,
+for each machine, every open finding (by severity, then ID) and every rule that was not checkable – all of them, not
+only the first ten:
+
+```text
+  Open findings (70)
+    High  NET-17  WinRM client does not use Basic authentication
+      Expected: 0 · Actual: (not set)
+      Value not set
+    …
+    Medium  AUD-02  Audit policy “Security Group Management”: success and failure audited
+      Expected: successAndFailure · Actual: success
+    …
+  Not checkable (2)
+    CRED-06  LSA protection is running
+      Reason: RGL-0237: No decisive evidence
+      No runtime evidence of LSA protection (runtime query only with --deep)
+    …
+```
+
+- Below the values: flags with their register entries (`Exception expired · EX-0005`) and up to five details of the
+  evaluation. A few rules need them: with a stored password, LOGON-10 has "Expected: 1 · Actual: 1" and the detail
+  "Password in registry (DefaultPassword)".
+- Titles are German with a German user interface, otherwise English; rules of a baseline have their own title. Values are
+  written as in the report; texts longer than 200 characters are cut (JSON has them in full).
+- Exit code and all other lines stay the same.
+- **Confidential:** the output contains configuration values of the machine. Do not write it into public CI logs or
+  issues. Redacted values stay redacted.
 
 ## Exit codes and tokens
 
@@ -259,7 +292,7 @@ Adds exports and builtin bundles to the plant folder: checks every `.sha256` fil
 import before anything is written), copies the exports to `snapshots/<host>/`, writes the import record
 `imports/<ts>-<6hex>.import.json`, evaluates and stores a run per export, and compares each with the previous run and
 the approved state. `--record` also writes the collection record PDF (Erhebungsprotokoll) for signing.
-`--brief`, `--format`, `--alert`, `--critical` and `--warning` work as for `check`; the default alert mode is `change`.
+`--brief`, `--details`, `--format`, `--alert`, `--critical` and `--warning` work as for `check`; the default alert mode is `change`.
 A folder argument is a builtin bundle when its name ends in `.riegel-builtin` or it holds `hostname.txt` or
 `secedit.inf`; any other folder stands for the exports in it (`*.snapshot.json`, `*.snapshot.json.gz`, not
 recursive) – so the folder of `collect --out` can be passed as it is. A folder with neither is `RGL-0470`. Files can

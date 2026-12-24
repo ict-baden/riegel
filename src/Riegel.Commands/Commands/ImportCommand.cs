@@ -28,6 +28,7 @@ internal static class ImportCommand
         new("--critical", OptionKind.Value),
         new("--warning", OptionKind.Value),
         new("--brief", OptionKind.Flag),
+        new("--details", OptionKind.Flag),
         new("--format", OptionKind.Value),
     ];
 
@@ -36,6 +37,7 @@ internal static class ImportCommand
         var a = ArgumentParser.Parse("import", args, Options, maxPositional: int.MaxValue);
         a.Exclusive("--brief", "--format");
         var format = a.Choice("--format", "text", "json") ?? "text";
+        bool details = CheckCommand.Details(a, format);
         var plantDir = a.Required("--plant", "<folder>");
         if (a.Positional.Count == 0) throw RglCodesCli.Error(RglCodesCli.MissingOption, "import", "<file|folder>");
         var policy = CheckCommand.Policy(a, withPlant: true);
@@ -88,7 +90,7 @@ internal static class ImportCommand
             foreach (var file in record.Files.Where(f => !f.SidecarOk))
                 ctx.Line(CliStrings.Cli_ImportNoSidecar, file.FileName);
             ctx.Line();
-            CheckOutput.Text(ctx, assessments, policy);
+            CheckOutput.Text(ctx, assessments, policy, details ? ctx.Catalogue(plant) : null);
             if (recordPdf is not null) ctx.Written(recordPdf);
         }
         return assessments.Count == 0 ? CommandApp.Ok : assessments.Max(x => x.Outcome.ExitCode);

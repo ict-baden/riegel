@@ -486,6 +486,7 @@ les registres de l'installation, enregistre l'exécution et la compare à l'exé
   --this-pc               collecter d'abord ce PC (Windows ; valeur par défaut sans --snapshot)
   --no-store              avec --plant : évaluer et comparer, sans rien écrire
   --brief                 une ligne par machine pour Icinga/Nagios, avec données de performance
+  --details               lister chaque règle ouverte ou non vérifiable avec valeur attendue, constatée ou motif (texte seulement)
   --format text|json      format de sortie (par défaut : text)
   --alert change|state    changement (par défaut avec --plant) ou état (par défaut sans)
   --critical &lt;liste&gt;      jetons pour le code de sortie 2, séparés par des virgules ; remplace la liste ; none = aucun
@@ -577,7 +578,7 @@ vaut pour les exports qu'il contient (*.snapshot.json, *.snapshot.json.gz).
   --record                          écrire aussi le procès-verbal de collecte (PDF)
   --reevaluate                      réévaluer les exports déjà présents dans l'installation avec une exécution (sinon ignorés)
                                     avec &lt;installation&gt;/snapshots : l'export le plus récent de chaque machine
-  --brief, --format, --alert, --critical, --warning    comme pour check (mode d'alerte par défaut : change)
+  --brief, --details, --format, --alert, --critical, --warning    comme pour check (mode d'alerte par défaut : change)
 
 Codes de sortie comme pour check.</value>
   </data>
@@ -902,5 +903,26 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   </data>
   <data name="Cli_BundlePartUnread" xml:space="preserve">
     <value>Avertissement : une partie du paquet {0} est illisible et n'est pas évaluée – {1}</value>
+  </data>
+  <data name="Cli_DetailsOpen" xml:space="preserve">
+    <value>  Constats ouverts ({0})</value>
+  </data>
+  <data name="Cli_DetailsNotCheckable" xml:space="preserve">
+    <value>  Non vérifiables ({0})</value>
+  </data>
+  <data name="Cli_DetailsFinding" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_DetailsRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_DetailsValues" xml:space="preserve">
+    <value>      Attendu : {0} · Constaté : {1}</value>
+  </data>
+  <data name="Cli_DetailsReason" xml:space="preserve">
+    <value>      Motif : {0}</value>
+  </data>
+  <data name="Cli_DetailsNote" xml:space="preserve">
+    <value>      {0}</value>
   </data>
 </root>

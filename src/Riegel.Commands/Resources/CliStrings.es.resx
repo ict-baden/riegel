@@ -485,6 +485,7 @@ los registros de la planta, guarda la ejecución y la compara con la ejecución 
   --this-pc               capturar primero este equipo (Windows; allí es el valor predeterminado sin --snapshot)
   --no-store              con --plant: evaluar y comparar, pero no escribir nada
   --brief                 una línea por equipo para Icinga/Nagios, con datos de rendimiento
+  --details               listar cada regla abierta y no verificable con valor esperado, valor real o motivo (solo texto)
   --format text|json      formato de salida (predeterminado: text)
   --alert change|state    cambio (predeterminado con --plant) o estado (predeterminado sin él)
   --critical &lt;lista&gt;      tokens para el código de salida 2, separados por comas; sustituye la lista; none = ninguno
@@ -576,7 +577,7 @@ equivale a las exportaciones que contiene (*.snapshot.json, *.snapshot.json.gz).
   --record                          escribir también el acta de captura (PDF)
   --reevaluate                      volver a evaluar las exportaciones que ya están en la planta con una ejecución (si no, se omiten)
                                     con &lt;planta&gt;/snapshots: la exportación más reciente de cada equipo
-  --brief, --format, --alert, --critical, --warning    como en check (modo de alerta predeterminado: change)
+  --brief, --details, --format, --alert, --critical, --warning    como en check (modo de alerta predeterminado: change)
 
 Códigos de salida como en check.</value>
   </data>
@@ -900,5 +901,26 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   </data>
   <data name="Cli_BundlePartUnread" xml:space="preserve">
     <value>Advertencia: una parte del paquete {0} no se puede leer y no se evalúa – {1}</value>
+  </data>
+  <data name="Cli_DetailsOpen" xml:space="preserve">
+    <value>  Hallazgos abiertos ({0})</value>
+  </data>
+  <data name="Cli_DetailsNotCheckable" xml:space="preserve">
+    <value>  No verificables ({0})</value>
+  </data>
+  <data name="Cli_DetailsFinding" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_DetailsRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_DetailsValues" xml:space="preserve">
+    <value>      Esperado: {0} · Real: {1}</value>
+  </data>
+  <data name="Cli_DetailsReason" xml:space="preserve">
+    <value>      Motivo: {0}</value>
+  </data>
+  <data name="Cli_DetailsNote" xml:space="preserve">
+    <value>      {0}</value>
   </data>
 </root>

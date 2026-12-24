@@ -7,8 +7,8 @@ using Riegel.Core.Model;
 namespace Riegel.Commands.Commands;
 
 /// <summary>
-/// <c>check [--plant &lt;dir&gt;] [--snapshot &lt;file&gt;…|--this-pc] [--brief] [--alert change|state] [--critical &lt;list&gt;]
-/// [--warning &lt;list&gt;] [--no-store] [--format text|json]</c> (spec 7.7). Ohne <c>--plant</c> nur auswerten und
+/// <c>check [--plant &lt;dir&gt;] [--snapshot &lt;file&gt;…|--this-pc] [--brief|--details] [--alert change|state]
+/// [--critical &lt;list&gt;] [--warning &lt;list&gt;] [--no-store] [--format text|json]</c> (spec 7.7). Ohne <c>--plant</c> nur auswerten und
 /// ausgeben; mit <c>--plant</c> Register anwenden, Lauf speichern, mit vorigem Lauf und freigegebenem Stand vergleichen.
 /// Unter Windows ohne <c>--snapshot</c>: dieser PC. Exitcodes nach Nagios (0/1/2/3) aus den Tokens der Alarmart.
 /// </summary>
@@ -20,6 +20,7 @@ internal static class CheckCommand
         new("--snapshot", OptionKind.List),
         new("--this-pc", OptionKind.Flag),
         new("--brief", OptionKind.Flag),
+        new("--details", OptionKind.Flag),
         new("--alert", OptionKind.Value),
         new("--critical", OptionKind.Value),
         new("--warning", OptionKind.Value),
@@ -33,6 +34,7 @@ internal static class CheckCommand
         a.Exclusive("--snapshot", "--this-pc");
         a.Exclusive("--brief", "--format");
         var format = a.Choice("--format", "text", "json") ?? "text";
+        bool details = Details(a, format);
         var plantDir = a.Value("--plant");
         var policy = Policy(a, plantDir is not null);
 
@@ -43,6 +45,7 @@ internal static class CheckCommand
 
         var pipeline = new Pipeline(ctx);
         var assessments = new List<RunAssessment>();
+        Plant? plant = null;
         if (plantDir is null)
         {
             if (thisPc)
@@ -70,7 +73,7 @@ internal static class CheckCommand
             }
             // Neue Anlage: erst erfassen und alle Exporte prüfen und lesen, dann den Ordner anlegen – ein Tippfehler im Pfad
             // oder ein verfälschter Export ließ sonst eine leere Anlage zurück
-            var plant = store && !PlantExists(plantDir) ? null : OpenOrCreate(ctx, plantDir, store);
+            plant = store && !PlantExists(plantDir) ? null : OpenOrCreate(ctx, plantDir, store);
             var own = thisPc ? ctx.Services.Platform.CollectThisMachine(new CollectOptions(), ctx.Cancel) : null;
             if (plant is null)
                 foreach (var path in snapshots.Distinct(StringComparer.Ordinal)) known[path] = Load(path);
@@ -101,8 +104,19 @@ internal static class CheckCommand
 
         if (a.Has("--brief")) CheckOutput.Brief(ctx, assessments);
         else if (format == "json") CheckOutput.Json(ctx, assessments, policy);
-        else CheckOutput.Text(ctx, assessments, policy);
+        else CheckOutput.Text(ctx, assessments, policy, !details ? null : plant is null ? ctx.Services.Catalogue.LoadEmbedded() : ctx.Catalogue(plant));
         return assessments.Count == 0 ? CommandApp.Ok : assessments.Max(x => x.Outcome.ExitCode);
+    }
+
+    /// <summary>
+    /// <c>--details</c> gehört zum Bildschirmtext: Mit <c>--brief</c> bleibt es bei einer Zeile, und in JSON steht ohnehin jedes
+    /// Ergebnis (RGL-0454, bevor etwas gelesen oder geschrieben ist).
+    /// </summary>
+    internal static bool Details(ParsedArguments a, string format)
+    {
+        a.Exclusive("--details", "--brief");
+        if (a.Has("--details") && format == "json") throw RglCodesCli.Error(RglCodesCli.ConflictingOptions, "--details", "--format json");
+        return a.Has("--details");
     }
 
     /// <summary>Alarmart und Listen: <c>change</c> mit Anlage, <c>state</c> ohne; <c>--critical</c>/<c>--warning</c> ersetzen.</summary>

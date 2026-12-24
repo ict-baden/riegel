@@ -7,6 +7,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ## [Unveröffentlicht]
 
 ### Neu
+- **`check --details` und `import --details`:** listen nach dem bisherigen Text jede offene Regel mit Titel, Soll und Ist und jede nicht prüfbare mit dem Grund auf, alle und die offenen nach Schwere sortiert. Bisher nannte der Text nur Zahlen und die ersten zehn neuen hohen und verschlechterten Regeln; den Rest gab es nur in JSON. Die Ausgabe enthält Konfigurationswerte des Rechners und gehört nicht in öffentliche Logs. Ohne die Option ändert sich nichts.
 - **`report --reevaluate`:** wertet vor dem Bericht die Rechner neu aus, deren Lauf nicht mehr zu Registern, Einstellungen, Baselines oder Regelwerk passt, und nur diese. `import <Anlage>\snapshots --reevaluate` nimmt jetzt auch den Ordner aller Exporte und wertet den neuesten jedes Rechners aus; bisher endete das mit RGL-0470.
 
 ### Sicherheit
@@ -62,6 +63,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ### English
 
 #### New
+- **`check --details` and `import --details`:** after the usual text, list every open rule with title, expected and actual value and every not checkable rule with the reason: all of them, the open ones sorted by severity. Until now the text had only counts and the first ten newly open high and regressed rules; the rest was only in JSON. The output contains configuration values of the machine and does not belong in public logs. Without the option nothing changes.
 - **`report --reevaluate`:** before the report, evaluates again those machines whose run no longer fits registers, settings, baselines or rule catalogue, and only those. `import <plant>\snapshots --reevaluate` now also takes the folder of all exports and evaluates the newest one of every machine; it used to end with RGL-0470.
 
 #### Security

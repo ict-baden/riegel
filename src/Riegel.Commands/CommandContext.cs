@@ -103,6 +103,19 @@ internal sealed class CommandContext(CommandServices services, TextWriter output
         string.Join(", ", Enum.GetValues<RunFlags>().Where(f => f != RunFlags.None && (flags & f) == f)
             .Select(f => CommonStrings.ResourceManager.GetString("RunFlag_" + f, CultureInfo.CurrentUICulture) ?? f.ToString()));
 
+    /// <summary>Kanonischer Wert für den Bildschirm; null = „(nicht gesetzt)“.</summary>
+    public static string Value(string? canonical) => canonical ?? CommonStrings.Value_NotSet;
+
+    /// <summary>Grundcode eines Ergebnisses mit seinem Text („RGL-0228: Wert nicht gesetzt …“); ohne Text nur der Code, ohne Code „–“.</summary>
+    public static string ReasonCode(string? code)
+    {
+        if (string.IsNullOrEmpty(code)) return "–";
+        var key = "Error_" + code.Replace("-", "", StringComparison.Ordinal);
+        foreach (var texts in new[] { EngineStrings.ResourceManager, ParsingStrings.ResourceManager, WorkflowStrings.ResourceManager, CommonStrings.ResourceManager })
+            if (texts.GetString(key, CultureInfo.CurrentUICulture) is { Length: > 0 } text) return $"{code}: {text.Replace("{0}", "…", StringComparison.Ordinal)}";
+        return code;
+    }
+
     /// <summary>Begründungsart in der Oberflächensprache.</summary>
     public static string ReasonName(ReasonCategory reason) =>
         CommonStrings.ResourceManager.GetString("Reason_" + reason, CultureInfo.CurrentUICulture) ?? reason.ToString();
