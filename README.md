@@ -206,7 +206,7 @@ Every rule with its sources: **[Rule catalogue →](docs/rules.md)** · how a re
 
 | Page | Content |
 |---|---|
-| [Installation](docs/installation.md) | which package for which machine, MSI `/qn`, Intune and GPO, scheduled tasks and SYSTEM on a share, SmartScreen, checksums |
+| [Installation](docs/installation.md) | which package for which machine, MSI `/qn`, Intune and GPO, scheduled tasks and SYSTEM on a share, SmartScreen, checksums and build provenance, updates |
 | [Portable collector](docs/collector.md) · [Change-request pack](docs/collector-change-request.md) | USB and share workflow, built-in commands, .NET pre-check, AppLocker, traces, the read-only proof; every item read and process started |
 | [Using the app](docs/usage.md) · [Settings](docs/settings.md) | every page with screenshots, keyboard, demo; settings and machine-wide presets |
 | [Command line](docs/command-line.md) | commands, exit codes and alert modes, Icinga, scheduled tasks, FAT pipelines, auditors on Linux |

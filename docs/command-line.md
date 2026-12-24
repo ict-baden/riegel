@@ -571,7 +571,8 @@ schtasks /Create /TN "Riegel Haertung" /SC DAILY /ST 06:00 /RU SYSTEM /RL HIGHES
   ```
 
 - A weekly report for the plant owner, as a second task on the machine that holds the plant folder:
-  `Riegel.Cli.exe report --plant D:\Riegel\Linie3 --format pdf,xlsx`.
+  `Riegel.Cli.exe report --plant D:\Riegel\Linie3 --format pdf,xlsx --reevaluate` (so that exceptions approved since the last
+  import count).
 - Machines older than Windows 10 1809 / Server 2019 cannot run `Riegel.Cli.exe`. There the portable collector runs as
   the scheduled task (`Riegel.Collector.exe --out <share>`), and `import` on an analysis PC takes the exports in.
 

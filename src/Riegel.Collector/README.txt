@@ -45,6 +45,8 @@ How to run
 
    If this drive is write-protected: Riegel.Collector.exe --out \\server\share\folder
 3. Note the export path and the SHA-256 it prints. Take both files back for the evaluation.
+   The export is confidential: if a Group Policy sets a password, a token or an SNMP
+   community, it is in the file in clear text. Delete it from this drive after the import.
 
 Options: --out <folder>, --gzip, --minimal (start no other program), --deep (also the LSASS
 protection level), --pseudonymize (user names as pseudonyms), --quiet, --nur-lesen, --version,
@@ -118,6 +120,9 @@ Aufruf
 
    Ist dieser Datenträger schreibgeschützt: Riegel.Collector.exe --out \\Server\Freigabe\Ordner
 3. Pfad und SHA-256 notieren, die er ausgibt. Beide Dateien zur Auswertung mitnehmen.
+   Der Export ist vertraulich: Setzt eine Gruppenrichtlinie ein Kennwort, ein Token oder eine
+   SNMP-Community, steht das im Klartext in der Datei. Nach dem Import von diesem Datenträger
+   löschen.
 
 Optionen: --out <Ordner>, --gzip, --minimal (kein anderes Programm starten), --deep (zusätzlich
 die LSASS-Schutzstufe), --pseudonymize (Benutzernamen als Pseudonyme), --quiet, --nur-lesen,

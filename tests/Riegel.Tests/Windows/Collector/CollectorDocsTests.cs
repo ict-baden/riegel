@@ -197,6 +197,9 @@ public sealed partial class CollectorDocsTests
             Assert.DoesNotContain(promise, text);
         Assert.Contains("changes no configuration", text);
         Assert.Contains("ändert keine Konfiguration", german);
+        // Der Sammler 0.1.0 schwärzt Rohdaten nicht: Wer den Stick trägt, muss es dort lesen
+        Assert.Contains("The export is confidential", text);
+        Assert.Contains("Der Export ist vertraulich", german);
     }
 
     private static string Normalize(string s) => Regex.Replace(s.Replace("%BUNDLE%", "<bundle>").Replace("%WL%", @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"), @"\s+", " ").Trim();

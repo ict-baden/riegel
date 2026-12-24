@@ -231,6 +231,12 @@ Details and the Icinga example: [Command line › Scheduled tasks](command-line.
   version replaces them. Installing an older version over a newer one is refused.
 - **Exe, ZIP, collector:** replace the files. A new collector version is a new allow-list entry and a new change
   request on OT machines.
+- **After an update with a new rule catalogue** (as from 1.0.0 to 1.1.0) the stored results of every plant are
+  from the earlier version. Evaluate the machines again once: in the app with *Evaluate again* in the bar above the pages, on
+  the command line with `report --reevaluate` or `import <plant>\snapshots --plant <plant> --reevaluate`. Without it, `report`
+  warns and `report --evidence` stops with `RGL-0575`
+  ([Command line › Documents](command-line.md#documents)). What else has changed in a version is in the
+  [CHANGELOG](../CHANGELOG.md).
 - **Uninstalling** removes the program files, the Start menu entry and the registry value. Plant folders are never
   touched; `%LocalAppData%\Riegel` (settings, logs) of each user stays – delete it to remove it.
 - Riegel does not check for updates. Watch the [releases](https://github.com/ict-baden/riegel/releases) on GitHub.
