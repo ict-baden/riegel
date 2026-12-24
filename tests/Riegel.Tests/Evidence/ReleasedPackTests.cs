@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+using Riegel.Core.About;
+using Riegel.Core.Evidence;
+using Riegel.Core.Model;
+using Riegel.Core.Model.Json;
+using Riegel.Core.Services;
+using Riegel.Tests.TestSupport;
+
+namespace Riegel.Tests.Evidence;
+
+/// <summary>
+/// Nachweispakete, die veröffentlichte Riegel-Versionen geschrieben haben (Fixtures/evidence, unverändert): Ohne Eintrag in
+/// <see cref="EngineChanges"/> darf sich kein einziges Ergebnis ändern – weder Status noch Detailtexte. Schlägt ein Test
+/// hier fehl, hat jemand die Auswertung geändert: Eintrag ergänzen und die Liste unten, mit Begründung im CHANGELOG.
+/// </summary>
+public sealed class ReleasedPackTests
+{
+    private const string Pack100 = "riegel-1.0.0.evidence.zip";
+
+    /// <summary>Ergebnisse je Paket, die diese Version anders auswertet („Rechner: Regel“).</summary>
+    private static readonly Dictionary<string, string[]> Expected = new(StringComparer.Ordinal)
+    {
+        [Pack100] = [],
+    };
+
+    private static string Folder => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evidence");
+
+    private static VerifyResult Verify(string zip) =>
+        EvidenceFactory.Create(RiegelServices.Create(new NullPlatform(), new FixedClock())).Verify(zip, ReadLimits.Default);
+
+    private static string Text(VerifyResult result) => result.Status + "\n" + string.Join("\n", result.Findings.Take(40).Select(x => $"{x.Code} {x.HostName} {x.RuleId} {x.Message}"));
+
+    [Fact]
+    public void Jedes_Paket_im_Ordner_wird_geprueft() =>
+        Assert.Equal(Expected.Keys.Order(StringComparer.Ordinal), Directory.GetFiles(Folder, "*.zip").Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal));
+
+    [Theory]
+    [InlineData(Pack100, "1.0.0")]
+    public void Paket_weicht_nur_bei_den_Regeln_mit_geaenderter_Auswertung_ab(string file, string version)
+    {
+        var result = Verify(Path.Combine(Folder, file));
+        var expected = Expected[file];
+        Assert.True(result.Status == (expected.Length > 0 ? VerifyStatus.EngineChanged : VerifyStatus.Reproduced), Text(result));
+        Assert.Equal(expected.Length > 0 ? 1 : 0, result.ExitCode);
+        Assert.Equal(expected, result.EngineChanged.Order(StringComparer.Ordinal));
+        Assert.Equal(version, result.PackedEngineVersion);
+        Assert.Equal(5, result.SnapshotsChecked);
+        Assert.Equal(1640, result.ResultsCompared);
+        Assert.Empty(result.NotVerifiable);
+        // Die Meldung bleibt lesbar, auch wenn eine Regel Hunderte Detailzeilen hatte
+        Assert.All(result.Findings, f => Assert.InRange(f.Message.Length, 1, 1200));
+    }
+
+    /// <summary>Kopie des Pakets mit geänderten Läufen, Prüfsummen und Zählungen passend dazu.</summary>
+    private static string Forge(TempFolder temp, Func<Run, Run> change)
+    {
+        var zip = Path.Combine(temp.Path, "gefaelscht.zip");
+        File.Copy(Path.Combine(Folder, Pack100), zip);
+        var services = RiegelServices.Create(new NullPlatform(), new FixedClock());
+        EvidenceFixture.Rewrite(zip, e =>
+        {
+            using var stream = new MemoryStream(e.Single(x => x.Key.StartsWith("catalogue/", StringComparison.Ordinal)).Value);
+            var catalogue = services.Catalogue.Load(stream, ReadLimits.Default);
+            foreach (var path in e.Keys.Where(k => k.EndsWith(".results.json", StringComparison.Ordinal)).ToList())
+            {
+                var run = change(RiegelJson.Deserialize<Run>(e[path]));
+                var (summary, categories) = services.Scoring.Score(run.Results, catalogue, null, false);
+                e[path] = RiegelJson.SerializeToUtf8Bytes(run with { Summary = summary, Categories = categories });
+            }
+        }, rehash: true);
+        return zip;
+    }
+
+    [Fact]
+    public void Faelschung_einer_unbeteiligten_Regel_im_alten_Paket_bleibt_abweichend()
+    {
+        using var temp = new TempFolder();
+        var zip = Forge(temp, run => run.HostName != "RUNNER-2022" ? run : run with
+        {
+            Results = [.. run.Results.Select(r => r.RuleId == "CRED-13" ? r with { Status = r.Status == ResultStatus.Pass ? ResultStatus.Fail : ResultStatus.Pass } : r)],
+        });
+        var result = Verify(zip);
+        Assert.True(result.Status == VerifyStatus.Mismatch, Text(result));
+        Assert.Equal(2, result.ExitCode);
+        // Nur die gefälschte Regel, nicht die Detailtexte aller anderen in einer fremden Sprache
+        var finding = Assert.Single(result.Findings, x => x.Code == RglCodesDataOutputs.ResultMismatch);
+        Assert.Equal("CRED-13", finding.RuleId);
+    }
+}

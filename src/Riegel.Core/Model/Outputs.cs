@@ -25,8 +25,8 @@ public sealed record EvidenceRequest(Plant Plant, IReadOnlyList<string>? Hosts, 
 }
 
 /// <summary>
-/// Ergebnis von <c>verify</c> (Exitcodes 0 reproduziert, 1 nicht nachgeprüft – Katalog dieser Riegel-Version unbekannt,
-/// 2 abweichend, 3 Fehler).
+/// Ergebnis von <c>verify</c> (Exitcodes 0 reproduziert, 1 nicht nachgeprüft – Katalog dieser Riegel-Version unbekannt
+/// oder Auswertung seit der Version des Pakets geändert, 2 abweichend, 3 Fehler).
 /// </summary>
 /// <param name="EngineVersion">Version, mit der jetzt ausgewertet wurde.</param>
 /// <param name="PackedEngineVersion">Version laut Paket.</param>
@@ -49,12 +49,18 @@ public sealed record VerifyResult(VerifyStatus Status, string EngineVersion, str
     /// </summary>
     public bool CatalogueReleased { get; init; }
 
-    /// <summary>0 reproduziert, 1 nicht nachgeprüft (Katalog unbekannt), 2 Abweichung, 3 Fehler (spec 7.7).</summary>
+    /// <summary>
+    /// Ergebnisse („Rechner: Regel“), die nur deshalb abweichen, weil Riegel diese Regeln seit der Version des Laufs anders
+    /// auswertet (RGL-0574) – nicht nachgeprüft.
+    /// </summary>
+    public IReadOnlyList<string> EngineChanged { get; init; } = [];
+
+    /// <summary>0 reproduziert, 1 nicht nachgeprüft (Katalog unbekannt oder Auswertung geändert), 2 Abweichung, 3 Fehler (spec 7.7).</summary>
     [JsonIgnore]
     public int ExitCode => Status switch
     {
         VerifyStatus.Reproduced => 0,
-        VerifyStatus.CatalogueUnknown => 1,
+        VerifyStatus.CatalogueUnknown or VerifyStatus.EngineChanged => 1,
         VerifyStatus.Mismatch => 2,
         _ => 3,
     };
@@ -62,10 +68,11 @@ public sealed record VerifyResult(VerifyStatus Status, string EngineVersion, str
 
 /// <summary>
 /// Ergebnis von verify. <see cref="CatalogueUnknown"/>: die Ergebnisse folgen aus dem gepackten Katalog, den diese
-/// Riegel-Version nicht kennt (RGL-0573) – das Paket ist damit nicht nachgeprüft.
+/// Riegel-Version nicht kennt (RGL-0573) – das Paket ist damit nicht nachgeprüft. <see cref="EngineChanged"/>: Nur Regeln
+/// weichen ab, die Riegel seit der Version des Laufs anders auswertet (RGL-0574) – ebenfalls nicht nachgeprüft.
 /// </summary>
 [JsonConverter(typeof(CamelCaseEnumConverter<VerifyStatus>))]
-public enum VerifyStatus { Reproduced, CatalogueUnknown, Mismatch, Error }
+public enum VerifyStatus { Reproduced, CatalogueUnknown, EngineChanged, Mismatch, Error }
 
 /// <summary>Ein Befund von verify (falsche Prüfsumme, fehlende Datei, abweichendes Ergebnis …).</summary>
 public sealed record VerifyFinding(string Code, string? File, string? HostName, string? RuleId, string Message);

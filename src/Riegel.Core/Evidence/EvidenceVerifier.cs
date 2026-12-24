@@ -6,6 +6,7 @@ using Riegel.Core.Localization;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
 using Riegel.Core.Resources;
+using Riegel.Core.Runs;
 using Riegel.Core.Scoring;
 using Riegel.Core.Services;
 
@@ -21,8 +22,11 @@ namespace Riegel.Core.Evidence;
 /// derselben Version (<paramref name="released"/>, SHA-256 zu ID und Version) verglichen: Hätte er dieselbe Version und
 /// einen anderen Inhalt, ließen sich Katalog und Ergebnisse gemeinsam fälschen, denn die erneute Auswertung nimmt den
 /// gepackten Katalog. Ein Katalog, den diese Riegel-Version nicht kennt, ergibt „nicht nachgeprüft“ (Exitcode 1).
+/// Ebenso ein Lauf einer älteren Riegel-Version, der nur bei Regeln abweicht, deren Auswertung sich seitdem geändert hat
+/// (<paramref name="engineChanges"/>).
 /// </summary>
-internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue> builtIn, Func<string, string, string?> released)
+internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue> builtIn, Func<string, string, string?> released,
+    EngineChanges engineChanges)
 {
     /// <summary>Höchstzahl der Befunde; danach nur noch ein Sammelbefund.</summary>
     public const int MaxFindings = 1000;
@@ -44,25 +48,31 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
 
     internal const RunFlags HistoryRunFlags = RunFlags.MachineIdentityChanged;
 
-    private sealed class Findings
+    /// <param name="max">Höchstzahl (kleiner nur in Tests).</param>
+    internal sealed class Findings(int max = MaxFindings)
     {
         public List<VerifyFinding> List { get; } = [];
         private int _dropped;
+        private bool _droppedMismatch;
 
         public void Add(string code, string? file, string? host, string? rule, string message)
         {
-            if (List.Count < MaxFindings) List.Add(new VerifyFinding(code, file, host, rule, message));
-            else _dropped++;
+            if (List.Count < max) { List.Add(new VerifyFinding(code, file, host, rule, message)); return; }
+            _dropped++;
+            _droppedMismatch |= MismatchCodes.Contains(code);
         }
 
         public void Close()
         {
-            if (_dropped > 0)
-                List.Add(new VerifyFinding(RglCodesDataOutputs.ResultMismatch, null, null, null,
-                    RglCodesDataOutputs.Message(RglCodesDataOutputs.ResultMismatch, "…", "+" + _dropped.ToString(CultureInfo.InvariantCulture))));
+            if (_dropped == 0) return;
+            // Weggelassene Hinweise machen aus dem Paket kein abweichendes
+            var more = "+" + _dropped.ToString(CultureInfo.InvariantCulture);
+            List.Add(_droppedMismatch
+                ? new VerifyFinding(RglCodesDataOutputs.ResultMismatch, null, null, null, RglCodesDataOutputs.Message(RglCodesDataOutputs.ResultMismatch, "…", more))
+                : new VerifyFinding(List[^1].Code, null, null, null, "… " + more));
         }
 
-        public bool AnyMismatch => List.Any(f => MismatchCodes.Contains(f.Code)) || _dropped > 0;
+        public bool AnyMismatch => _droppedMismatch || List.Any(f => MismatchCodes.Contains(f.Code));
     }
 
     // ================================================================ verify
@@ -147,21 +157,24 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
         // Läufe neu auswerten und vergleichen
         int snapshots = 0, compared = 0;
         var notVerifiable = new List<string>();
+        var engineChanged = new List<string>();
         foreach (var entry in manifest.Runs.OrderBy(r => r.HostName, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.RunId, StringComparer.Ordinal))
         {
-            var outcome = VerifyRun(archive, entry, core, withContent, withoutContent, plant, registers, l, findings, notVerifiable);
+            var outcome = VerifyRun(archive, entry, core, withContent, withoutContent, plant, registers, l, findings, notVerifiable, engineChanged);
             if (outcome.Evaluated) snapshots++;
             compared += outcome.Compared;
         }
         findings.Close();
         var status = findings.AnyMismatch ? VerifyStatus.Mismatch
-            : origin is CatalogueOrigin.BuiltIn or CatalogueOrigin.Released ? VerifyStatus.Reproduced
-            : VerifyStatus.CatalogueUnknown;
+            : origin is not (CatalogueOrigin.BuiltIn or CatalogueOrigin.Released) ? VerifyStatus.CatalogueUnknown
+            : engineChanged.Count > 0 ? VerifyStatus.EngineChanged
+            : VerifyStatus.Reproduced;
         return new VerifyResult(status, engine, packedEngine, findings.List, snapshots, compared, notVerifiable)
         {
             Catalogue = core is null ? null : new CatalogueRef(core.Id, core.Version, core.ReleasedOn, core.Sha256),
             CatalogueBuiltIn = origin == CatalogueOrigin.BuiltIn,
             CatalogueReleased = origin is CatalogueOrigin.BuiltIn or CatalogueOrigin.Released,
+            EngineChanged = engineChanged,
         };
     }
 
@@ -197,7 +210,7 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
 
     private RunOutcome VerifyRun(EvidenceArchive archive, EvidenceRun entry, ICatalogue? core, IReadOnlyList<ImportedBaseline> withContent,
         IReadOnlySet<string> withoutContent, Plant? plant, IReadOnlyDictionary<string, byte[]> registerFiles, ReadLimits l,
-        Findings findings, List<string> notVerifiable)
+        Findings findings, List<string> notVerifiable, List<string> engineChanged)
     {
         var host = entry.HostName;
         void NotVerifiable(string? file, string reason) =>
@@ -283,6 +296,15 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
                 || !packed.Baselines.Any(b => b.Id == r.RuleSetId))
                 findings.Add(RglCodesDataOutputs.ResultMismatch, entry.Results.Path, host, r.RuleId,
                     RglCodesDataOutputs.Message(RglCodesDataOutputs.ResultMismatch, r.RuleId ?? "∅", "ruleSetId " + r.RuleSetId + ": not a rule of this baseline"));
+        // Ergebnisse, die nicht aus dieser Auswertung kommen, in die Zählungen nehmen: Zusammenfassung, Kategorien und
+        // „unvollständig“ (hängt am Prüfumfang) neu bilden
+        Run WithResults(Run run, IReadOnlyList<RuleResult> results)
+        {
+            var (summary, categories) = clockServices.Scoring.Score(results, catalogue, null, (run.Flags & RunFlags.DomainController) != 0);
+            var flags = run.Flags & ~RunFlags.Incomplete;
+            if (summary.CheckedShare < RunService.IncompleteBelow || !run.IsAdmin) flags |= RunFlags.Incomplete;
+            return run with { Results = results, Summary = summary, Categories = categories, Flags = flags };
+        }
         Run Evaluate(string language)
         {
             var run = clockServices.Runs.EvaluateOnly(snapshot, new RunOptions(packed.EvaluationDate, packed.ImportedAtUtc,
@@ -292,22 +314,63 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
             // gepackten Ergebnisse dieser Baselines – so fällt eine geänderte Zusammenfassung trotzdem auf. Der Härtungsgrad
             // zählt nur den eigenen Katalog und ist damit vollständig nachgerechnet.
             List<RuleResult> merged = [.. run.Results.Where(r => !withoutContent.Contains(r.RuleSetId)), .. unverifiable];
-            var (summary, categories) = clockServices.Scoring.Score(merged, catalogue, null, (run.Flags & RunFlags.DomainController) != 0);
-            return run with { Summary = summary, Categories = categories };
+            return WithResults(run, merged) with { Results = run.Results };
         }
-        Run fresh;
-        List<Difference> differences;
+
+        // Regeln, deren Auswertung sich seit der Riegel-Version dieses Laufs geändert hat: ihre Abweichung erklärt die
+        // Version, nicht eine Manipulation. Alles andere, auch die Zählungen mit den gepackten Ergebnissen dieser Regeln,
+        // muss sich weiter genau nachrechnen lassen.
+        var changes = new Dictionary<(string, string), EngineChange>();
+        foreach (var rule in catalogue.Rules)
+            if (engineChanges.Since(packed.Tool.Version, AppInfo.Version, rule.Check) is { } change)
+                changes.TryAdd((rule.RuleSetId, rule.Id), change);
+        var packedResults = new Dictionary<(string, string), RuleResult>();
+        foreach (var r in packed.Results) packedResults.TryAdd((r.RuleSetId, r.RuleId), r);
+
+        // Schweregrad und Register kommen nicht aus der geänderten Auswertung: Das gepackte Ergebnis muss dem Katalog und
+        // den Registern des Laufs entsprechen, sonst bleibt es eine Abweichung
+        bool FitsRegisters(RuleResult old, RuleResult now) =>
+            old.Severity == now.Severity
+            && Fields(old, clockServices.Registers.Apply([old], registers, plant, snapshot.Machine.HostName, packed.EvaluationDate).Single(), out _).Count == 0;
+
+        Examination Examine(string language)
+        {
+            var fresh = Evaluate(language);
+            var changed = new List<Difference>();
+            if (changes.Count > 0)
+            {
+                var results = new List<RuleResult>(fresh.Results.Count);
+                foreach (var r in fresh.Results)
+                {
+                    var key = (r.RuleSetId, r.RuleId);
+                    if (changes.ContainsKey(key) && !withoutContent.Contains(r.RuleSetId) && packedResults.TryGetValue(key, out var old)
+                        && Fields(old, r, out bool detailsOnly) is { Count: > 0 } fields && FitsRegisters(old, r))
+                    {
+                        changed.Add(new Difference(r.RuleId, string.Join("; ", fields), detailsOnly, false) { Change = changes[key] });
+                        results.Add(old);
+                    }
+                    else results.Add(r);
+                }
+                if (changed.Count > 0)
+                    fresh = WithResults(fresh, [.. results.Where(r => !withoutContent.Contains(r.RuleSetId)), .. unverifiable]) with { Results = results };
+            }
+            return new Examination(Compare(packed, fresh, withoutContent), changed);
+        }
+
+        Examination examined;
         try
         {
-            fresh = Evaluate(UiLanguage.Fallback);
-            differences = Compare(packed, fresh, withoutContent);
-            if (differences.Count > 0 && differences.All(d => d.DetailsOnly))
+            // Detailtexte hängen von der Sprache ab: Weichen bei einem Ergebnis nur sie ab, die Sprache mit den wenigsten
+            // Abweichungen nehmen. Auch neben anderen Abweichungen, sonst gingen diese in fremdsprachigen Details unter.
+            examined = Examine(UiLanguage.Fallback);
+            if (examined.AnyDetailsOnly)
             {
-                foreach (var language in new[] { plant.Settings.ReportLanguage }.Concat(UiLanguage.Supported).OfType<string>().Distinct())
+                foreach (var language in new[] { plant.Settings.ReportLanguage }.Concat(UiLanguage.Supported).OfType<string>().Distinct().Where(x => x != UiLanguage.Fallback))
                 {
-                    var retry = Evaluate(language);
-                    var again = Compare(packed, retry, withoutContent);
-                    if (again.Count == 0) { fresh = retry; differences = again; break; }
+                    var again = Examine(language);
+                    if (again.Count >= examined.Count) continue;
+                    examined = again;
+                    if (!examined.AnyDetailsOnly) break;
                 }
             }
         }
@@ -317,9 +380,15 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
             return new RunOutcome(true, 0);
         }
 
-        foreach (var d in differences)
+        foreach (var d in examined.Unexplained)
             findings.Add(d.Summary ? RglCodesDataOutputs.SummaryMismatch : RglCodesDataOutputs.ResultMismatch, entry.Results.Path, host, d.RuleId,
                 RglCodesDataOutputs.Message(d.Summary ? RglCodesDataOutputs.SummaryMismatch : RglCodesDataOutputs.ResultMismatch, d.RuleId ?? entry.RunId, d.Text));
+        foreach (var d in examined.Changed)
+        {
+            findings.Add(RglCodesDataOutputs.EngineChanged, entry.Results.Path, host, d.RuleId,
+                RglCodesDataOutputs.Message(RglCodesDataOutputs.EngineChanged, d.RuleId, d.Change!.Version, d.Text, packed.Tool.Version));
+            engineChanged.Add(host + ": " + d.RuleId);
+        }
         int compared = 0;
         foreach (var r in packed.Results)
         {
@@ -351,7 +420,20 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
 
     // ---------------------------------------------------------------- Vergleich gepackt ↔ neu ausgewertet
 
-    internal sealed record Difference(string? RuleId, string Text, bool DetailsOnly, bool Summary);
+    internal sealed record Difference(string? RuleId, string Text, bool DetailsOnly, bool Summary)
+    {
+        /// <summary>Geänderte Auswertung, die diese Abweichung erklärt.</summary>
+        public EngineChange? Change { get; init; }
+    }
+
+    /// <summary>Ein Lauf im Vergleich: Abweichungen ohne Erklärung und die durch eine geänderte Auswertung erklärten.</summary>
+    private sealed record Examination(List<Difference> Unexplained, List<Difference> Changed)
+    {
+        public int Count => Unexplained.Count + Changed.Count;
+
+        /// <summary>true: eine andere Sprache der Detailtexte könnte Abweichungen aufheben.</summary>
+        public bool AnyDetailsOnly => Unexplained.Concat(Changed).Any(d => d.DetailsOnly);
+    }
 
     /// <summary>
     /// Unterschiede der Ergebnisse (ohne Auswertungszeit, Lauf-ID, Pfad des Exports, Werkzeug und Verlaufsangaben) und
@@ -419,10 +501,21 @@ internal sealed class EvidenceVerifier(RiegelServices services, Func<ICatalogue>
         if (ef != af)
             list.Add("flags: " + string.Join(",", FlagsArrayConverter<ResultFlags>.Names(ef)) + " → " + string.Join(",", FlagsArrayConverter<ResultFlags>.Names(af)));
         int before = list.Count;
-        Check("details", e.Details is null ? null : string.Join("|", e.Details), a.Details is null ? null : string.Join("|", a.Details));
+        if (Joined(e.Details) != Joined(a.Details)) list.Add($"details: {Short(e.Details)} → {Short(a.Details)}");
         detailsOnly = before == 0 && list.Count == 1;
         return list;
     }
+
+    private static string? Joined(IReadOnlyList<string>? details) => details is null ? null : string.Join("|", details);
+
+    /// <summary>Detailtexte für die Meldung: Listen (Firewall-Regeln, Konten) können Hunderte Zeilen haben – dann Anfang und Anzahl.</summary>
+    private static string Short(IReadOnlyList<string>? details)
+    {
+        var text = Joined(details);
+        return text is null ? "∅" : text.Length <= MaxDetailText ? text : $"{text[..MaxDetailText]}… ({details!.Count})";
+    }
+
+    private const int MaxDetailText = 200;
 
     private static string N(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "∅";
 

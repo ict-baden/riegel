@@ -352,6 +352,12 @@ SHA-256：{1}</value>
   <data name="Cli_VerifyCatalogueUnknown" xml:space="preserve">
     <value>未经验证，引擎 {0}（包内：{1}）：此 Riegel 版本不认识包内规则目录。</value>
   </data>
+  <data name="Cli_VerifyEngineChanged_one" xml:space="preserve">
+    <value>未经验证，引擎 {0}（包内：{1}）：有 {2} 个结果不同，仅因 Riegel 现在对相应规则的评估方式已改变。没有其他差异。</value>
+  </data>
+  <data name="Cli_VerifyEngineChanged_other" xml:space="preserve">
+    <value>未经验证，引擎 {0}（包内：{1}）：有 {2} 个结果不同，仅因 Riegel 现在对相应规则的评估方式已改变。没有其他差异。</value>
+  </data>
   <data name="Cli_VerifyError" xml:space="preserve">
     <value>无法验证证据包。</value>
   </data>
@@ -697,7 +703,7 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
 
 检查证据包中的每个哈希值，使用包内的规则目录和登记册重新评估包内的导出文件，并与包内结果进行比较。
 
-退出代码：0 已重现，1 未经验证（此 Riegel 版本不认识该规则目录），2 不一致，3 错误。</value>
+退出代码：0 已重现，1 未经验证（此 Riegel 版本不认识该规则目录，或自证据包的版本以来规则的评估方式已改变），2 不一致，3 错误。</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>错误</value>

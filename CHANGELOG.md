@@ -7,6 +7,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ## [Unveröffentlicht]
 
 ### Behoben
+- **`verify` für Pakete älterer Versionen:** Hat sich die Auswertung einer Regel seit der Riegel-Version des Pakets geändert, meldete `verify` ein unverändertes Paket als „abweichend“ (Exitcode 2, der Befund für Manipulation). Jetzt gibt es dafür den Status `engineChanged` mit Exitcode 1 „nicht nachgeprüft“ (RGL-0574): Er nennt jede betroffene Regel mit beiden Werten und die Version, mit der sie sich prüfen lässt. Weicht irgendetwas anderes ab, bleibt es bei Exitcode 2, und „reproduziert“ meldet `verify` nie, wenn ein Ergebnis abweicht. In `--format json` kommt die Liste `result.engineChanged` dazu.
 - **`--licenses` und Info-Seite:** Die Hinweise der .NET-Laufzeit verweisen auf ihren Eintrag „.NET 10 runtime“ statt auf „section 12“ (das ist WiX).
 
 ### Geändert
@@ -20,6 +21,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 ### English
 
 #### Fixed
+- **`verify` for packs of earlier versions:** when the evaluation of a rule had changed since the Riegel version of a pack, `verify` called an unchanged pack a mismatch (exit code 2, the finding for a changed pack). There is now the status `engineChanged` with exit code 1 "not verified" (RGL-0574): it names every such rule with both values and the version to check it with. Any other difference stays exit code 2, and `verify` never says "reproduced" when a result differs. `--format json` adds the list `result.engineChanged`.
 - **`--licenses` and info page:** the notices of the .NET runtime refer to their entry ".NET 10 runtime" instead of "section 12" (which is WiX).
 
 #### Changed

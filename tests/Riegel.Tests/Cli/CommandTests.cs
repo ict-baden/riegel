@@ -627,6 +627,21 @@ public sealed class CommandTests
             Assert.Equal(1, otherJson.Exit);
             Assert.Equal("catalogueUnknown", otherJson.Json().GetProperty("result").GetProperty("status").GetString());
             Assert.False(otherJson.Json().GetProperty("result").GetProperty("catalogueReleased").GetBoolean());
+
+            // Auswertung seit der Version des Pakets geändert: ebenfalls „nicht nachgeprüft“, Exitcode 1
+            var changed = builtIn with
+            {
+                Status = VerifyStatus.EngineChanged, EngineVersion = "1.1.0", PackedEngineVersion = "1.0.0", EngineChanged = ["HMI-01: FW-11", "HMI-02: FW-11"],
+                Findings = [new VerifyFinding("RGL-0574", "runs/x.json", "HMI-01", "FW-11", "evaluated differently")],
+            };
+            var engine = Cli.Run(Cli.With(evidence: new FakeEvidence(changed)), "verify", zip);
+            Assert.Equal(1, engine.Exit);
+            Assert.Contains("Not verified with engine 1.1.0 (packed: 1.0.0): 2 results differ only because", engine.Out, StringComparison.Ordinal);
+            Assert.Contains("RGL-0574", engine.Out, StringComparison.Ordinal);
+            var engineJson = Cli.Run(Cli.With(evidence: new FakeEvidence(changed)), "verify", zip, "--format", "json");
+            Assert.Equal(1, engineJson.Exit);
+            Assert.Equal("engineChanged", engineJson.Json().GetProperty("result").GetProperty("status").GetString());
+            Assert.Equal(2, engineJson.Json().GetProperty("result").GetProperty("engineChanged").GetArrayLength());
         }
         var mismatch = new VerifyResult(VerifyStatus.Mismatch, "0.1.0", "0.0.9", [new VerifyFinding("RGL-0560", "runs/x.json", "HMI-TEST", "NET-01", "differs")], 1, 153, []);
         var bad = Cli.Run(Cli.With(evidence: new FakeEvidence(mismatch)), "verify", zip, "--format", "json");

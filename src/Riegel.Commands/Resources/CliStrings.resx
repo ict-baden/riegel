@@ -363,6 +363,12 @@ Data and privacy: {4}</value>
   <data name="Cli_VerifyCatalogueUnknown" xml:space="preserve">
     <value>Not verified with engine {0} (packed: {1}): this Riegel version does not know the packed catalogue.</value>
   </data>
+  <data name="Cli_VerifyEngineChanged_one" xml:space="preserve">
+    <value>Not verified with engine {0} (packed: {1}): {2} result differs only because Riegel now evaluates its rule differently. There are no other differences.</value>
+  </data>
+  <data name="Cli_VerifyEngineChanged_other" xml:space="preserve">
+    <value>Not verified with engine {0} (packed: {1}): {2} results differ only because Riegel now evaluates their rules differently. There are no other differences.</value>
+  </data>
   <data name="Cli_VerifyError" xml:space="preserve">
     <value>The evidence pack could not be verified.</value>
   </data>
@@ -715,7 +721,7 @@ Exit codes: 0 success, 3 error.</value>
 Checks every hash in an evidence pack, re-evaluates the packed snapshots with the packed catalogue and registers and
 compares the results with the packed ones.
 
-Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel version), 2 mismatch, 3 error.</value>
+Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel version, or rules evaluated differently since the version of the pack), 2 mismatch, 3 error.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Error</value>

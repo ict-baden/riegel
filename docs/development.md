@@ -5,7 +5,7 @@
 **Contents:** [Requirements](#requirements) · [Build](#build) · [Test](#test) · [Never change this PC](#never-change-this-pc) ·
 [Repository layout](#repository-layout) · [Architecture](#architecture) · [How the code was built](#how-the-code-was-built) ·
 [Contracts and services](#contracts-and-services) · [Collector](#collector) ·
-[Rules and generated documents](#rules-and-generated-documents) ·
+[Rules and generated documents](#rules-and-generated-documents) · [Changing the evaluation](#changing-the-evaluation) ·
 [Demo, screenshots and report pages](#demo-screenshots-and-report-pages) · [Recorded fixtures](#recorded-fixtures) ·
 [Continuous integration](#continuous-integration) · [Releases](#releases) · [Rules for this repository](#rules-for-this-repository)
 
@@ -84,6 +84,9 @@ Gates that guard the evaluation:
 - **Oracle** (`Oracle/`): expected results of all 153 rules for a workstation snapshot written from research
   measurements; only the oracle's author or a reviewer changes `expected-results.json`, with the reason in the commit
   message. `Compare-LocalRecording.ps1` compares a local recording of your own PC (kept outside the repository).
+- **Packs of released versions** (`Fixtures/evidence`, `ReleasedPackTests`): evidence packs written by released programs.
+  Every result that comes out differently today must be declared as a change of the evaluation
+  ([Changing the evaluation](#changing-the-evaluation)).
 - **End to end** (`EndToEnd/`): the command line through import, documents, evidence pack, `verify` and
   `compare-snapshot`, and the demo plant with every output O1–O15.
 
@@ -218,6 +221,17 @@ on Windows 7 SP1 to 11 and Server 2008 R2 to 2025 with whatever .NET Framework i
   [docs/collector-change-request.md](collector-change-request.md) (from the collection plan); without the variable the
   same tests fail when the pages are out of date.
 - The engine's test catalogue: `python tests/Riegel.Tests/RuleVectors/TestRules/generate-test-rules.py .`.
+
+## Changing the evaluation
+
+`verify` re-evaluates packs of every earlier Riegel version with the current code. A change that gives any result another
+status, actual value, source, evidence, reason or detail text for the same export and the same rule therefore needs an
+entry in `src/Riegel.Core/Evidence/EngineChanges.cs`: the version that will first contain it (the base version in
+`Directory.Build.props`) and the kind of check it affects – by check, not by rule ID, so that customer baselines are
+covered. `verify` then reports `engineChanged` (exit code 1, not verified) instead of `mismatch` (exit code 2, the
+finding for a changed pack). This includes changed wording of the detail texts in `EngineStrings` and changes to parsers
+and to the reading of exports. `ReleasedPackTests` fails until the entry is there; add the affected results to its list,
+and the change to the CHANGELOG. Entries of released versions stay.
 
 ## Demo, screenshots and report pages
 

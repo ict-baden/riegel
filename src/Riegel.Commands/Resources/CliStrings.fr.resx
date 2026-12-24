@@ -352,6 +352,12 @@ Données et confidentialité : {4}</value>
   <data name="Cli_VerifyCatalogueUnknown" xml:space="preserve">
     <value>Non vérifié avec le moteur {0} (empaqueté : {1}) : cette version de Riegel ne connaît pas le catalogue empaqueté.</value>
   </data>
+  <data name="Cli_VerifyEngineChanged_one" xml:space="preserve">
+    <value>Non vérifié avec le moteur {0} (empaqueté : {1}) : {2} résultat diffère uniquement parce que Riegel évalue désormais sa règle autrement. Il n'y a aucun autre écart.</value>
+  </data>
+  <data name="Cli_VerifyEngineChanged_other" xml:space="preserve">
+    <value>Non vérifié avec le moteur {0} (empaqueté : {1}) : {2} résultats diffèrent uniquement parce que Riegel évalue désormais leurs règles autrement. Il n'y a aucun autre écart.</value>
+  </data>
   <data name="Cli_VerifyError" xml:space="preserve">
     <value>Le paquet de preuves n'a pas pu être vérifié.</value>
   </data>
@@ -705,7 +711,7 @@ Codes de sortie : 0 succès, 3 erreur.</value>
 Vérifie chaque hachage d'un paquet de preuves, réévalue les exports empaquetés avec le catalogue et les registres
 empaquetés et compare les résultats avec ceux du paquet.
 
-Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette version de Riegel), 2 divergent, 3 erreur.</value>
+Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette version de Riegel ou règles évaluées autrement depuis la version du paquet), 2 divergent, 3 erreur.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Erreur</value>

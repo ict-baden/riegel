@@ -131,7 +131,11 @@ riegel verify <evidence.zip>
    found; the hardening score and the documented share count only Riegel's own catalogue and are fully recomputed.
    A packed result counted for such a baseline must belong to a baseline of its run and carry that baseline's rule ID
    (`IMP-<id>-…`); anything else is a mismatch (`RGL-0560`), so Riegel's own results cannot be hidden as baseline
-   results.
+   results;
+6. a result that differs only because Riegel has evaluated that kind of check differently since the version that wrote
+   the run (`tool.version` of the run) is not a mismatch but **not verified** (`RGL-0574`, see
+   [When the evaluation has changed](#when-the-evaluation-has-changed)). Everything else in that run, including the
+   counts with the packed results of these rules, must still be reproduced exactly.
 
 Not compared, because a single export cannot reproduce them: the evaluation timestamp and the run ID, the path of the
 export, the tool information, `previousRunId`, `approvedRunId`, `reEvaluationOf`, the flags `regression` and `newRule`
@@ -146,6 +150,7 @@ Result and exit code:
 |---|---|---|
 | `reproduced` | 0 | every hash matches, the packed catalogue is the one built into this Riegel version or a released catalogue it knows by its SHA-256, and every result was reproduced, except results of baselines without content (listed as not verifiable) |
 | `catalogueUnknown` | 1 | **not verified**: the results follow from the packed catalogue, but this Riegel version does not know its version (`RGL-0573`), so its rules could not be compared with a reference. Verify with the Riegel version that wrote the pack (`tool.version` in the manifest) or a newer one; treat exit code 1 as "not verified" |
+| `engineChanged` | 1 | **not verified**: the only differences are results of rules this Riegel version evaluates differently than the version that wrote the run (`RGL-0574`, listed in `engineChanged` and in the findings). Run `verify` with the Riegel version named in the finding |
 | `mismatch` | 2 | a file was changed, is missing or not listed, the catalogue differs from the manifest or from the built-in or released catalogue of the same version, a baseline result does not belong to its baseline, a result or count differs, or a run cannot be verified (other catalogue, register version not in the pack, unreadable export) |
 | `error` | 3 | the pack cannot be read: not a ZIP, over a limit, unsafe entry names, `SHA256SUMS.txt` or `manifest.json` missing or invalid |
 
@@ -159,12 +164,25 @@ Why the built-in catalogue matters: `verify` re-evaluates with the **packed** ca
 the packed catalogue, the results that follow from it and every checksum gets a pack that is consistent in itself.
 Only the comparison with the catalogue shipped inside Riegel shows the change. Riegel carries one catalogue and the
 SHA-256 of every catalogue version released before it (a catalogue version never changes its content), so the newest
-Riegel verifies packs of all earlier versions. A pack whose catalogue version is newer than the Riegel doing the
+Riegel knows the catalogue of all earlier versions. A pack whose catalogue version is newer than the Riegel doing the
 check, or made up, is `catalogueUnknown`: get the Riegel version named in `tool.version` of the manifest, or a newer
 one, from the tag releases.
 
 A run evaluated with another catalogue than the packed one is "not verifiable" and makes the result `mismatch`:
 re-evaluate the plant with the current catalogue before packing, or keep the older Riegel version for the audit.
+
+### When the evaluation has changed
+
+A new Riegel version may correct how a check is evaluated. The same export and the same rule then give another result
+than in a pack of an earlier version, without anybody having changed the pack. Riegel carries a list of these changes
+(version and kind of check). When a run was evaluated by a version before such a change and differs only in the results
+of these checks, `verify` reports `engineChanged` with exit code 1 and names every such rule with both values and the
+Riegel version to verify with. Keep that version, or get it from the tag releases.
+
+The status is never `reproduced`: the version in a pack is an entry like any other, and a changed result of such a rule
+in a pack with a forged version would look the same. Run `verify` with the older version to settle it. For the same reason a
+difference in severity, in the register entries or in the counts of such a rule stays a mismatch, as does any
+difference in a pack written by the version doing the check.
 
 ## compare-snapshot
 
@@ -251,7 +269,7 @@ counts differ · 0562 baseline content not included (note) · 0563 run not verif
 packed file unreadable · 0566 too many entries · 0567 run cannot be packed · 0568 report file cannot be packed · 0569
 remediation entry not allowed · 0570 old value not in the rollback · 0571 run does not match the manifest · 0572
 catalogue differs from the released catalogue of the same version · 0573 catalogue not known to this Riegel version
-(note, exit code 1). The texts are in `DataOutputStrings` (five languages).
+(note, exit code 1) · 0574 result differs because the evaluation has changed (note, exit code 1). The texts are in `DataOutputStrings` (five languages).
 
 ## Sources
 

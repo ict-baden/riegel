@@ -93,6 +93,12 @@ public static class RglCodesDataOutputs
     /// </summary>
     public const string CatalogueNotReference = "RGL-0573";
 
+    /// <summary>
+    /// Ergebnis weicht ab, weil Riegel diese Regel seit der angegebenen Version anders auswertet als die Version, die den
+    /// Lauf geschrieben hat – keine Abweichung, aber auch nicht nachgeprüft. Status „engineChanged“, Exitcode 1.
+    /// </summary>
+    public const string EngineChanged = "RGL-0574";
+
     /// <summary>Alle Codes dieses Bereichs (für docs/error-codes.md und Tests).</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -100,6 +106,7 @@ public static class RglCodesDataOutputs
         FileMissing, FileNotListed, CatalogueMismatch, ResultMismatch, SummaryMismatch, BaselineNotVerifiable,
         RunNotVerifiable, HostNotInPack, PackedFileUnreadable, TooManyEntries, RunNotPackable, DocumentNotPackable,
         RemediationActionInvalid, RollbackValueOmitted, RunManifestMismatch, CatalogueNotBuiltIn, CatalogueNotReference,
+        EngineChanged,
     ];
 
     /// <summary>Text zu einem Code in der aktuellen Sprache, mit Platzhaltern.</summary>

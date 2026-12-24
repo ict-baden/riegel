@@ -287,6 +287,7 @@ Data outputs (Excel, CSV, evidence pack, remediation).
 | `RGL-0571` | RunManifestMismatch | Run in the pack does not match the manifest ({0} / {1}). |
 | `RGL-0572` | CatalogueNotBuiltIn | The packed catalogue {0} ({1}) differs from the released catalogue {0} known to this Riegel version ({2}): its rules were changed. |
 | `RGL-0573` | CatalogueNotReference | The packed catalogue {0} is not known to this Riegel version (built in: {1}), so its rules could not be compared with a reference and the pack is not verified. Verify it with the Riegel version that wrote it ({2}) or a newer one. |
+| `RGL-0574` | EngineChanged | {0}: evaluated differently since Riegel {1}, so this result is not verified – {2}. To check it, run verify with Riegel {3}, the version that evaluated the run. |
 
 ## RGL-0600–0699
 

@@ -171,6 +171,9 @@ internal static class CompareCommands
             case VerifyStatus.CatalogueUnknown:
                 ctx.Line(CliStrings.Cli_VerifyCatalogueUnknown, result.EngineVersion, packed);
                 break;
+            case VerifyStatus.EngineChanged:
+                ctx.Line(Plural.Text("Cli_VerifyEngineChanged", result.EngineChanged.Count, result.EngineVersion, packed, CommandContext.N(result.EngineChanged.Count)));
+                break;
             case VerifyStatus.Mismatch:
                 ctx.Line(Plural.Text("Cli_VerifyMismatch", result.Findings.Count, result.EngineVersion, packed, CommandContext.N(result.Findings.Count)));
                 break;

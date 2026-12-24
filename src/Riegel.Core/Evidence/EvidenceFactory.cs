@@ -17,11 +17,13 @@ public static class EvidenceFactory
 /// <summary>
 /// Nachweispaket mit dem eingebetteten Katalog (Tests geben einen eigenen Katalog vor). <paramref name="released"/>:
 /// SHA-256 einer veröffentlichten Katalogfassung (ID, Version) oder null; Standard <see cref="ReleasedCatalogues"/>.
+/// <paramref name="changes"/>: Änderungen der Auswertung je Riegel-Version; Standard <see cref="EngineChanges.Released"/>.
 /// </summary>
-internal sealed class EvidencePack(RiegelServices services, Func<ICatalogue> catalogue, Func<string, string, string?>? released = null) : IEvidencePack
+internal sealed class EvidencePack(RiegelServices services, Func<ICatalogue> catalogue, Func<string, string, string?>? released = null,
+    EngineChanges? changes = null) : IEvidencePack
 {
     private readonly EvidenceWriter _writer = new(services, catalogue);
-    private readonly EvidenceVerifier _verifier = new(services, catalogue, released ?? ReleasedCatalogues.Sha256);
+    private readonly EvidenceVerifier _verifier = new(services, catalogue, released ?? ReleasedCatalogues.Sha256, changes ?? EngineChanges.Released);
 
     public string Write(EvidenceRequest r) => _writer.Write(r);
 

@@ -352,6 +352,12 @@ Daten und Datenschutz: {4}</value>
   <data name="Cli_VerifyCatalogueUnknown" xml:space="preserve">
     <value>Nicht nachgeprüft mit Engine {0} (gepackt: {1}): diese Riegel-Version kennt das gepackte Regelwerk nicht.</value>
   </data>
+  <data name="Cli_VerifyEngineChanged_one" xml:space="preserve">
+    <value>Nicht nachgeprüft mit Engine {0} (gepackt: {1}): {2} Ergebnis weicht nur ab, weil Riegel seine Regel inzwischen anders auswertet. Weitere Abweichungen gibt es nicht.</value>
+  </data>
+  <data name="Cli_VerifyEngineChanged_other" xml:space="preserve">
+    <value>Nicht nachgeprüft mit Engine {0} (gepackt: {1}): {2} Ergebnisse weichen nur ab, weil Riegel ihre Regeln inzwischen anders auswertet. Weitere Abweichungen gibt es nicht.</value>
+  </data>
   <data name="Cli_VerifyError" xml:space="preserve">
     <value>Das Nachweispaket ließ sich nicht prüfen.</value>
   </data>
@@ -702,7 +708,7 @@ Exitcodes: 0 Erfolg, 3 Fehler.</value>
 Prüft jede Prüfsumme in einem Nachweispaket, wertet die gepackten Exporte mit dem gepackten Regelwerk und den gepackten
 Registern neu aus und vergleicht mit den gepackten Ergebnissen.
 
-Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version unbekannt), 2 abweichend, 3 Fehler.</value>
+Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version unbekannt oder Regeln seit der Version des Pakets anders ausgewertet), 2 abweichend, 3 Fehler.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Fehler</value>
