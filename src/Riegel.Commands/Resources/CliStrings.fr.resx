@@ -813,6 +813,18 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   <data name="Cli_CountEntries_other" xml:space="preserve">
     <value>{0} entrées</value>
   </data>
+  <data name="Cli_CountExports_one" xml:space="preserve">
+    <value>{0} export</value>
+  </data>
+  <data name="Cli_CountExports_other" xml:space="preserve">
+    <value>{0} exports</value>
+  </data>
+  <data name="Cli_CountMachines_one" xml:space="preserve">
+    <value>{0} machine</value>
+  </data>
+  <data name="Cli_CountMachines_other" xml:space="preserve">
+    <value>{0} machines</value>
+  </data>
   <data name="Cli_CountErrors_one" xml:space="preserve">
     <value>{0} erreur</value>
   </data>
@@ -830,6 +842,9 @@ Codes de sortie : 0 reproduit, 1 non vérifié (catalogue inconnu de cette versi
   </data>
   <data name="Cli_CheckOverall_other" xml:space="preserve">
     <value>Global : {0} (code de sortie {1}) pour {2} machines</value>
+  </data>
+  <data name="Cli_CheckOverallExports" xml:space="preserve">
+    <value>Global : {0} (code de sortie {1}) pour {2}, {3}</value>
   </data>
   <data name="Cli_RegisterNoneExpiring_one" xml:space="preserve">
     <value>{0} : rien n'expire d'ici {1} jour.</value>

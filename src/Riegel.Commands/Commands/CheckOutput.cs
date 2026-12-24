@@ -67,7 +67,12 @@ internal static class CheckOutput
         if (assessments.Count > 1)
         {
             int exit = assessments.Max(x => x.Outcome.ExitCode);
-            ctx.Line(Plural.Text("Cli_CheckOverall", assessments.Count, StateName(exit), exit, CommandContext.N(assessments.Count)));
+            // Mehrere Exporte desselben Rechners sind ein Rechner; dann nennt die Zeile beide Zahlen
+            int machines = assessments.Select(x => x.Run.HostName).Distinct(StringComparer.OrdinalIgnoreCase).Count(), exports = assessments.Count;
+            if (machines == exports) ctx.Line(Plural.Text("Cli_CheckOverall", machines, StateName(exit), exit, CommandContext.N(machines)));
+            else
+                ctx.Line(CliStrings.Cli_CheckOverallExports, StateName(exit), exit, Plural.Text("Cli_CountExports", exports, CommandContext.N(exports)),
+                    Plural.Text("Cli_CountMachines", machines, CommandContext.N(machines)));
         }
     }
 

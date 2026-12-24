@@ -60,19 +60,31 @@ internal static class CheckCommand
         else
         {
             bool store = !a.Has("--no-store") && !ctx.ReadOnly;
-            var plant = OpenOrCreate(ctx, plantDir, store);
-            if (thisPc)
+            var known = new Dictionary<string, Snapshot>(StringComparer.Ordinal);
+            Snapshot Load(string path)
             {
-                var snapshot = ctx.Services.Platform.CollectThisMachine(new CollectOptions(), ctx.Cancel);
+                if (known.Remove(path, out var ready)) return ready;
+                ctx.Cancel.ThrowIfCancellationRequested();
+                pipeline.CheckSidecar(path);
+                return pipeline.Read(path);
+            }
+            // Neue Anlage: erst erfassen und alle Exporte prüfen und lesen, dann den Ordner anlegen – ein Tippfehler im Pfad
+            // oder ein verfälschter Export ließ sonst eine leere Anlage zurück
+            var plant = store && !PlantExists(plantDir) ? null : OpenOrCreate(ctx, plantDir, store);
+            var own = thisPc ? ctx.Services.Platform.CollectThisMachine(new CollectOptions(), ctx.Cancel) : null;
+            if (plant is null)
+                foreach (var path in snapshots.Distinct(StringComparer.Ordinal)) known[path] = Load(path);
+            plant ??= OpenOrCreate(ctx, plantDir, store);
+            if (own is not null)
+            {
                 using var temp = new PrivateTemp();
-                var file = SnapshotFile.Write(snapshot, temp.Path);
-                assessments.Add(pipeline.WithPlant(plant, file, snapshot, store, policy, CliStrings.Cli_SourceThisPc));
+                var file = SnapshotFile.Write(own, temp.Path);
+                assessments.Add(pipeline.WithPlant(plant, file, own, store, policy, CliStrings.Cli_SourceThisPc));
             }
             foreach (var path in snapshots)
             {
                 ctx.Cancel.ThrowIfCancellationRequested();
-                pipeline.CheckSidecar(path);
-                var snapshot = pipeline.Read(path);
+                var snapshot = Load(path);
                 if (!store && Directory.Exists(path))
                 {
                     // Bordmittel-Paket ohne Speichern: als Export-JSON in einen eigenen Temp-Ordner, dann auswerten
@@ -107,6 +119,8 @@ internal static class CheckCommand
         return AlertPolicy.For(mode, critical, warning);
     }
 
+    private static bool PlantExists(string dir) => File.Exists(Path.Combine(Path.GetFullPath(dir), CommandContext.PlantFileName));
+
     /// <summary>
     /// <c>check --plant</c> legt den Anlagenordner an, wenn er fehlt (spec 7.6) – nur wenn gespeichert wird; im
     /// Prüfermodus und mit <c>--no-store</c> muss er da sein.
@@ -114,7 +128,7 @@ internal static class CheckCommand
     private static Plant OpenOrCreate(CommandContext ctx, string dir, bool store)
     {
         var folder = Path.GetFullPath(dir);
-        if (!File.Exists(Path.Combine(folder, CommandContext.PlantFileName)))
+        if (!PlantExists(folder))
         {
             if (!store) throw RglCodesCli.Error(RglCodesCli.PlantNotFound, folder);
             var name = new DirectoryInfo(folder).Name;

@@ -805,6 +805,18 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   <data name="Cli_CountEntries_other" xml:space="preserve">
     <value>{0} 个条目</value>
   </data>
+  <data name="Cli_CountExports_one" xml:space="preserve">
+    <value>{0} 个导出</value>
+  </data>
+  <data name="Cli_CountExports_other" xml:space="preserve">
+    <value>{0} 个导出</value>
+  </data>
+  <data name="Cli_CountMachines_one" xml:space="preserve">
+    <value>{0} 台计算机</value>
+  </data>
+  <data name="Cli_CountMachines_other" xml:space="preserve">
+    <value>{0} 台计算机</value>
+  </data>
   <data name="Cli_CountErrors_one" xml:space="preserve">
     <value>{0} 个错误</value>
   </data>
@@ -822,6 +834,9 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   </data>
   <data name="Cli_CheckOverall_other" xml:space="preserve">
     <value>总体：{0}（退出代码 {1}），共 {2} 台计算机</value>
+  </data>
+  <data name="Cli_CheckOverallExports" xml:space="preserve">
+    <value>总体：{0}（退出代码 {1}），共 {2}，{3}</value>
   </data>
   <data name="Cli_RegisterNoneExpiring_one" xml:space="preserve">
     <value>{0}：{1} 天内没有到期的条目。</value>

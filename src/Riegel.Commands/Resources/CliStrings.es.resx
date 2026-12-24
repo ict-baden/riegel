@@ -811,6 +811,18 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   <data name="Cli_CountEntries_other" xml:space="preserve">
     <value>{0} entradas</value>
   </data>
+  <data name="Cli_CountExports_one" xml:space="preserve">
+    <value>{0} exportación</value>
+  </data>
+  <data name="Cli_CountExports_other" xml:space="preserve">
+    <value>{0} exportaciones</value>
+  </data>
+  <data name="Cli_CountMachines_one" xml:space="preserve">
+    <value>{0} equipo</value>
+  </data>
+  <data name="Cli_CountMachines_other" xml:space="preserve">
+    <value>{0} equipos</value>
+  </data>
   <data name="Cli_CountErrors_one" xml:space="preserve">
     <value>{0} error</value>
   </data>
@@ -828,6 +840,9 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   </data>
   <data name="Cli_CheckOverall_other" xml:space="preserve">
     <value>En total: {0} (código de salida {1}) para {2} equipos</value>
+  </data>
+  <data name="Cli_CheckOverallExports" xml:space="preserve">
+    <value>En total: {0} (código de salida {1}) para {2}, {3}</value>
   </data>
   <data name="Cli_RegisterNoneExpiring_one" xml:space="preserve">
     <value>{0}: nada caduca en el próximo {1} día.</value>

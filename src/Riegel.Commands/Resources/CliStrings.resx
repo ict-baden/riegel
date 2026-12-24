@@ -837,6 +837,22 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
     <value>{0} entries</value>
     <comment>plural form for other counts (Plural.Format)</comment>
   </data>
+  <data name="Cli_CountExports_one" xml:space="preserve">
+    <value>{0} export</value>
+    <comment>plural form for 1</comment>
+  </data>
+  <data name="Cli_CountExports_other" xml:space="preserve">
+    <value>{0} exports</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Cli_CountMachines_one" xml:space="preserve">
+    <value>{0} machine</value>
+    <comment>plural form for 1</comment>
+  </data>
+  <data name="Cli_CountMachines_other" xml:space="preserve">
+    <value>{0} machines</value>
+    <comment>plural form for other counts</comment>
+  </data>
   <data name="Cli_CountErrors_one" xml:space="preserve">
     <value>{0} error</value>
     <comment>plural form for 1 (Plural.Format)</comment>
@@ -860,6 +876,10 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   <data name="Cli_CheckOverall_other" xml:space="preserve">
     <value>Overall: {0} (exit code {1}) for {2} machines</value>
     <comment>plural form for other counts (Plural.Format)</comment>
+  </data>
+  <data name="Cli_CheckOverallExports" xml:space="preserve">
+    <value>Overall: {0} (exit code {1}) for {2}, {3}</value>
+    <comment>several exports of the same machine; {0} = state, {1} = exit code, {2} = Cli_CountExports, {3} = Cli_CountMachines</comment>
   </data>
   <data name="Cli_RegisterNoneExpiring_one" xml:space="preserve">
     <value>{0}: nothing expires within {1} day.</value>

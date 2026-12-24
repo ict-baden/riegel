@@ -810,6 +810,18 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   <data name="Cli_CountEntries_other" xml:space="preserve">
     <value>{0} Einträge</value>
   </data>
+  <data name="Cli_CountExports_one" xml:space="preserve">
+    <value>{0} Export</value>
+  </data>
+  <data name="Cli_CountExports_other" xml:space="preserve">
+    <value>{0} Exporte</value>
+  </data>
+  <data name="Cli_CountMachines_one" xml:space="preserve">
+    <value>{0} Rechner</value>
+  </data>
+  <data name="Cli_CountMachines_other" xml:space="preserve">
+    <value>{0} Rechner</value>
+  </data>
   <data name="Cli_CountErrors_one" xml:space="preserve">
     <value>{0} Fehler</value>
   </data>
@@ -827,6 +839,9 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   </data>
   <data name="Cli_CheckOverall_other" xml:space="preserve">
     <value>Gesamt: {0} (Exitcode {1}) für {2} Rechner</value>
+  </data>
+  <data name="Cli_CheckOverallExports" xml:space="preserve">
+    <value>Gesamt: {0} (Exitcode {1}) für {2}, {3}</value>
   </data>
   <data name="Cli_RegisterNoneExpiring_one" xml:space="preserve">
     <value>{0}: Innerhalb von {1} Tag läuft nichts ab.</value>

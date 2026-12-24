@@ -101,7 +101,7 @@ Evaluates snapshots against the catalogue.
 - **Without `--plant`**: evaluate and print only. Nothing is written. Alert mode `state`.
 - **With `--plant`**: apply the plant's registers (exceptions, tailoring, measures), store the run, compare it with the
   previous run of the machine and with its approved state. Alert mode `change`. If the folder does not exist yet,
-  `check` creates the plant. A snapshot from outside the plant folder is taken in like `import` does (copy under
+  `check` creates the plant – only after every given snapshot was found, matches its checksum and could be read. A snapshot from outside the plant folder is taken in like `import` does (copy under
   `snapshots/<host>/`, `.sha256`, import record), so run and export stay together in the evidence. `check` never edits
   `riegel-plant.json` or the registers; new machines appear through their run folders.
 - **Input**: `--snapshot <file>…` takes exports (`.snapshot.json`, `.snapshot.json.gz`) and builtin bundle folders
