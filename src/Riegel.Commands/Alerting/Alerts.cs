@@ -47,6 +47,10 @@ internal static class AlertTokens
     /// <summary>Invarianter Name, z. B. „newhigh“.</summary>
     public static string Name(AlertToken token) => token.ToString().ToLowerInvariant();
 
+    /// <summary>Kommt das Token aus den Befunden eines Exports (sonst aus Registern oder Lauf-Kennzeichen)?</summary>
+    public static bool IsFinding(AlertToken token) =>
+        token is AlertToken.Regression or AlertToken.NewHigh or AlertToken.High or AlertToken.Medium or AlertToken.Low;
+
     public static AlertToken? Parse(string name) =>
         All.Select(t => (AlertToken?)t).FirstOrDefault(t => string.Equals(Name(t!.Value), name.Trim(), StringComparison.OrdinalIgnoreCase));
 

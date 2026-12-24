@@ -110,6 +110,11 @@ refer to the previous run, a standing deviation alerts once, not on every run (`
 | `Incomplete` | checked share below 90 % or not collected as administrator |
 | `DomainController` | `DomainRole` 4 or 5 |
 
+The exit-code tokens `stale`, `clock` and `incomplete` of `check`, `import` and `status` come from these flags. `StaleSnapshot`
+and the state of the registers depend on the day of the evaluation, so a stored run does not learn that time has passed.
+[`status`](command-line.md#status) evaluates the newest snapshots of a plant with today's date in memory and reports what
+has come due; it counts a register entry once for the whole plant and stores no run.
+
 ## Status changes
 
 `compare` and the report section "Verschlechtert seit dem letzten Lauf / seit der Freigabe" list status changes per

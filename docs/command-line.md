@@ -8,7 +8,7 @@ code, so they fit scheduled tasks, Icinga and CI pipelines.
 
 **Contents:** [Programs](#programs) · [Overview](#overview) · [Conventions](#conventions) ·
 [Global options](#global-options) · [check](#check) · [Exit codes and tokens](#exit-codes-and-tokens) ·
-[Icinga and Nagios](#icinga-and-nagios) · [collect](#collect) · [import](#import) · [Documents](#documents) ·
+[Icinga and Nagios](#icinga-and-nagios) · [collect](#collect) · [import](#import) · [status](#status) · [Documents](#documents) ·
 [compare and approve](#compare-and-approve) · [Registers](#registers) · [baseline](#baseline) ·
 [remediate](#remediate) · [rules](#rules) · [Auditors: verify and compare-snapshot](#auditors-verify-and-compare-snapshot) ·
 [plant init and collector export](#plant-init-and-collector-export) · [Scheduled tasks](#scheduled-tasks) ·
@@ -37,6 +37,8 @@ The examples use `Riegel.Cli.exe`; on Linux write `riegel` (the downloaded file 
 ```text
 Riegel.Cli.exe check [--plant <folder>] [--snapshot <file>…|--this-pc] [--brief|--details] [--alert change|state]
                      [--critical <list>] [--warning <list>] [--no-store] [--format text|json]
+Riegel.Cli.exe status --plant <folder> [--plant <folder>…] [--machine <host>…] [--brief]
+                      [--critical <list>] [--warning <list>] [--format text|json]
 Riegel.Cli.exe collect [--out <folder>] [--gzip] [--minimal] [--deep] [--pseudonymize]
 Riegel.Cli.exe import <file|folder>… --plant <folder> [--collected-by-role <role>] [--witness-role <role>] [--record] [--reevaluate]
                       [--brief|--details] [--alert change|state] [--critical <list>] [--warning <list>] [--format text|json]
@@ -70,10 +72,10 @@ Riegel.Cli.exe --help | --hilfe | --version | --info | --licenses | --lizenzen
 
 - Commands and options are English and not case-sensitive. Values keep their spelling.
 - `--option value` and `--option=value` are the same. Options that take several values (`--snapshot`, `--machine`,
-  `--ids`, `--plant` for `summary`) take everything up to the next `--option`, and can be repeated; `--machine` and
+  `--ids`, `--plant` for `summary` and `status`) take everything up to the next `--option`, and can be repeated; `--machine` and
   `--ids` also accept commas (`--ids EX-0002,EX-0004`).
 - `--machine` must name a machine of the plant (an entry of the plant or a machine with runs; case does not matter).
-  An unknown name in `report`, `remediate` or `measures add` ends with `RGL-0452`, which lists the known machines, and
+  An unknown name in `report`, `remediate`, `status` or `measures add` ends with `RGL-0452`, which lists the known machines, and
   exit code 3 – a typo no longer produces an empty report for sign-off.
 - Dates are `yyyy-MM-dd`. "Today" is the UTC date of the machine.
 - An unknown command or option, a missing value or a missing required option ends with a message on stderr
@@ -93,7 +95,7 @@ Riegel.Cli.exe --help | --hilfe | --version | --info | --licenses | --lizenzen
 | `--version` | `Riegel 1.0.0 (build abc1234) · collector 0.1.0 · catalogue 2026.10.1` – give this when you report a problem |
 | `--info` | product, version, collector and catalogue, copyright, publisher and licence, links (website, Impressum, source, support, privacy), data folder, exit codes, and "This software sends no data to ICT-Baden." |
 | `--licenses`, `--lizenzen` | the MIT licence of Riegel and `THIRD-PARTY-NOTICES.txt` (packages and rule-source attributions) |
-| `--nur-lesen`, `--read-only` | read-only mode (auditor mode): nothing is written into any plant folder. Allowed anywhere on the line. Commands that would write there (`import`, `approve`, register changes, `baseline import/remove`, `plant init`, `report --reevaluate`) end with `RGL-0457`; document commands need `--out` (`RGL-0458`); `check --plant` evaluates, compares and prints, but stores nothing. |
+| `--nur-lesen`, `--read-only` | read-only mode (auditor mode): nothing is written into any plant folder. Allowed anywhere on the line. Commands that would write there (`import`, `approve`, register changes, `baseline import/remove`, `plant init`, `report --reevaluate`) end with `RGL-0457`; document commands need `--out` (`RGL-0458`); `check --plant` evaluates, compares and prints, but stores nothing; `status` never writes anyway. |
 
 ## check
 
@@ -176,7 +178,7 @@ only the first ten:
 
 ## Exit codes and tokens
 
-`check` and `import` use the Nagios convention, as Frist does:
+`check`, `import` and `status` use the Nagios convention, as Frist does:
 
 | Code | State | Meaning |
 |---|---|---|
@@ -185,7 +187,7 @@ only the first ten:
 | `2` | CRITICAL | a token of the critical list fired (critical wins) |
 | `3` | UNKNOWN | usage error, unreadable or corrupt snapshot, checksum mismatch, catalogue error, I/O error, cancelled |
 
-With several snapshots the worst code counts.
+With several snapshots or plants the worst code counts.
 
 **Tokens** (invariant names):
 
@@ -208,6 +210,8 @@ With several snapshots the worst code counts.
 |---|---|---|---|
 | `change` | with `--plant` | `regression,newhigh` | `expired,expiring,pending,overdue,incomplete,stale,clock` |
 | `state` | without `--plant` (FAT pipelines, one-off checks) | `regression,high` | `medium,low,expired,expiring,pending,overdue,incomplete,stale,clock` |
+
+[`status`](#status) has no alert mode: nothing is critical by default, and the warning list is that of `change`.
 
 `change` alerts on what changed and on what needs a decision; standing findings stay out of the alert, so a known and
 documented state does not page anybody every day. `--critical` and `--warning` replace a list completely
@@ -234,6 +238,7 @@ RIEGEL WARNING - HMI-01: 0 worse, 3 open (1 high), 1 exception expiring, 1 measu
   `regressions`, `expiring`, `overdue`, `notcheckable`.
 - On an error the line is `RIEGEL UNKNOWN - <file or command>: RGL-nnnn: <message>` and the exit code is 3.
 - With several snapshots there is one line per machine, the worst first (Icinga shows the first line as status).
+- For a plant that gets a new snapshot only now and then, [`status --brief`](#status) prints one line per plant.
 
 A check on the Windows machine itself, through the Icinga agent (the hardening state changes slowly – once a day is
 plenty):
@@ -311,6 +316,92 @@ for the newest export of every machine:
 ```bat
 Riegel.Cli.exe import D:\Riegel\Linie3\snapshots --plant D:\Riegel\Linie3 --reevaluate
 ```
+
+## status
+
+```bat
+Riegel.Cli.exe status --plant D:\Riegel\Linie7
+```
+
+Tells you what has come due in a plant since its last snapshots. Machines without a network often get a new snapshot
+only every few months. In between, a scheduled `import` finds nothing new and ends with 0, even when an exception has
+expired or a measure is overdue; `exceptions expiring` and `measures overdue` list the entries but end with 0 as well.
+
+`status` takes the newest snapshot of every machine from the plant folder and evaluates it again with today's date and
+today's registers, settings, baselines and rule catalogue – in memory only. It never writes into the plant folder, with
+or without `--read-only`. An exception that was approved after the last run already counts. A machine is **not** looked
+at again: what changed on it since the snapshot shows only in a new one (token `stale`).
+
+```text
+Linie 7 (D:\Riegel\Linie7)
+  6 machines, oldest snapshot of 10/15/2026 (HMI-L7-02)
+  Exceptions: 0 expiring, 1 expired, 0 pending · measures overdue: 1
+  1 exception expired
+    EX-0005  LOGON-10  HMI-L7-01  review by 12/1/2026
+  1 measure overdue
+    M-0001  NET-08  HMI-L7-01, HMI-L7-02  due 11/30/2026
+  2 snapshots stale
+    HMI-L7-02  70 days old, collected 10/15/2026
+    HMI-L7-01  69 days old, collected 10/16/2026
+  Result: WARNING (exit code 1) – expired, overdue, stale
+
+Critical none; warning expired,expiring,pending,overdue,incomplete,stale,clock
+```
+
+| Option | Meaning |
+|---|---|
+| `--plant <folder>…` | one or more plant folders. One that cannot be read is UNKNOWN; the others are still evaluated |
+| `--machine <host>…` | only these machines; every given plant must know them |
+| `--brief` | one line per plant for Icinga/Nagios, the worst first |
+| `--format text\|json` | text (default) or JSON ([below](#output-encoding-and-json)) |
+| `--critical <list>` | tokens that give exit code 2 (default: none) |
+| `--warning <list>` | tokens that give exit code 1; default `expired,expiring,pending,overdue,incomplete,stale,clock` |
+
+**Tokens** mean the same as for [`check`](#exit-codes-and-tokens), with the same consequence: an expired exception or an
+overdue measure counts only while the finding is open on a machine in its scope. The numbers are those of the plant: a
+register entry counts once, however many machines it covers; `incomplete`, `stale` and `clock` count machines.
+`regression`, `newhigh`, `high`, `medium` and `low` can be chosen as well (they count findings per machine), but they
+describe the stored snapshots: once fired, they usually stay until there is a new one.
+
+**Exit code 3 (UNKNOWN)** when a plant cannot be read or has no run yet (`RGL-0472`), and when the snapshot of a machine is
+missing or was changed (`RGL-0002`, `RGL-0416`). The errors are on stderr with plant and machine; what could be evaluated
+is printed all the same. Machines that are only registered in the plant and have no snapshot yet are listed
+("No snapshot yet") and do not change the exit code.
+
+With `--brief`:
+
+```text
+RIEGEL WARNING - Linie 7: 1 exception expired, 1 measure overdue, 2 snapshots stale | machines=6 expired=1 expiring=0 pending=0 overdue=1 stale=2 incomplete=0 clock=0 unknown=0
+```
+
+The text names everything that is not 0, also tokens that are on neither list. `unknown` is the number of machines that
+could not be evaluated; tokens for findings are added at the end when you choose them (`high=3`). On an error the line is
+`RIEGEL UNKNOWN - <plant>: RGL-nnnn: <message>`.
+
+On the computer that holds the plant folders, for Icinga:
+
+```text
+object CheckCommand "riegel-status" {
+  command = [ "C:\\Program Files\\Riegel\\Riegel.Cli.exe", "status", "--brief" ]
+  arguments = {
+    "--plant" = { value = "$riegel_plants$", repeat_key = true }
+    "--critical" = "$riegel_critical$"
+  }
+  timeout = 5m
+  vars.riegel_plants = [ "D:\\Riegel\\Linie3", "D:\\Riegel\\Linie7" ]
+  vars.riegel_critical = "expired,overdue"
+}
+```
+
+or as a scheduled task every Monday, with the result as *Last Run Result* (`0x1` warning, `0x3` error):
+
+```bat
+schtasks /Create /TN "Riegel Fristen" /SC WEEKLY /D MON /ST 07:00 ^
+  /TR "\"C:\Program Files\Riegel\Riegel.Cli.exe\" status --plant D:\Riegel\Linie7"
+```
+
+The account needs only *Read* on the plant folder. The time grows with the number of machines and the size of their
+snapshots, up to four are evaluated at once: 40 machines with 1.4 MB each took 5 to 6 seconds on a workstation.
 
 ## Documents
 
@@ -585,6 +676,7 @@ documentation therefore use `Riegel.Cli.exe`. The CI checks this on every build:
 |---|---|---|
 | `check` | `riegel.cli.check/1` | `status` (ok/warning/critical), `exitCode`, `alert` {`mode`, `critical`, `warning`}, `machines[]` {`host`, `source`, `runId`, `stored`, `status`, `exitCode`, `firedCritical`, `firedWarning`, `tokens` (count per token), `open`, `regressions[]` {`ruleSetId`, `ruleId`, `severity`, `basis`}, `newHigh[]`, `previousRunId`, `approvedRunId`, `run` (riegel.run/1), `comparisons` {`previous`, `approved`}} |
 | `import` | `riegel.cli.import/1` | as `check`, plus `import` (the import record, `null` when nothing new was imported) and `skipped[]` (file names already in the plant) |
+| `status` | `riegel.cli.status/1` | `status` (ok/warning/critical/unknown), `exitCode`, `today`, `alert` {`critical`, `warning`}, `plants[]` {`name`, `folder`, `status`, `exitCode`, `firedCritical`, `firedWarning`, `tokens`, `machines[]` {`host`, `runId` (newest stored run), `collectedAtUtc`, `ageDays`, `tokens`, `error`}, `withoutSnapshot[]`, `entries[]` {`token`, `id`, `ruleId`, `severity`, `machines[]`, `date` (review or due date)}, `error` {`code`, `message`}}. `entries` has every token, also those on neither list; `tokens` is `null` where `error` is set |
 | `compare` | `riegel.cli.compare/1` | `host`, `against`, `toRunId`, `fromRunId`, `comparison` |
 | `compare-snapshot` | `riegel.cli.compare-snapshot/1` | `exitCode`, `result` (status, comparison) |
 | `verify` | `riegel.cli.verify/1` | `exitCode`, `result` (status, engine versions, findings, `catalogue` {`id`, `version`, `releasedOn`, `sha256`}, `catalogueBuiltIn`, `catalogueReleased`) |
@@ -621,3 +713,6 @@ found, `RGL-0007` I/O error, `RGL-0014` read-only mode, `RGL-04xx` from the plan
 | `RGL-0467` | `--run` belongs to another machine |
 | `RGL-0468` | no plant folder (`riegel-plant.json` missing) |
 | `RGL-0469` | cancelled with Ctrl+C |
+| `RGL-0470` | the folder is no builtin bundle and contains no exports (`import`) |
+| `RGL-0471` | unknown built-in template (`import-template`) |
+| `RGL-0472` | the plant has no runs yet (`status`) |

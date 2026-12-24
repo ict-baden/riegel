@@ -155,7 +155,7 @@ internal static class CheckOutput
         return list.Count <= MaxIds ? shown : shown + " " + string.Format(CultureInfo.CurrentCulture, CliStrings.Cli_AndMore, list.Count - MaxIds);
     }
 
-    private static string Tokens(IReadOnlyList<AlertToken> tokens) => tokens.Count == 0 ? "none" : string.Join(",", tokens.Select(AlertTokens.Name));
+    internal static string Tokens(IReadOnlyList<AlertToken> tokens) => tokens.Count == 0 ? "none" : string.Join(",", tokens.Select(AlertTokens.Name));
 }
 
 /// <summary>Was import zusätzlich ausgibt: Importnachweis (null oder ohne Dateien: nichts Neues) und übersprungene Exporte.</summary>

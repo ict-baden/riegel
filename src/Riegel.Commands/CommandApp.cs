@@ -26,6 +26,7 @@ public static class CommandApp
     private static readonly IReadOnlyDictionary<string, Handler> Commands = new Dictionary<string, Handler>(StringComparer.OrdinalIgnoreCase)
     {
         ["check"] = CheckCommand.Run,
+        ["status"] = StatusCommand.Run,
         ["collect"] = CollectCommand.Run,
         ["import"] = ImportCommand.Run,
         ["report"] = DocumentCommands.Report,
@@ -92,29 +93,26 @@ public static class CommandApp
             if (tail.Any(ArgumentParser.IsHelp)) return InfoCommands.Command(ctx, command);
             return handler(ctx, tail);
         }
-        catch (RiegelException e)
+        catch (Exception e) when (e is OperationCanceledException || IsReported(e))
         {
-            return Fail(ctx, brief, rest, e.Code, e.Message);
-        }
-        catch (OperationCanceledException)
-        {
-            return Fail(ctx, brief, rest, RglCodesCli.Cancelled, RglCodesCli.Message(RglCodesCli.Cancelled));
-        }
-        catch (IOException e)
-        {
-            return Fail(ctx, brief, rest, RglCodesCommon.IoError, RglCodesCommon.Message(RglCodesCommon.IoError, e.Message));
-        }
-        catch (UnauthorizedAccessException e)
-        {
-            return Fail(ctx, brief, rest, RglCodesCommon.AccessDenied, RglCodesCommon.Message(RglCodesCommon.AccessDenied, e.Message));
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            // Programmfehler: Typ und Text, kein Stapel (keine Pfade oder Daten des Kunden in Ausgaben)
-            return Fail(ctx, brief, rest, RglCodesCommon.Unexpected,
-                RglCodesCommon.Message(RglCodesCommon.Unexpected) + $" ({e.GetType().Name}: {e.Message})");
+            var (code, message) = Describe(e);
+            return Fail(ctx, brief, rest, code, message);
         }
     }
+
+    /// <summary>Wird ein Fehler gemeldet, statt den Vorgang abzubrechen? Ein Abbruch gilt immer dem ganzen Befehl.</summary>
+    internal static bool IsReported(Exception e) => e is not (OperationCanceledException or OutOfMemoryException);
+
+    /// <summary>RGL-Code und Meldung zu einem Fehler.</summary>
+    internal static (string Code, string Message) Describe(Exception e) => e switch
+    {
+        RiegelException known => (known.Code, known.Message),
+        OperationCanceledException => (RglCodesCli.Cancelled, RglCodesCli.Message(RglCodesCli.Cancelled)),
+        IOException => (RglCodesCommon.IoError, RglCodesCommon.Message(RglCodesCommon.IoError, e.Message)),
+        UnauthorizedAccessException => (RglCodesCommon.AccessDenied, RglCodesCommon.Message(RglCodesCommon.AccessDenied, e.Message)),
+        // Programmfehler: Typ und Text, kein Stapel (keine Pfade oder Daten des Kunden in Ausgaben)
+        _ => (RglCodesCommon.Unexpected, RglCodesCommon.Message(RglCodesCommon.Unexpected) + $" ({e.GetType().Name}: {e.Message})"),
+    };
 
     /// <summary>Fehler ausgeben: „RGL-nnnn: Text“ auf stderr; mit --brief zusätzlich die UNKNOWN-Zeile für Icinga auf stdout.</summary>
     private static int Fail(CommandContext ctx, bool brief, IReadOnlyList<string> args, string code, string message)

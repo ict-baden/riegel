@@ -21,6 +21,8 @@ internal sealed class CommandContext(CommandServices services, TextWriter output
     /// <summary>Name der Anlagendatei im Anlagenordner (spec 7.6).</summary>
     public const string PlantFileName = "riegel-plant.json";
 
+    private readonly Lock _notes = new();
+
     public CommandServices Services { get; } = services;
 
     public TextWriter Out { get; } = output;
@@ -47,7 +49,11 @@ internal sealed class CommandContext(CommandServices services, TextWriter output
     public void Line(string format, params object?[] args) => Line(F(format, args));
 
     /// <summary>Hinweis auf stderr (z. B. fehlende .sha256), ändert den Exitcode nicht.</summary>
-    public void Note(string format, params object?[] args) => Err.WriteLine(TerminalText.Lines(F(format, args)).ReplaceLineEndings(Err.NewLine));
+    public void Note(string format, params object?[] args)
+    {
+        // status wertet mehrere Rechner zugleich aus, jeder kann einen Hinweis haben
+        lock (_notes) Err.WriteLine(TerminalText.Lines(F(format, args)).ReplaceLineEndings(Err.NewLine));
+    }
 
     /// <summary>Fehlerzeile „RGL-nnnn: Text“ auf stderr. Meldungen sind einzeilig und können Werte aus fremden Dateien enthalten.</summary>
     public void Error(string code, string? message) => Err.WriteLine(TerminalText.Value($"{code}: {message}"));

@@ -560,6 +560,7 @@ Exitcodes: 0 Erfolg, 3 Fehler; validate wie oben.</value>
   <data name="Help_ExitCodes" xml:space="preserve">
     <value>Exitcodes: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (Aufruffehler, unlesbarer oder beschädigter Export, Prüfsummenfehler, E/A-Fehler).
 check und import melden mit --plant Veränderungen (kritisch: regression,newhigh), ohne den Zustand (kritisch: regression,high).
+status warnt bei dem, was in einer Anlage fällig ist (expired, overdue, stale …); kritisch ist ohne --critical nichts.
 verify: 0 reproduziert, 1 nicht nachgeprüft, 2 abweichend · compare-snapshot: 0 konsistent, 1 abweichend · validate: 0 gültig, 1 Warnungen, 2 ungültig.</value>
   </data>
   <data name="Help_Import" xml:space="preserve">
@@ -598,6 +599,7 @@ Exitcodes: 0 Erfolg, 3 Fehler.</value>
 
 Prüfen und überwachen:
   check              diesen PC oder Exporte auswerten; mit --plant: speichern, vergleichen, bei Veränderung melden
+  status             was in einer Anlage seit den letzten Exporten fällig geworden ist; schreibt nichts
   collect            Windows: Export dieses PCs schreiben
   import             Exporte oder Bordmittel-Pakete in einen Anlagenordner aufnehmen
   compare            Statusänderungen und Abweichungen eines Rechners
@@ -921,5 +923,101 @@ Exitcodes: 0 reproduziert, 1 nicht nachgeprüft (Regelwerk dieser Riegel-Version
   </data>
   <data name="Cli_DetailsNote" xml:space="preserve">
     <value>      {0}</value>
+  </data>
+  <data name="Brief_StaleSnapshots_one" xml:space="preserve">
+    <value>{0} Erfassung veraltet</value>
+  </data>
+  <data name="Brief_StaleSnapshots_other" xml:space="preserve">
+    <value>{0} Erfassungen veraltet</value>
+  </data>
+  <data name="Brief_IncompleteChecks_one" xml:space="preserve">
+    <value>{0} Prüfung unvollständig</value>
+  </data>
+  <data name="Brief_IncompleteChecks_other" xml:space="preserve">
+    <value>{0} Prüfungen unvollständig</value>
+  </data>
+  <data name="Brief_ClocksSuspect_one" xml:space="preserve">
+    <value>{0} Uhr unplausibel</value>
+  </data>
+  <data name="Brief_ClocksSuspect_other" xml:space="preserve">
+    <value>{0} Uhren unplausibel</value>
+  </data>
+  <data name="Brief_NotEvaluated_one" xml:space="preserve">
+    <value>{0} Rechner nicht ausgewertet ({1})</value>
+  </data>
+  <data name="Brief_NotEvaluated_other" xml:space="preserve">
+    <value>{0} Rechner nicht ausgewertet ({1})</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_one" xml:space="preserve">
+    <value>{0} Rechner ohne Export</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_other" xml:space="preserve">
+    <value>{0} Rechner ohne Export</value>
+  </data>
+  <data name="Brief_NothingDue" xml:space="preserve">
+    <value>nichts fällig</value>
+  </data>
+  <data name="Cli_StatusMachines" xml:space="preserve">
+    <value>  {0}, ältester Export vom {1} ({2})</value>
+  </data>
+  <data name="Cli_StatusNotEvaluated" xml:space="preserve">
+    <value>  Nicht ausgewertet: {0}</value>
+  </data>
+  <data name="Cli_StatusWithoutSnapshot" xml:space="preserve">
+    <value>  Noch kein Export: {0}</value>
+  </data>
+  <data name="Cli_StatusPolicy" xml:space="preserve">
+    <value>Kritisch {0}; Warnung {1}</value>
+  </data>
+  <data name="Cli_StatusOverall" xml:space="preserve">
+    <value>Gesamt: {0} (Exitcode {1})</value>
+  </data>
+  <data name="Cli_StatusRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_StatusEntry" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_StatusReview" xml:space="preserve">
+    <value>    {0}  {1}  {2}  Prüftermin {3}</value>
+  </data>
+  <data name="Cli_StatusDue" xml:space="preserve">
+    <value>    {0}  {1}  {2}  fällig {3}</value>
+  </data>
+  <data name="Cli_StatusIncomplete" xml:space="preserve">
+    <value>    {0}  Prüfabdeckung {1} %</value>
+  </data>
+  <data name="Cli_StatusNotAdmin" xml:space="preserve">
+    <value>    {0}  Prüfabdeckung {1} %, nicht als Administrator erfasst</value>
+  </data>
+  <data name="Cli_StatusClock" xml:space="preserve">
+    <value>    {0}  erfasst {1}</value>
+  </data>
+  <data name="Cli_StatusAge_one" xml:space="preserve">
+    <value>    {0}  {1} Tag alt, erfasst am {2}</value>
+  </data>
+  <data name="Cli_StatusAge_other" xml:space="preserve">
+    <value>    {0}  {1} Tage alt, erfasst am {2}</value>
+  </data>
+  <data name="Error_RGL0472" xml:space="preserve">
+    <value>In der Anlage {0} gibt es noch keinen Lauf. Erst einen Export importieren oder prüfen.</value>
+  </data>
+  <data name="Help_Status" xml:space="preserve">
+    <value>Aufruf: {0} status --plant &lt;Ordner&gt; [--plant &lt;Ordner&gt;…] [Optionen]
+
+Wertet den neuesten Export jedes Rechners einer Anlage mit heutigem Datum, heutigen Registern und Einstellungen erneut
+aus und nennt, was inzwischen fällig ist: abgelaufene Ausnahmen, überfällige Maßnahmen, veraltete Exporte. Für Anlagen,
+die nur alle paar Monate einen neuen Export bekommen. Schreibt nie in den Anlagenordner.
+
+  --plant &lt;Ordner&gt;…       ein oder mehrere Anlagenordner; ein unlesbarer hält die übrigen nicht auf
+  --machine &lt;Rechner&gt;…    nur diese Rechner
+  --brief                 eine Zeile je Anlage für Icinga/Nagios, mit Leistungsdaten
+  --format text|json      Ausgabeformat (Standard: text)
+  --critical &lt;Liste&gt;      Tokens für Exitcode 2, durch Kommas getrennt (Standard: keine)
+  --warning &lt;Liste&gt;       Tokens für Exitcode 1; ersetzt die Liste; none = kein Token
+
+Tokens wie bei check. Standard: kritisch none · Warnung expired,expiring,pending,overdue,incomplete,stale,clock
+regression, newhigh, high, medium und low sind auch wählbar; sie beschreiben die abgelegten Exporte.
+Exitcodes: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (auch: noch kein Lauf, Export fehlt oder wurde geändert). Die schlechteste Anlage zählt.</value>
   </data>
 </root>

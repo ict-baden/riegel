@@ -302,8 +302,8 @@ whole solution locally on Windows (`dotnet test Riegel.sln`) before pushing.
   (`.github/scripts/freshness.py`, `NightlyChecksTests`); a network error is a warning too, never a red run.
 - **linux:** build and test `tests/Riegel.Tests -f net10.0` (with RuleTool), with free fonts for the PDF tests
   (DejaVu, Liberation, Noto CJK for the CFF test, WenQuanYi Micro Hei for Chinese); publish `riegel` for linux-x64 and
-  let it run `--version`, `check` (also `--brief`) on synthetic fixtures, a plant with `import`, `report --evidence`
-  and `verify`, which must reproduce; then the same file in a `debian:12-slim` container
+  let it run `--version`, `check` (also `--brief`) on synthetic fixtures, a plant with `import`, `status` (one line, plant
+  folder unchanged), `report --evidence` and `verify`, which must reproduce; then the same file in a `debian:12-slim` container
   (`.github/scripts/linux-minimal-smoke.sh`): without OpenSSL and ICU it must end with `RGL-0018` and exit code 3 (not
   134), with the packages from [Installation › Linux packages](installation.md#linux-packages) `check`, `report` and
   `verify` must work.

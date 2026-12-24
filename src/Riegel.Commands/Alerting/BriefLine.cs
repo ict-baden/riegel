@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
+using Riegel.Commands.Commands;
 using Riegel.Commands.Output;
+using Riegel.Commands.Resources;
+using Riegel.Core.Model;
 
 namespace Riegel.Commands.Alerting;
 
@@ -52,6 +55,46 @@ internal static class BriefLine
         var inv = CultureInfo.InvariantCulture;
         return string.Create(inv, $"RIEGEL OK - {Clean(plant)}: {Plural.Format("Brief_NothingNew", skipped, inv)} | imported=0 skipped={skipped}");
     }
+
+    /// <summary>
+    /// <c>status --brief</c>, eine Zeile je Anlage: <c>RIEGEL WARNING - Linie 7: 1 exception expired, 1 measure overdue, 2 snapshots stale |
+    /// machines=6 expired=1 expiring=0 pending=0 overdue=1 stale=2 incomplete=0 clock=0 unknown=0</c>. Im Text steht alles, was größer
+    /// 0 ist, auch wenn es nicht auf den Listen steht; Befunde (<c>high</c> …) nur, wenn sie gewählt sind.
+    /// </summary>
+    public static string Format(PlantStatus p, AlertPolicy policy)
+    {
+        if (p.Error is { } error) return Unknown(p.Name, error.Code, error.Message);
+        var inv = CultureInfo.InvariantCulture;
+        var c = p.Counts;
+        var findings = AlertTokens.All.Where(t => AlertTokens.IsFinding(t) && (policy.Critical.Contains(t) || policy.Warning.Contains(t))).ToList();
+        var missing = p.NotEvaluated.Select(m => m.HostName).ToList();
+        var parts = new List<string>();
+        if (missing.Count > 0) parts.Add(Plural.Format("Brief_NotEvaluated", missing.Count, inv, CheckOutput.Ids(missing)));
+        parts.AddRange(findings.Concat(StatusTokens).Where(c.Fired).Select(t => Part(t, c[t], inv)));
+        if (p.WithoutSnapshot.Count > 0) parts.Add(Plural.Format("Brief_WithoutSnapshot", p.WithoutSnapshot.Count, inv));
+        if (parts.Count == 0) parts.Add(CliStrings.Brief_NothingDue);
+        var perf = string.Join(' ', new[] { string.Create(inv, $"machines={p.Machines.Count}") }
+            .Concat(StatusTokens.Select(t => string.Create(inv, $"{AlertTokens.Name(t)}={c[t]}"))).Append(string.Create(inv, $"unknown={missing.Count}"))
+            .Concat(findings.Select(t => string.Create(inv, $"{AlertTokens.Name(t)}={c[t]}"))));
+        return $"RIEGEL {p.Outcome.State} - {Clean(p.Name)}: {Clean(string.Join(", ", parts))} | {perf}";
+    }
+
+    /// <summary>Tokens, die status immer zählt, in der Reihenfolge der Leistungsdaten.</summary>
+    private static readonly AlertToken[] StatusTokens =
+        [AlertToken.Expired, AlertToken.Expiring, AlertToken.Pending, AlertToken.Overdue, AlertToken.Stale, AlertToken.Incomplete, AlertToken.Clock];
+
+    /// <summary>Ein Token der ganzen Anlage mit Anzahl in Worten („2 snapshots stale“).</summary>
+    public static string Part(AlertToken token, int count, CultureInfo numbers) => token switch
+    {
+        AlertToken.Regression => Plural.Format("Brief_Worse", count, numbers),
+        AlertToken.High => Plural.Format("Brief_Open", count, numbers, CommandContext.SeverityName(Severity.High)),
+        AlertToken.Medium => Plural.Format("Brief_Open", count, numbers, CommandContext.SeverityName(Severity.Medium)),
+        AlertToken.Low => Plural.Format("Brief_Open", count, numbers, CommandContext.SeverityName(Severity.Low)),
+        AlertToken.Stale => Plural.Format("Brief_StaleSnapshots", count, numbers),
+        AlertToken.Incomplete => Plural.Format("Brief_IncompleteChecks", count, numbers),
+        AlertToken.Clock => Plural.Format("Brief_ClocksSuspect", count, numbers),
+        _ => Plural.Format("Brief_" + token, count, numbers), // NewHigh, Expired, Expiring, Pending, Overdue
+    };
 
     /// <summary>Zeile bei einem Fehler (Exitcode 3): <c>RIEGEL UNKNOWN - &lt;Gegenstand&gt;: RGL-nnnn: Text</c>.</summary>
     public static string Unknown(string subject, string code, string message) =>

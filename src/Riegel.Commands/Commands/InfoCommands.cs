@@ -17,6 +17,7 @@ internal static class InfoCommands
     internal static IReadOnlyDictionary<string, string> CommandHelpKeys { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["check"] = "Help_Check",
+        ["status"] = "Help_Status",
         ["collect"] = "Help_Collect",
         ["import"] = "Help_Import",
         ["report"] = "Help_Report",

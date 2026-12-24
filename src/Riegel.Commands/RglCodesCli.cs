@@ -80,13 +80,16 @@ public static class RglCodesCli
     /// <summary>Unbekannte eingebaute Rollenvorlage für tailoring import-template.</summary>
     public const string UnknownTemplate = "RGL-0471";
 
+    /// <summary>In der ganzen Anlage gibt es noch keinen Lauf (status).</summary>
+    public const string NoRunsInPlant = "RGL-0472";
+
     /// <summary>Alle Codes dieses Bereichs (für docs/error-codes.md und Tests).</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         UsageError, MissingValue, InvalidValue, MissingOption, ConflictingOptions, WindowsOnly, InvalidHandoffToken,
         ReadOnlyRefused, ReadOnlyNeedsOut, NoRuns, NoApprovedState, NoImports, UnknownEntries, UnknownRule,
         BaselineNotFound, SidecarMismatch, ReviewDateMissing, RunOfOtherMachine, PlantNotFound, Cancelled,
-        NoExportsInFolder, UnknownTemplate,
+        NoExportsInFolder, UnknownTemplate, NoRunsInPlant,
     ];
 
     /// <summary>Text zu einem Code dieses Bereichs in der aktuellen Sprache, mit Platzhaltern.</summary>

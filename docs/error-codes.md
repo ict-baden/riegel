@@ -242,6 +242,7 @@ Command line.
 | `RGL-0469` | Cancelled | Cancelled. |
 | `RGL-0470` | NoExportsInFolder | The folder {0} is not a built-in-commands bundle and contains no exports (*.snapshot.json, *.snapshot.json.gz). |
 | `RGL-0471` | UnknownTemplate | No template file and no built-in template named {0}. Built-in: {1}. |
+| `RGL-0472` | NoRunsInPlant | {0} has no runs yet. Import or check a snapshot first. |
 
 ## RGL-0500–0549
 

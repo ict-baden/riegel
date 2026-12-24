@@ -112,7 +112,8 @@
 - **Runtime before configuration:** SMB, VBS/HVCI/Credential Guard, LSA protection, firewall and Defender are read from
   their running state first; cited OS defaults are flagged "Default value assumed" (*Standardwert angenommen*).
 - **Monitoring that alerts on change:** Nagios exit codes and an Icinga line for regressions, newly open high findings,
-  expiring exceptions and overdue measures – not for the standing state.
+  expiring exceptions and overdue measures – not for the standing state. `status` watches the deadlines of plants that get
+  a new snapshot only every few months.
 - **Auditors on Linux:** `riegel-<version>-linux-x64` re-evaluates evidence packs (`verify`) and compares a fresh collection with
   a packed snapshot (`compare-snapshot`); it needs OpenSSL, ICU and a font from the system
   ([Linux packages](docs/installation.md#linux-packages)).
@@ -171,6 +172,9 @@ Riegel.Cli.exe report --plant D:\Riegel\Linie3 --format pdf,xlsx --evidence --re
 # Monitoring against the plant (scheduled task, Icinga): one line; with --plant the alert mode is "change", so the
 # exit code reports what got worse, expiring exceptions and overdue measures – not the permanent state
 Riegel.Cli.exe check --snapshot D:\Exporte\HMI-01_20261019T080000Z.snapshot.json --plant D:\Riegel\Linie3 --brief
+
+# A plant without new snapshots: what has come due since the last ones? Expired exceptions, overdue measures, stale snapshots
+Riegel.Cli.exe status --plant D:\Riegel\Linie3 --brief
 ```
 
 ```text

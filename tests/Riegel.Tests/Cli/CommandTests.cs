@@ -914,7 +914,7 @@ public sealed class CommandTests
     [Fact]
     public void Jeder_Befehl_aus_spec_7_7_ist_angebunden()
     {
-        string[] spec = ["check", "collect", "import", "report", "summary", "target-config", "collection-record", "compare", "compare-snapshot",
+        string[] spec = ["check", "status", "collect", "import", "report", "summary", "target-config", "collection-record", "compare", "compare-snapshot",
             "approve", "exceptions", "tailoring", "measures", "remediate", "baseline", "rules", "verify", "collector", "plant"];
         Assert.Equal(spec.Order(StringComparer.Ordinal), CommandApp.CommandNames.Order(StringComparer.Ordinal));
     }

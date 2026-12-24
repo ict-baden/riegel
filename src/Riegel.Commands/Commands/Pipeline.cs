@@ -87,21 +87,35 @@ internal sealed class Pipeline(CommandContext ctx)
         return Assess(plant, run, snapshot, policy, store, source);
     }
 
+    /// <summary>
+    /// Den Export eines gespeicherten Laufs mit heutigem Datum, heutiger Anlage und heutigen Registern auswerten, nur im
+    /// Speicher (<c>status</c>). Die Importzeit bleibt die des Laufs: Sonst gälte eine Uhr, die beim Import vorging, später
+    /// als plausibel. Rohwerte werden nicht verglichen, das hieße je Rechner ein oder zwei weitere Exporte lesen.
+    /// </summary>
+    public RunAssessment Today(Plant plant, Run latest, AlertPolicy policy)
+    {
+        var snapshot = SnapshotOf(plant, latest);
+        var run = S.Runs.EvaluateOnly(snapshot, new RunOptions(ImportedAtUtc: latest.ImportedAtUtc, Language: ctx.Language, Store: false,
+            Limits: ReadLimits.Default, Plant: plant));
+        return Assess(plant, run, snapshot, policy, stored: false, latest.Snapshot.Path, drift: false);
+    }
+
     /// <summary>Gespeicherten oder frischen Lauf mit vorigem Lauf und freigegebenem Stand vergleichen und bewerten.</summary>
-    public RunAssessment Assess(Plant plant, Run run, Snapshot? snapshot, AlertPolicy policy, bool stored, string source)
+    /// <param name="drift">Auch die Rohwerte vergleichen; die Tokens hängen nicht davon ab.</param>
+    public RunAssessment Assess(Plant plant, Run run, Snapshot? snapshot, AlertPolicy policy, bool stored, string source, bool drift = true)
     {
         snapshot ??= TrySnapshotOf(plant, run);
         var previous = TryLoadRun(plant, run.PreviousRunId);
         RunComparison? vsPrevious = null, vsApproved = null;
         if (previous is not null && snapshot is not null)
-            vsPrevious = S.Comparison.Compare(previous, TrySnapshotOf(plant, previous), run, snapshot, ComparisonBasis.Previous);
+            vsPrevious = S.Comparison.Compare(previous, drift ? TrySnapshotOf(plant, previous) : null, run, snapshot, ComparisonBasis.Previous);
 
         var approved = S.Plants.LoadApproved(plant, run.HostName);
         if (approved is not null && approved.RunId != run.Id && snapshot is not null)
         {
             var approvedRun = TryLoadRun(plant, approved.RunId);
             if (approvedRun is not null)
-                vsApproved = S.Comparison.Compare(approvedRun, TrySnapshotOf(plant, approvedRun), run, snapshot, ComparisonBasis.Approved);
+                vsApproved = S.Comparison.Compare(approvedRun, drift ? TrySnapshotOf(plant, approvedRun) : null, run, snapshot, ComparisonBasis.Approved);
             else
                 ctx.Note(CliStrings.Cli_ApprovedRunMissing, run.HostName, approved.RunId);
         }

@@ -5,7 +5,7 @@
 #   1. ohne OpenSSL und ICU: Hilfe läuft, jeder andere Befehl endet mit RGL-0018 und Exitcode 3 (nicht mit 134),
 #      Hinweis RGL-0017 auf stderr;
 #   2. mit den Paketen aus docs/installation.md (libssl3, libicu72, fonts-dejavu-core): --version, check, plant init,
-#      import, report (PDF, CSV, Nachweispaket) und verify, das reproduzieren muss.
+#      import, status, report (PDF, CSV, Nachweispaket) und verify, das reproduzieren muss.
 # Aufruf: linux-minimal-smoke.sh <Riegel.Cli> <Ordner mit synthetischen Exporten>
 set -uo pipefail
 cli="$1"
@@ -39,6 +39,9 @@ code=$?
 "$cli" import "$fixtures/win11-24h2-workgroup-admin.snapshot.json" "$fixtures/server2022-domain-member.snapshot.json" --plant "$work/plant" > /dev/null
 code=$?
 [ "$code" -le 2 ] || fail "import endete mit $code"
+"$cli" status --plant "$work/plant" --brief
+code=$?
+[ "$code" -le 2 ] || fail "status endete mit $code"
 "$cli" report --plant "$work/plant" --evidence --format pdf,csv --out "$work/out" || fail "report endete mit $?"
 "$cli" verify "$work"/out/Riegel-Evidence_*.zip || fail "verify endete mit $?"
-echo "debian:12-slim: ohne Pakete klare Meldungen, mit den dokumentierten Paketen check, report und verify."
+echo "debian:12-slim: ohne Pakete klare Meldungen, mit den dokumentierten Paketen check, status, report und verify."

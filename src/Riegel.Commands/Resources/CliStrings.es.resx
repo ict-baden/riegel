@@ -560,6 +560,7 @@ Códigos de salida: 0 correcto, 3 error; validate como arriba.</value>
   <data name="Help_ExitCodes" xml:space="preserve">
     <value>Códigos de salida: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (error de uso, exportación ilegible o dañada, error de suma de comprobación, error de E/S).
 check e import alertan ante cambios con --plant (crítico: regression,newhigh) y sobre el estado sin él (crítico: regression,high).
+status advierte de lo que ha vencido en una planta (expired, overdue, stale …); sin --critical nada es crítico.
 verify: 0 reproducido, 1 no verificado, 2 diferente · compare-snapshot: 0 coherente, 1 difiere · validate: 0 válido, 1 advertencias, 2 no válido.</value>
   </data>
   <data name="Help_Import" xml:space="preserve">
@@ -599,6 +600,7 @@ Códigos de salida: 0 correcto, 3 error.</value>
 
 Comprobar y supervisar:
   check              evaluar este equipo o exportaciones; con --plant: guardar, comparar, alertar ante cambios
+  status             lo que ha vencido en una planta desde sus últimas exportaciones; no escribe nada
   collect            Windows: escribir una exportación de este equipo
   import             añadir exportaciones o paquetes de comandos integrados a una carpeta de la planta
   compare            cambios de estado y desviaciones de un equipo
@@ -922,5 +924,101 @@ Códigos de salida: 0 reproducido, 1 no verificado (catálogo desconocido para e
   </data>
   <data name="Cli_DetailsNote" xml:space="preserve">
     <value>      {0}</value>
+  </data>
+  <data name="Brief_StaleSnapshots_one" xml:space="preserve">
+    <value>{0} captura obsoleta</value>
+  </data>
+  <data name="Brief_StaleSnapshots_other" xml:space="preserve">
+    <value>{0} capturas obsoletas</value>
+  </data>
+  <data name="Brief_IncompleteChecks_one" xml:space="preserve">
+    <value>{0} comprobación incompleta</value>
+  </data>
+  <data name="Brief_IncompleteChecks_other" xml:space="preserve">
+    <value>{0} comprobaciones incompletas</value>
+  </data>
+  <data name="Brief_ClocksSuspect_one" xml:space="preserve">
+    <value>{0} reloj inverosímil</value>
+  </data>
+  <data name="Brief_ClocksSuspect_other" xml:space="preserve">
+    <value>{0} relojes inverosímiles</value>
+  </data>
+  <data name="Brief_NotEvaluated_one" xml:space="preserve">
+    <value>{0} equipo no evaluado ({1})</value>
+  </data>
+  <data name="Brief_NotEvaluated_other" xml:space="preserve">
+    <value>{0} equipos no evaluados ({1})</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_one" xml:space="preserve">
+    <value>{0} equipo sin exportación</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_other" xml:space="preserve">
+    <value>{0} equipos sin exportación</value>
+  </data>
+  <data name="Brief_NothingDue" xml:space="preserve">
+    <value>nada vencido</value>
+  </data>
+  <data name="Cli_StatusMachines" xml:space="preserve">
+    <value>  {0}, exportación más antigua del {1} ({2})</value>
+  </data>
+  <data name="Cli_StatusNotEvaluated" xml:space="preserve">
+    <value>  Sin evaluar: {0}</value>
+  </data>
+  <data name="Cli_StatusWithoutSnapshot" xml:space="preserve">
+    <value>  Todavía sin exportación: {0}</value>
+  </data>
+  <data name="Cli_StatusPolicy" xml:space="preserve">
+    <value>Crítico {0}; advertencia {1}</value>
+  </data>
+  <data name="Cli_StatusOverall" xml:space="preserve">
+    <value>En total: {0} (código de salida {1})</value>
+  </data>
+  <data name="Cli_StatusRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_StatusEntry" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_StatusReview" xml:space="preserve">
+    <value>    {0}  {1}  {2}  revisión antes del {3}</value>
+  </data>
+  <data name="Cli_StatusDue" xml:space="preserve">
+    <value>    {0}  {1}  {2}  vence el {3}</value>
+  </data>
+  <data name="Cli_StatusIncomplete" xml:space="preserve">
+    <value>    {0}  alcance verificado {1} %</value>
+  </data>
+  <data name="Cli_StatusNotAdmin" xml:space="preserve">
+    <value>    {0}  alcance verificado {1} %, no capturado como administrador</value>
+  </data>
+  <data name="Cli_StatusClock" xml:space="preserve">
+    <value>    {0}  capturado {1}</value>
+  </data>
+  <data name="Cli_StatusAge_one" xml:space="preserve">
+    <value>    {0}  {1} día de antigüedad, capturado el {2}</value>
+  </data>
+  <data name="Cli_StatusAge_other" xml:space="preserve">
+    <value>    {0}  {1} días de antigüedad, capturado el {2}</value>
+  </data>
+  <data name="Error_RGL0472" xml:space="preserve">
+    <value>En la planta {0} todavía no hay ninguna ejecución. Importe o compruebe primero una exportación.</value>
+  </data>
+  <data name="Help_Status" xml:space="preserve">
+    <value>Uso: {0} status --plant &lt;carpeta&gt; [--plant &lt;carpeta&gt;…] [opciones]
+
+Vuelve a evaluar la exportación más reciente de cada equipo de una planta con la fecha, los registros y los ajustes de hoy,
+y muestra lo que ha vencido entretanto: excepciones caducadas, medidas vencidas, exportaciones obsoletas. Para plantas que
+solo reciben una exportación nueva cada pocos meses. Nunca escribe en la carpeta de la planta.
+
+  --plant &lt;carpeta&gt;…      una o varias carpetas de planta; una ilegible no detiene las demás
+  --machine &lt;equipo&gt;…     solo estos equipos
+  --brief                 una línea por planta para Icinga/Nagios, con datos de rendimiento
+  --format text|json      formato de salida (predeterminado: text)
+  --critical &lt;lista&gt;      tokens para el código de salida 2, separados por comas (predeterminado: ninguno)
+  --warning &lt;lista&gt;       tokens para el código de salida 1; sustituye la lista; none = ninguno
+
+Tokens como en check. Predeterminado: crítico none · advertencia expired,expiring,pending,overdue,incomplete,stale,clock
+También se pueden elegir regression, newhigh, high, medium y low; describen las exportaciones guardadas.
+Códigos de salida: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (también: aún sin ejecuciones, exportación ausente o modificada). Cuenta la peor planta.</value>
   </data>
 </root>

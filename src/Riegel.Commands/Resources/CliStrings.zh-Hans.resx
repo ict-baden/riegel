@@ -557,6 +557,7 @@ SHA-256：{1}</value>
   <data name="Help_ExitCodes" xml:space="preserve">
     <value>退出代码：0 OK，1 WARNING，2 CRITICAL，3 UNKNOWN（用法错误、导出文件无法读取或已损坏、校验和不符、I/O 错误）。
 check 和 import 在使用 --plant 时针对变化告警（严重：regression,newhigh），不使用时针对状态告警（严重：regression,high）。
+status 对装置中到期的事项发出警告（expired、overdue、stale …）；未指定 --critical 时没有严重项。
 verify：0 已重现，1 未经验证，2 不一致 · compare-snapshot：0 一致，1 不同 · validate：0 有效，1 有警告，2 无效。</value>
   </data>
   <data name="Help_Import" xml:space="preserve">
@@ -595,6 +596,7 @@ verify：0 已重现，1 未经验证，2 不一致 · compare-snapshot：0 一�
 
 检查和监控：
   check              评估本机或导出文件；使用 --plant 时：保存、比较、在发生变化时告警
+  status             装置自最近一次导出以来到期的事项；不写入任何内容
   collect            Windows：写入本机的导出文件
   import             将导出文件或内置命令包添加到装置文件夹
   compare            某台计算机的状态变化和偏差
@@ -916,5 +918,100 @@ remediation/&lt;计算机&gt;/&lt;运行&gt;/ 下。Riegel 从不执行这些文
   </data>
   <data name="Cli_DetailsNote" xml:space="preserve">
     <value>      {0}</value>
+  </data>
+  <data name="Brief_StaleSnapshots_one" xml:space="preserve">
+    <value>{0} 次采集已过时</value>
+  </data>
+  <data name="Brief_StaleSnapshots_other" xml:space="preserve">
+    <value>{0} 次采集已过时</value>
+  </data>
+  <data name="Brief_IncompleteChecks_one" xml:space="preserve">
+    <value>{0} 项检查不完整</value>
+  </data>
+  <data name="Brief_IncompleteChecks_other" xml:space="preserve">
+    <value>{0} 项检查不完整</value>
+  </data>
+  <data name="Brief_ClocksSuspect_one" xml:space="preserve">
+    <value>{0} 台计算机时钟不可信</value>
+  </data>
+  <data name="Brief_ClocksSuspect_other" xml:space="preserve">
+    <value>{0} 台计算机时钟不可信</value>
+  </data>
+  <data name="Brief_NotEvaluated_one" xml:space="preserve">
+    <value>{0} 台计算机未评估（{1}）</value>
+  </data>
+  <data name="Brief_NotEvaluated_other" xml:space="preserve">
+    <value>{0} 台计算机未评估（{1}）</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_one" xml:space="preserve">
+    <value>{0} 台计算机没有导出文件</value>
+  </data>
+  <data name="Brief_WithoutSnapshot_other" xml:space="preserve">
+    <value>{0} 台计算机没有导出文件</value>
+  </data>
+  <data name="Brief_NothingDue" xml:space="preserve">
+    <value>没有到期事项</value>
+  </data>
+  <data name="Cli_StatusMachines" xml:space="preserve">
+    <value>  {0}，最旧的导出文件采集于 {1}（{2}）</value>
+  </data>
+  <data name="Cli_StatusNotEvaluated" xml:space="preserve">
+    <value>  未评估：{0}</value>
+  </data>
+  <data name="Cli_StatusWithoutSnapshot" xml:space="preserve">
+    <value>  尚无导出文件：{0}</value>
+  </data>
+  <data name="Cli_StatusPolicy" xml:space="preserve">
+    <value>严重 {0}；警告 {1}</value>
+  </data>
+  <data name="Cli_StatusOverall" xml:space="preserve">
+    <value>总体：{0}（退出代码 {1}）</value>
+  </data>
+  <data name="Cli_StatusRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+  </data>
+  <data name="Cli_StatusEntry" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+  </data>
+  <data name="Cli_StatusReview" xml:space="preserve">
+    <value>    {0}  {1}  {2}  复审日期 {3}</value>
+  </data>
+  <data name="Cli_StatusDue" xml:space="preserve">
+    <value>    {0}  {1}  {2}  截止 {3}</value>
+  </data>
+  <data name="Cli_StatusIncomplete" xml:space="preserve">
+    <value>    {0}  检查覆盖率 {1}%</value>
+  </data>
+  <data name="Cli_StatusNotAdmin" xml:space="preserve">
+    <value>    {0}  检查覆盖率 {1}%，采集未以管理员身份运行</value>
+  </data>
+  <data name="Cli_StatusClock" xml:space="preserve">
+    <value>    {0}  采集于 {1}</value>
+  </data>
+  <data name="Cli_StatusAge_one" xml:space="preserve">
+    <value>    {0}  已 {1} 天，采集于 {2}</value>
+  </data>
+  <data name="Cli_StatusAge_other" xml:space="preserve">
+    <value>    {0}  已 {1} 天，采集于 {2}</value>
+  </data>
+  <data name="Error_RGL0472" xml:space="preserve">
+    <value>装置 {0} 中还没有运行。请先导入或检查一个导出文件。</value>
+  </data>
+  <data name="Help_Status" xml:space="preserve">
+    <value>用法：{0} status --plant &lt;文件夹&gt; [--plant &lt;文件夹&gt;…] [选项]
+
+使用今天的日期、登记册和设置重新评估装置中每台计算机的最新导出文件，并显示在此期间到期的事项：
+已过期的例外、逾期措施、过时的导出文件。适用于每隔几个月才有新导出文件的装置。从不写入装置文件夹。
+
+  --plant &lt;文件夹&gt;…       一个或多个装置文件夹；某个文件夹无法读取时不影响其他文件夹
+  --machine &lt;计算机&gt;…     仅这些计算机
+  --brief                 每个装置一行，供 Icinga/Nagios 使用，含性能数据
+  --format text|json      输出格式（默认：text）
+  --critical &lt;列表&gt;       触发退出代码 2 的关键字，用逗号分隔（默认：无）
+  --warning &lt;列表&gt;        触发退出代码 1 的关键字；替换默认列表；none = 不使用关键字
+
+关键字与 check 相同。默认：严重 none · 警告 expired,expiring,pending,overdue,incomplete,stale,clock
+也可以选择 regression、newhigh、high、medium 和 low；它们描述的是已保存的导出文件。
+退出代码：0 OK，1 WARNING，2 CRITICAL，3 UNKNOWN（也包括：尚无运行、导出文件缺失或已被更改）。以最差的装置为准。</value>
   </data>
 </root>

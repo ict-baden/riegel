@@ -200,6 +200,9 @@ schtasks /Create /TN "Riegel Haertung" /SC DAILY /ST 06:00 /RU SYSTEM /RL HIGHES
   writable for *Everyone*.
 - Machines older than Windows 10 1809 / Server 2019 cannot run `Riegel.Cli.exe`: there the portable collector runs
   as the task (`Riegel.Collector.exe --out <folder or share>`) and `import` on an analysis PC takes the exports in.
+- Plants that get a new snapshot only now and then: a second task with `status --plant <folder>` where the plant folder
+  is; it warns about expired exceptions, overdue measures and stale snapshots and only reads
+  ([Command line › status](command-line.md#status)).
 
 Details and the Icinga example: [Command line › Scheduled tasks](command-line.md#scheduled-tasks) and
 [SYSTEM and a plant share](command-line.md#system-and-a-plant-share).

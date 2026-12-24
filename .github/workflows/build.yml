@@ -237,14 +237,22 @@ jobs:
           code=$?
           set -e
           if [ "$code" -gt 2 ]; then echo "::error::riegel import endete mit $code"; exit 1; fi
+          # status: eine Zeile je Anlage, Exitcode 0 bis 2, und der Anlagenordner bleibt, wie er ist
+          before=$(find "$work/plant" -type f -exec sha256sum {} + | sort)
+          set +e
+          "$cli" status --plant "$work/plant" --brief | tee status.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -gt 2 ] || [ "$(wc -l < status.txt)" -ne 1 ]; then echo "::error::riegel status endete mit $code"; exit 1; fi
+          if [ "$before" != "$(find "$work/plant" -type f -exec sha256sum {} + | sort)" ]; then echo "::error::riegel status hat die Anlage verändert"; exit 1; fi
           "$cli" report --plant "$work/plant" --evidence --format pdf,csv --out "$work/out"
           "$cli" verify "$work"/out/Riegel-Evidence_*.zip
           echo "verify: reproduziert"
 
       - name: Linux-Befehlszeile auf einem Minimal-System (debian:12-slim)
         # ubuntu-latest hat OpenSSL, ICU und Schriften; Minimal-Systeme nicht. Ohne sie: klare Meldungen (RGL-0018 mit
-        # Exitcode 3, Hinweis RGL-0017) statt Abbruch mit 134; mit den Paketen aus docs/installation.md: check, report
-        # und verify. Befund der Prüfung vom 2026-10-20.
+        # Exitcode 3, Hinweis RGL-0017) statt Abbruch mit 134; mit den Paketen aus docs/installation.md: check,
+        # status, report und verify. Befund der Prüfung vom 2026-10-20.
         shell: bash
         run: >
           docker run --rm -v "$PWD/out/linux-x64:/app:ro" -v "$PWD/tests/Riegel.Tests/Fixtures/synthetic:/fx:ro"

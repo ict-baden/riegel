@@ -572,6 +572,7 @@ Exit codes: 0 success, 3 error; validate as above.</value>
   <data name="Help_ExitCodes" xml:space="preserve">
     <value>Exit codes: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (usage error, unreadable or corrupt snapshot, checksum mismatch, I/O error).
 check and import alert on change with --plant (critical: regression,newhigh) and on state without (critical: regression,high).
+status warns about what has come due in a plant (expired, overdue, stale …); nothing is critical by default.
 verify: 0 reproduced, 1 not verified, 2 mismatch · compare-snapshot: 0 consistent, 1 differs · validate: 0 valid, 1 warnings, 2 invalid.</value>
   </data>
   <data name="Help_Import" xml:space="preserve">
@@ -610,6 +611,7 @@ Exit codes: 0 success, 3 error.</value>
 
 Check and monitor:
   check              evaluate this PC or snapshots; with --plant: store, compare, alert on change
+  status             what has come due in a plant since its last snapshots; writes nothing
   collect            Windows: write a snapshot of this PC
   import             add exports or builtin bundles to a plant folder
   compare            status changes and drift of one machine
@@ -985,5 +987,128 @@ Exit codes: 0 reproduced, 1 not verified (catalogue unknown to this Riegel versi
   <data name="Cli_DetailsNote" xml:space="preserve">
     <value>      {0}</value>
     <comment>flags, register entries, details of the evaluation</comment>
+  </data>
+  <data name="Brief_StaleSnapshots_one" xml:space="preserve">
+    <value>{0} snapshot stale</value>
+    <comment>status; {0} = machines</comment>
+  </data>
+  <data name="Brief_StaleSnapshots_other" xml:space="preserve">
+    <value>{0} snapshots stale</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Brief_IncompleteChecks_one" xml:space="preserve">
+    <value>{0} incomplete check</value>
+    <comment>status; {0} = machines</comment>
+  </data>
+  <data name="Brief_IncompleteChecks_other" xml:space="preserve">
+    <value>{0} incomplete checks</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Brief_ClocksSuspect_one" xml:space="preserve">
+    <value>{0} clock suspect</value>
+    <comment>status; {0} = machines</comment>
+  </data>
+  <data name="Brief_ClocksSuspect_other" xml:space="preserve">
+    <value>{0} clocks suspect</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Brief_NotEvaluated_one" xml:space="preserve">
+    <value>{0} machine not evaluated ({1})</value>
+    <comment>status; {1} = machine names</comment>
+  </data>
+  <data name="Brief_NotEvaluated_other" xml:space="preserve">
+    <value>{0} machines not evaluated ({1})</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Brief_WithoutSnapshot_one" xml:space="preserve">
+    <value>{0} machine without a snapshot</value>
+    <comment>status</comment>
+  </data>
+  <data name="Brief_WithoutSnapshot_other" xml:space="preserve">
+    <value>{0} machines without a snapshot</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Brief_NothingDue" xml:space="preserve">
+    <value>nothing due</value>
+    <comment>status --brief, every count is 0</comment>
+  </data>
+  <data name="Cli_StatusMachines" xml:space="preserve">
+    <value>  {0}, oldest snapshot of {1} ({2})</value>
+    <comment>status; {0} = Cli_CountMachines, {1} = date, {2} = machine</comment>
+  </data>
+  <data name="Cli_StatusNotEvaluated" xml:space="preserve">
+    <value>  Not evaluated: {0}</value>
+    <comment>{0} = machine names; the reasons are on stderr</comment>
+  </data>
+  <data name="Cli_StatusWithoutSnapshot" xml:space="preserve">
+    <value>  No snapshot yet: {0}</value>
+    <comment>{0} = machine names</comment>
+  </data>
+  <data name="Cli_StatusPolicy" xml:space="preserve">
+    <value>Critical {0}; warning {1}</value>
+    <comment>token lists</comment>
+  </data>
+  <data name="Cli_StatusOverall" xml:space="preserve">
+    <value>Overall: {0} (exit code {1})</value>
+    <comment>status with several plants</comment>
+  </data>
+  <data name="Cli_StatusRule" xml:space="preserve">
+    <value>    {0}  {1}</value>
+    <comment>{0} = rule, {1} = machines</comment>
+  </data>
+  <data name="Cli_StatusEntry" xml:space="preserve">
+    <value>    {0}  {1}  {2}</value>
+    <comment>{0} = id, {1} = rule, {2} = machines</comment>
+  </data>
+  <data name="Cli_StatusReview" xml:space="preserve">
+    <value>    {0}  {1}  {2}  review by {3}</value>
+    <comment>{0} = id, {1} = rule, {2} = machines, {3} = review date</comment>
+  </data>
+  <data name="Cli_StatusDue" xml:space="preserve">
+    <value>    {0}  {1}  {2}  due {3}</value>
+    <comment>{0} = id, {1} = rule, {2} = machines, {3} = due date</comment>
+  </data>
+  <data name="Cli_StatusIncomplete" xml:space="preserve">
+    <value>    {0}  checked share {1} %</value>
+    <comment>{0} = machine</comment>
+  </data>
+  <data name="Cli_StatusNotAdmin" xml:space="preserve">
+    <value>    {0}  checked share {1} %, not collected as administrator</value>
+    <comment>{0} = machine</comment>
+  </data>
+  <data name="Cli_StatusClock" xml:space="preserve">
+    <value>    {0}  collected {1}</value>
+    <comment>{0} = machine, {1} = time</comment>
+  </data>
+  <data name="Cli_StatusAge_one" xml:space="preserve">
+    <value>    {0}  {1} day old, collected {2}</value>
+    <comment>{0} = machine, {1} = days, {2} = date</comment>
+  </data>
+  <data name="Cli_StatusAge_other" xml:space="preserve">
+    <value>    {0}  {1} days old, collected {2}</value>
+    <comment>plural form for other counts</comment>
+  </data>
+  <data name="Error_RGL0472" xml:space="preserve">
+    <value>{0} has no runs yet. Import or check a snapshot first.</value>
+    <comment>{0} = name of the plant</comment>
+  </data>
+  <data name="Help_Status" xml:space="preserve">
+    <value>Usage: {0} status --plant &lt;folder&gt; [--plant &lt;folder&gt;…] [options]
+
+Evaluates the newest snapshot of every machine of a plant again, with today's date, registers and settings, and prints
+what has come due in the meantime: expired exceptions, overdue measures, stale snapshots. For plants that get a new
+snapshot only every few months. Never writes into the plant folder.
+
+  --plant &lt;folder&gt;…       one or more plant folders; one that cannot be read does not stop the others
+  --machine &lt;host&gt;…       only these machines
+  --brief                 one line per plant for Icinga/Nagios, with performance data
+  --format text|json      output format (default: text)
+  --critical &lt;list&gt;       tokens for exit code 2, comma-separated (default: none)
+  --warning &lt;list&gt;        tokens for exit code 1; replaces the list; none = no token
+
+Tokens as for check. Default: critical none · warning expired,expiring,pending,overdue,incomplete,stale,clock
+regression, newhigh, high, medium and low can be chosen too; they describe the stored snapshots.
+Exit codes: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (also: no runs yet, export missing or changed). The worst plant counts.</value>
+    <comment>{0} = program name</comment>
   </data>
 </root>
