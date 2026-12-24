@@ -202,9 +202,16 @@ internal static class GpoBackupReader
     {
         bool number = long.TryParse(raw, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n);
         return new RuleDraft(null, "[" + section + "] " + key, Severity.Medium, category,
-            new SeceditCheck(section, key, CheckOperator.Eq, number ? JsonValues.Number(n) : JsonValues.Text(raw),
+            new SeceditCheck(section, key, CheckOperator.Eq, number ? JsonValues.Number(n) : JsonValues.Text(Unquote(raw)),
                 number ? SeceditValueKind.Number : SeceditValueKind.String, WhenMissing.Fail), null, null, source);
     }
+
+    /// <summary>
+    /// Text des Anmeldehinweises: Die Vorlage führt ihn als Liste seiner Zeilen (Typ 7), in der Registry steht er als ein
+    /// REG_SZ mit CR LF dazwischen (Microsoft BaselineManagement, src/Parsers/GPO/Registry.ps1, „written as a REG_MULTI_SZ by
+    /// Group Policy Editor but written to registry as REG_SZ“, gesehen 2026-12-24; die Aufzeichnungen der Runner ebenso).
+    /// </summary>
+    private const string LegalNoticeText = @"HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\LegalNoticeText";
 
     /// <summary>„MACHINE\System\…\Lsa\NoLMHash=4,1“ → registry-Prüfung auf HKLM\System\…\Lsa, Wert NoLMHash.</summary>
     private static RuleDraft? RegistryValue(string path, string raw, string source)
@@ -229,9 +236,13 @@ internal static class GpoBackupReader
                 type = rv.Type == RegTypes.Sz ? RegValueType.Sz : RegValueType.ExpandSz;
                 expected = JsonValues.Text(Unquote(data));
                 break;
+            case RegTypes.MultiSz when (key + "\\" + name).Equals(LegalNoticeText, StringComparison.OrdinalIgnoreCase):
+                type = RegValueType.Sz;
+                expected = JsonValues.Text(string.Join("\r\n", SplitList(data)));
+                break;
             case RegTypes.MultiSz:
                 type = RegValueType.MultiSz;
-                expected = JsonValues.Texts(data.Length == 0 ? [] : data.Split(',').Select(Unquote));
+                expected = JsonValues.Texts(data.Length == 0 ? [] : SplitList(data));
                 break;
             default:
                 return null;
@@ -257,6 +268,27 @@ internal static class GpoBackupReader
         return new RuleDraft(null, right, Severity.Medium, "userRights",
             new AllOfCheck([new UserRightCheck(right, UserRightMode.MustInclude, sids), new UserRightCheck(right, UserRightMode.OnlyFrom, sids)]),
             null, null, source);
+    }
+
+    /// <summary>
+    /// Einträge einer Liste (Typ 7), durch Kommas getrennt. Ein Komma im Text schreibt Windows als <c>","</c>
+    /// (<c>Hallo"," Werk</c>; gemessen auf Server 2019 bis 2025, github.com/mondoohq/mql/pull/12918, gesehen 2026-12-24).
+    /// Geht die Zahl der Anführungszeichen nicht auf, gehören sie zum Text.
+    /// </summary>
+    private static List<string> SplitList(string data)
+    {
+        if (data.Count(c => c == '"') % 2 != 0) return [.. data.Split(',').Select(Unquote)];
+        var parts = new List<string>();
+        int start = 0;
+        bool quoted = false;
+        for (int i = 0; i <= data.Length; i++)
+        {
+            if (i < data.Length && data[i] == '"') quoted = !quoted;
+            if (i < data.Length && (data[i] != ',' || quoted)) continue;
+            parts.Add(Unquote(data[start..i].Replace("\",\"", ",", StringComparison.Ordinal)));
+            start = i + 1;
+        }
+        return parts;
     }
 
     private static string Unquote(string text)

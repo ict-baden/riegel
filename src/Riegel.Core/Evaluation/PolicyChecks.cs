@@ -5,6 +5,41 @@ using Riegel.Core.Model;
 
 namespace Riegel.Core.Evaluation;
 
+/// <summary>Besondere Sollwerte der Sicherheitsrichtlinie, wie sie GPO-Vorlagen schreiben.</summary>
+internal static class PolicyExpected
+{
+    /// <summary>Text ohne umschließende Anführungszeichen (<c>NewGuestName = "Gast"</c>).</summary>
+    public static string Unquote(string s)
+    {
+        var t = s.Trim();
+        return t.Length >= 2 && t[0] == '"' && t[^1] == '"' ? t[1..^1] : t;
+    }
+
+    /// <summary>Steht ein Text des Sollwerts in Anführungszeichen? So legte der GPO-Import bis Riegel 1.0.0 Kontonamen ab.</summary>
+    public static bool IsQuoted(JsonElement? expected) =>
+        Items(expected).Any(e => e.ValueKind == JsonValueKind.String && Unquote(e.GetString()!) != e.GetString()!.Trim());
+
+    /// <summary>Der Sollwert ohne die Anführungszeichen um seine Texte.</summary>
+    public static JsonElement? Unquoted(JsonElement? expected) => !IsQuoted(expected) ? expected : JsonValues.Build(w =>
+    {
+        bool list = expected!.Value.ValueKind == JsonValueKind.Array;
+        if (list) w.WriteStartArray();
+        foreach (var e in Items(expected))
+            if (e.ValueKind == JsonValueKind.String) w.WriteStringValue(Unquote(e.GetString()!));
+            else e.WriteTo(w);
+        if (list) w.WriteEndArray();
+    });
+
+    /// <summary>
+    /// Verlangt der Sollwert (oder ein Eintrag seiner Liste) „unbegrenzt“? Beim Kennwortalter und bei der Sperrdauer schreibt
+    /// die Vorlage dafür -1, die Kommandozeile und ältere Vorlagen 0.
+    /// </summary>
+    public static bool Unlimited(JsonElement? expected) => Items(expected).Any(e => ValueComparison.ExpectedNumber(e) is <= 0);
+
+    private static IEnumerable<JsonElement> Items(JsonElement? expected) =>
+        expected is not { } e ? [] : e.ValueKind == JsonValueKind.Array ? e.EnumerateArray() : [e];
+}
+
 /// <summary>Prüfarten secedit, accountPolicy, auditSubcategory und userRight (spec 2.3).</summary>
 internal sealed partial class EvaluationSession
 {
@@ -54,7 +89,7 @@ internal sealed partial class EvaluationSession
                 if (typed is null) return o with { Status = ResultStatus.NotCheckable, ReasonCode = RglCodesEngine.UnexpectedValue, Actual = SeceditText(v) };
                 break;
             case SeceditValueKind.String:
-                typed = SeceditText(v) is { } s ? new Typed.Text(Unquote(s)) : null;
+                typed = SeceditText(v) is { } s ? new Typed.Text(PolicyExpected.Unquote(s)) : null;
                 if (typed is null) return o with { Status = ResultStatus.NotCheckable, ReasonCode = RglCodesEngine.UnexpectedValue };
                 break;
             default:
@@ -68,7 +103,8 @@ internal sealed partial class EvaluationSession
             }
         }
         o = o with { Actual = ValueComparison.Render(typed) };
-        return ApplyVerdict(o, ValueComparison.Compare(c.Op, typed, c.Expected));
+        // Der Istwert zählt ohne Anführungszeichen, also auch der Sollwert
+        return ApplyVerdict(o, ValueComparison.Compare(c.Op, typed, c.ValueKind == SeceditValueKind.String ? PolicyExpected.Unquoted(c.Expected) : c.Expected));
     }
 
     private static string? SeceditText(JsonElement v) => v.ValueKind switch
@@ -77,12 +113,6 @@ internal sealed partial class EvaluationSession
         JsonValueKind.Number => v.GetRawText(),
         _ => null,
     };
-
-    private static string Unquote(string s)
-    {
-        var t = s.Trim();
-        return t.Length >= 2 && t[0] == '"' && t[^1] == '"' ? t[1..^1] : t;
-    }
 
     /// <summary>
     /// [Registry Values] = „typ,wert“ (spec 2.3; parsed: <c>{ type, value }</c>): 4 = DWORD, 1 = SZ, 2 = EXPAND_SZ,
@@ -116,10 +146,10 @@ internal sealed partial class EvaluationSession
             case 1:
             case 2:
                 if (wantsNumber) return (null, true, raw);
-                return (new Typed.Text(Unquote(raw)), false, raw);
+                return (new Typed.Text(PolicyExpected.Unquote(raw)), false, raw);
             case 7:
                 if (!wantsList) return (null, true, raw);
-                return (new Typed.List([.. raw.Split(',').Select(p => (Typed)new Typed.Text(Unquote(p)))]), false, raw);
+                return (new Typed.List([.. raw.Split(',').Select(p => (Typed)new Typed.Text(PolicyExpected.Unquote(p)))]), false, raw);
             default:
                 return (null, true, raw);
         }
@@ -154,7 +184,8 @@ internal sealed partial class EvaluationSession
 
     /// <summary>
     /// Kontorichtlinie: api:netusermodals, dann parsed:secedit [System Access]. Sonderwerte: maxPwAgeDays null (API)
-    /// bzw. ≤ 0 (secedit) = läuft nie ab (unbegrenzt); lockoutDurationMin null/≤ 0 = bis zur Entsperrung (unbegrenzt);
+    /// bzw. ≤ 0 (secedit) = läuft nie ab (unbegrenzt); lockoutDurationMin null/≤ 0 = bis zur Entsperrung (unbegrenzt); ein
+    /// Sollwert ≤ 0 verlangt bei beiden genau das (eq, in);
     /// lockoutThreshold 0 = sperrt nie – das erfüllt keine Schranke (nur eq/in mit 0).
     /// </summary>
     private Outcome AccountPolicy(AccountPolicyField field, CheckOperator op, JsonElement? expectedValue)
@@ -206,10 +237,13 @@ internal sealed partial class EvaluationSession
         if (unlimited)
         {
             o = o with { Actual = "unlimited" };
+            bool wanted = PolicyExpected.Unlimited(expectedValue);
             var verdict = op switch
             {
-                CheckOperator.Gt or CheckOperator.Ge or CheckOperator.Ne or CheckOperator.NotIn => Verdict.Pass,
-                CheckOperator.Lt or CheckOperator.Le or CheckOperator.Eq or CheckOperator.In => Verdict.Fail,
+                CheckOperator.Gt or CheckOperator.Ge => Verdict.Pass,
+                CheckOperator.Lt or CheckOperator.Le => Verdict.Fail,
+                CheckOperator.Eq or CheckOperator.In => wanted ? Verdict.Pass : Verdict.Fail,
+                CheckOperator.Ne or CheckOperator.NotIn => wanted ? Verdict.Fail : Verdict.Pass,
                 _ => Verdict.TypeMismatch,
             };
             return ApplyVerdict(o, verdict).With(T["Detail_Unlimited"]);

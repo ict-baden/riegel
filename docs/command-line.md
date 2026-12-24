@@ -348,7 +348,9 @@ Riegel.Cli.exe baseline remove kundenvorgaben-linie-3 --plant D:\Riegel\Linie3
 Imports a customer baseline – a GPO backup folder, an authored `riegel.baseline/1` JSON or the CSV template (see
 [baselines](baselines.md)) – and keeps it as `baselines/<id>.json` with the source SHA-256 and the import time. Its
 rules are named `IMP-<id>-…` and get their own score section. Evidence packs contain only baseline metadata unless
-`report --evidence --include-baseline-content` is used.
+`report --evidence --include-baseline-content` is used. A baseline with a rule that Riegel cannot evaluate is refused with
+the code of that rule (exit code 3) and nothing is stored; `baseline remove` works without reading the baseline, also in a
+plant where one stored by Riegel 1.0.0 stops every other command.
 
 ## remediate
 

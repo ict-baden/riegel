@@ -354,7 +354,8 @@ public sealed class BaselineImporterTests
         Assert.Equal(AccountPolicyField.PasswordComplexity, ((AccountPolicyCheck)byTitle["[System Access] PasswordComplexity"]).Field);
         var guest = (SeceditCheck)byTitle["[System Access] EnableGuestAccount"];
         Assert.Equal((SeceditValueKind.Number, "0"), (guest.ValueKind, CanonicalValue.Render(guest.Expected)));
-        Assert.Equal("\"Besuch\"", CanonicalValue.Render(((SeceditCheck)byTitle["[System Access] NewGuestName"]).Expected));
+        // Die Anführungszeichen der Vorlage gehören nicht zum Namen
+        Assert.Equal("Besuch", CanonicalValue.Render(((SeceditCheck)byTitle["[System Access] NewGuestName"]).Expected));
         Assert.Equal("Event Audit", ((SeceditCheck)byTitle["[Event Audit] AuditLogonEvents"]).Section);
 
         var nolm = (RegistryCheck)byTitle[@"HKLM\System\CurrentControlSet\Control\Lsa\NoLMHash"];

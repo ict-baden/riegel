@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Riegel.Core.Catalogue;
+using Riegel.Core.Evaluation;
 using Riegel.Core.Model;
 
 namespace Riegel.Core.Evidence;
@@ -27,6 +28,14 @@ internal sealed partial class EngineChanges(IReadOnlyList<EngineChange> changes)
         new("1.1.0", c => c is FirewallExposureCheck),
         // LIFE-02: neuer als der letzte Eintrag der Build-Tabelle ist höchstens so alt wie dieser; anderer Text, wenn auch der zu alt ist
         new("1.1.0", c => c is UpdateAgeCheck),
+        // GPO-Baselines: der Name eines umbenannten Kontos steht im Sollwert mit Anführungszeichen, verglichen wird ohne
+        new("1.1.0", c => c is SeceditCheck { ValueKind: SeceditValueKind.String } s && PolicyExpected.IsQuoted(s.Expected)),
+        // GPO-Baselines: Kennwortalter und Sperrdauer -1 verlangen „unbegrenzt“ und sind damit erfüllt
+        new("1.1.0", c => c is AccountPolicyCheck
+        {
+            Field: AccountPolicyField.MaxPwAgeDays or AccountPolicyField.LockoutDurationMin,
+            Op: CheckOperator.Eq or CheckOperator.Ne or CheckOperator.In or CheckOperator.NotIn,
+        } a && PolicyExpected.Unlimited(a.Expected)),
     ]);
 
     public IReadOnlyList<EngineChange> Changes { get; } = changes;

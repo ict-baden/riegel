@@ -21,8 +21,16 @@ public sealed class ReleasedPackTests
     private static readonly Dictionary<string, string[]> Expected = new(StringComparer.Ordinal)
     {
         // 1.1.0: FW-11 zählt „alle Ports“ für fremde Programme, Dienste und Store-Apps nicht mehr; LIFE-02 wertet ein Update
-        // nach dem letzten Eintrag der Build-Tabelle als höchstens so alt wie dieser
-        [Pack100] = ["HMI-NEU-01: FW-11", "HMI-NEU-01: LIFE-02", "RUNNER-11-ARM: FW-11", "RUNNER-2022: FW-11", "RUNNER-2025: FW-11"],
+        // nach dem letzten Eintrag der Build-Tabelle als höchstens so alt wie dieser; die Namen des Gast- und des
+        // Administratorkontos (00e1e391, d91a2ae7) aus der GPO-Baseline vergleichen ohne Anführungszeichen
+        [Pack100] =
+        [
+            "DC-SRV22: IMP-beispiel-gpo-00e1e391",
+            "HMI-NEU-01: FW-11", "HMI-NEU-01: IMP-beispiel-gpo-00e1e391", "HMI-NEU-01: LIFE-02",
+            "RUNNER-11-ARM: FW-11", "RUNNER-11-ARM: IMP-beispiel-gpo-00e1e391", "RUNNER-11-ARM: IMP-beispiel-gpo-d91a2ae7",
+            "RUNNER-2022: FW-11", "RUNNER-2022: IMP-beispiel-gpo-00e1e391", "RUNNER-2022: IMP-beispiel-gpo-d91a2ae7",
+            "RUNNER-2025: FW-11", "RUNNER-2025: IMP-beispiel-gpo-00e1e391",
+        ],
     };
 
     private static string Folder => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evidence");
@@ -51,6 +59,23 @@ public sealed class ReleasedPackTests
         Assert.Empty(result.NotVerifiable);
         // Die Meldung bleibt lesbar, auch wenn eine Regel Hunderte Detailzeilen hatte
         Assert.All(result.Findings, f => Assert.InRange(f.Message.Length, 1, 1200));
+    }
+
+    /// <summary>
+    /// Die geänderten Prüfungen der GPO-Baselines so eng wie möglich: Alles andere derselben Prüfart bleibt nachprüfbar.
+    /// Unbegrenztes Kennwortalter kommt auf keinem Rechner des Pakets vor, deshalb hier.
+    /// </summary>
+    [Theory]
+    [InlineData(CheckOperator.Eq, "-1", true)]
+    [InlineData(CheckOperator.NotIn, "[30,0]", true)]
+    [InlineData(CheckOperator.Eq, "42", false)]
+    [InlineData(CheckOperator.Le, "365", false)]
+    public void Nur_unbegrenzte_Sollwerte_gelten_als_geaendert(CheckOperator op, string expected, bool changed)
+    {
+        var value = System.Text.Json.JsonDocument.Parse(expected).RootElement;
+        Assert.Equal(changed, EngineChanges.Released.Since("1.0.0", "1.1.0", new AccountPolicyCheck(AccountPolicyField.MaxPwAgeDays, op, value)) is not null);
+        Assert.Equal(changed, EngineChanges.Released.Since("1.0.0", "1.1.0", new NotCheck(new AccountPolicyCheck(AccountPolicyField.LockoutDurationMin, op, value))) is not null);
+        Assert.Null(EngineChanges.Released.Since("1.0.0", "1.1.0", new AccountPolicyCheck(AccountPolicyField.MinPwAgeDays, op, value)));
     }
 
     /// <summary>Kopie des Pakets mit geänderten Läufen, Prüfsummen und Zählungen passend dazu.</summary>

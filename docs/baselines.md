@@ -61,9 +61,17 @@ page is not legal advice.
   backup set). The exact same rule twice is taken once.
 - **Severity** comes from the source; without one it is `medium`. **Category** comes from the source; without one
   it is `system` (CSV: from the type, see below).
+- **Checked before it is stored:** the import combines the new baseline with the catalogue and the other baselines of the
+  plant, as every later command does. If a rule cannot be evaluated (for example an operator that does not fit the value
+  type), the import ends with the code of that rule (such as `RGL-0203`) and writes nothing.
 - The import records the source SHA-256 (for a folder: SHA-256 over the `sha256sum`-style list of the files it read),
   the source file name, the import time and the rule count (`BaselineRef`). The plant folder keeps the import as
   `baselines/<id>.json`.
+
+**A plant that stopped working after an import with Riegel 1.0.0** (almost every command ends with `RGL-0203` or another code from `RGL-0200` to `RGL-0212`): that
+version stored baselines it could not evaluate, for example GPO backups with REG_BINARY values. The message names the
+baseline; remove it (`baseline remove <id> --plant <folder>`, or on the rule catalogue page of the app) and import its source again.
+Exceptions for its rules stay valid, because the rule IDs do not change.
 
 ## GPO backups
 
@@ -81,12 +89,13 @@ A GPO sets exactly the configured value, so imported GPO rules compare for **equ
 
 | GPO content | Becomes |
 |---|---|
-| `registry.pol` value (REG_DWORD, REG_QWORD, REG_SZ, REG_EXPAND_SZ, REG_MULTI_SZ, REG_BINARY) | `registry` on `HKLM\<key>`, `eq`, `whenMissing: fail` (`multi_sz` compared as a list) |
+| `registry.pol` value (REG_DWORD, REG_QWORD, REG_SZ, REG_EXPAND_SZ, REG_MULTI_SZ, REG_BINARY) | `registry` on `HKLM\<key>`, `eq`, `whenMissing: fail` (`multi_sz` compared as a list, binary byte for byte, `hex:0a0b`) |
 | `registry.pol` `**Del.<value>` and `**DeleteValues` | `registry` with `notExists` for each named value |
 | `registry.pol` `**DelVals`, `**DeleteKeys`, `**SecureKey`, other `**` names, key-only entries, REG_NONE and other types | skipped (not a value Riegel can check) |
-| `GptTmpl.inf` `[System Access]` `MinimumPasswordLength`, `MaximumPasswordAge`, `MinimumPasswordAge`, `PasswordHistorySize`, `LockoutBadCount`, `LockoutDuration`, `ResetLockoutCount`, `PasswordComplexity`, `ClearTextPassword` | `accountPolicy` with the matching field ([file formats › accountPolicy](file-formats.md#accountpolicy--secedit-system-access)) |
-| other `[System Access]` keys and `[Event Audit]` | `secedit` on that section and key (number or the raw text, e.g. `"Guest"` with its quotes) |
-| `[Registry Values]` `MACHINE\…\<value>=<type>,<data>` | `registry` on `HKLM\…` (types 1 REG_SZ, 2 REG_EXPAND_SZ, 4 REG_DWORD, 7 REG_MULTI_SZ; others skipped) |
+| `GptTmpl.inf` `[System Access]` `MinimumPasswordLength`, `MaximumPasswordAge`, `MinimumPasswordAge`, `PasswordHistorySize`, `LockoutBadCount`, `LockoutDuration`, `ResetLockoutCount`, `PasswordComplexity`, `ClearTextPassword` | `accountPolicy` with the matching field ([file formats › accountPolicy](file-formats.md#accountpolicy--secedit-system-access)); `-1` for `MaximumPasswordAge` and `LockoutDuration` means unlimited and is met by an unlimited machine |
+| other `[System Access]` keys and `[Event Audit]` | `secedit` on that section and key (number, or the text without its quotes, e.g. `Guest` for the renamed guest account; baselines stored by Riegel 1.0.0 with the quotes compare the same way) |
+| `[Registry Values]` `MACHINE\…\<value>=<type>,<data>` | `registry` on `HKLM\…` (types 1 REG_SZ, 2 REG_EXPAND_SZ, 4 REG_DWORD, 7 REG_MULTI_SZ; others skipped). In a list, `","` is a comma inside an entry |
+| `[Registry Values]` `…\Policies\System\LegalNoticeText=7,…` (logon notice) | `registry` with one `sz`: the template lists the lines, Windows stores them as one text with CR LF between them |
 | `[Privilege Rights]` with SIDs (`*S-1-…`) | `userRight`: exactly these SIDs (`allOf` of `mustInclude` and `onlyFrom`); an empty assignment becomes `empty` |
 | `[Privilege Rights]` with account names instead of SIDs | skipped: names cannot be compared across languages and machines |
 | other sections (`[Service General Setting]`, `[Registry Keys]`, `[File Security]`, `[Group Membership]`, `[Kerberos Policy]`, event log sections) | skipped |
@@ -189,9 +198,15 @@ Baselines are treated as hostile input: no code execution, a closed vocabulary a
 | `RGL-0284` | invalid CSV row (line and column in the message) |
 | `RGL-0285` | file too large or too many rules |
 | `RGL-0286` | the GPO backup has no computer settings |
+| `RGL-0200` to `RGL-0212` | a rule cannot be evaluated or collides with another baseline; nothing was stored |
 
 ## Sources
 
+- Microsoft, *BaselineManagement*, `src/Parsers/GPO/Registry.ps1`: `LegalNoticeText` is "written as a REG_MULTI_SZ by Group
+  Policy Editor but written to registry as REG_SZ", https://github.com/microsoft/BaselineManagement (seen 2026-12-24). The
+  recorded CI runners show the same (type 7 in the template, REG_SZ in the registry).
+- How Windows writes commas and blank lines of that text in a template: measured on Windows Server 2019, 2022 and 2025 in
+  https://github.com/mondoohq/mql/pull/12918 (seen 2026-12-24); not documented by Microsoft.
 - Microsoft, *Registry Policy File Format*,
   https://learn.microsoft.com/en-us/previous-versions/windows/desktop/policy/registry-policy-file-format (page dated
   2018-05-31, seen 2026-10-18).
