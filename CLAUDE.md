@@ -30,7 +30,7 @@ Mehr in [`docs/development.md`](docs/development.md).
 - `tools/RuleTool`, `tools/SnapshotAnonymizer`, `tools/banner`, `tools/update-builds` (Build-Tabelle, monatlich nach dem Patchday)
 - `installer/` – MSI (WiX 5)
 - `docs/` – Doku (Englisch), Bilder in `docs/assets/`; die Formate in `docs/file-formats.md`
-- `.github/` – CI (`workflows/build.yml`), Release „latest“ (`scripts/release-latest.ps1`), Stückliste (`scripts/sbom-shipped.ps1`), reproduzierbare ZIPs (`scripts/zip-deterministic.ps1`), Issue-Formulare, Dependabot
+- `.github/` – CI (`workflows/build.yml`), Release „latest“ (`scripts/release-latest.ps1`), Stückliste (`scripts/sbom-shipped.ps1`), reproduzierbare ZIPs (`scripts/zip-deterministic.ps1`), Prüfungen des Nachtlaufs (`scripts/freshness.py`), Issue-Formulare, Dependabot
 
 ## Besonderheiten
 

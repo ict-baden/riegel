@@ -78,12 +78,16 @@ def main():
         for r in sorted(new, key=lambda r: r["ubr"]):
             print(f"  {entry['build']}.{r['ubr']}  {r['date']}  {r['kb']}  {r['kind']}  ({entry['name']})")
         entry["releases"] = sorted(entry["releases"] + new, key=lambda r: r["ubr"])
-        entry["seen"] = today
         added += len(new)
         dates = [r["date"] for r in entry["releases"]]
         if dates != sorted(dates):
             sys.exit(f"{entry['name']}: höhere UBR mit älterem Datum – die Auswertung setzt eine gemeinsame Reihenfolge voraus")
         newest = max(newest, dates[-1])
+    if not added:
+        print(f"Nichts Neues, jüngster Eintrag vom {newest}")  # Tabelle unverändert: keine neue Katalogversion nötig
+        return
+    for entry in table["builds"]:
+        entry["seen"] = today
     with open(TABLE, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(table, ensure_ascii=False, indent=2) + "\n")
     print(f"{added} neue Einträge, jüngster vom {newest}")

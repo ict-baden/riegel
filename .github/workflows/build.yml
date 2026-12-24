@@ -9,6 +9,7 @@
 # Wann wie viel gebaut wird (Richtlinie 04, „Wann die CI baut“; beschrieben in docs/development.md): Pushs und PRs
 # bauen nur den Job „linux“, die Jobs „windows“ und „release-check“ gibt es nachts (nur wenn main neu ist), bei Tags,
 # von Hand, mit [voll] in der Commit-Nachricht und bei PRs mit Label voll-bauen oder Windows-Pfaden (FULL_PATHS).
+# Nachts baut auch ein Sicherheitsupdate der .NET-Laufzeit voll, und der Job „freshness“ warnt vor Paketen mit Lücken.
 # Nichts starten nur Dateien, die kein Test liest (Issue-Vorlagen, CONTRIBUTING, SECURITY, SUPPORT, Bilder):
 # README.md, CHANGELOG.md, LICENSE und docs/*.md prüfen ReleaseNotesTests, DocsTests und RepositoryTests im Job „linux“.
 name: Build
@@ -58,10 +59,34 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       full: ${{ steps.gate.outputs.full }}
     steps:
+      - name: Skripte holen (nur Nachtlauf)
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Laufzeit im letzten Build prüfen (nur Nachtlauf)
+        # Die Programme bringen die .NET-Laufzeit mit. Ein Sicherheitsupdate der Laufzeit ändert nichts im Repo und stieße
+        # ohne diese Prüfung keinen Build an. Netzfehler ergeben nur eine Warnung (freshness.py), nie einen roten Lauf.
+        id: runtime
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          work="$RUNNER_TEMP/laufzeit"; mkdir -p "$work"
+          curl -fsSL --retry 3 --max-time 60 -o "$work/releases.json" https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json || true
+          gh release download latest -R "$GITHUB_REPOSITORY" -p '*sbom.cdx.json' -O "$work/latest.json" || true
+          # ohne Tag: das neueste versionierte Release (latest ist eine Vorabversion) – nur zur Warnung
+          gh release download -R "$GITHUB_REPOSITORY" -p '*sbom.cdx.json' -O "$work/release.json" || true
+          state=$(python3 .github/scripts/freshness.py runtime "Das rollende Release latest" "$work/latest.json" "$work/releases.json" || echo unknown)
+          python3 .github/scripts/freshness.py runtime "Das neueste Release" "$work/release.json" "$work/releases.json" || true
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
       - name: Umfang bestimmen
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          RUNTIME: ${{ steps.runtime.outputs.state }}
           EVENT: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
           LABEL: ${{ github.event.label.name }}
@@ -101,10 +126,43 @@ jobs:
                 # Scheitert der Vergleich (kein 'latest', Verlauf umgeschrieben), wird voll gebaut
                 changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$built...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null || echo '?')
                 if [ -n "$built" ] && ! grep -qvE "$DOC_PATHS" <<< "$changed"; then run=false; else full=true; fi # sonst nur Doku
-              fi ;;
+              fi
+              # Sicherheitsupdate der .NET-Laufzeit seit dem letzten vollen Build: auch ohne neue Commits voll bauen
+              if [ "$RUNTIME" = update ]; then run=true; full=true; fi ;;
           esac
           echo "Ereignis: $EVENT  run=$run  full=$full"
           { echo "run=$run"; echo "full=$full"; } >> "$GITHUB_OUTPUT"
+
+  # Nachtlauf, auch wenn main nicht neu ist: Pakete mit neu bekannt gewordenen Lücken und das Alter der Build-Tabelle. Nur
+  # Warnungen am Lauf – eine Lücke ohne verfügbare Korrektur soll dringende Releases nicht aufhalten.
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      EnableWindowsTargeting: true # Restore der Windows-Projekte unter Linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Alter der Build-Tabelle
+        run: python3 .github/scripts/freshness.py builds rules/lifecycle/builds.json
+
+      - name: Pakete mit bekannten Sicherheitslücken
+        # Je Projekt statt der Lösung: ohne das Installer-Projekt (WiX), das nur unter Windows gebaut wird
+        run: |
+          mkdir -p "$RUNNER_TEMP/pakete"
+          n=0
+          while IFS= read -r project; do
+            n=$((n + 1))
+            dotnet restore "$project" --verbosity quiet || true
+            dotnet list "$project" package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/pakete/$n.json" || true
+            python3 .github/scripts/freshness.py packages "$RUNNER_TEMP/pakete/$n.json"
+          done < <(git ls-files '*.csproj')
 
   linux:
     needs: gate
@@ -125,6 +183,10 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --user pyyaml
           python3 .github/scripts/ps-syntax.py > "$RUNNER_TEMP/ps-blocks.json"
           pwsh -NoProfile -File .github/scripts/ps-syntax.ps1 -Blocks "$RUNNER_TEMP/ps-blocks.json"
+
+      - name: Alter der Build-Tabelle
+        # Nur eine Warnung ab 40 Tagen: Die Zeit allein darf keinen Push und kein Release aufhalten (docs/development.md)
+        run: python3 .github/scripts/freshness.py builds rules/lifecycle/builds.json
 
       - name: Schriften für die PDF-Tests
         # Segoe UI gibt es unter Linux nicht: freie Schriften für die PDF-Dokumente (Liberation ist metrisch gleich Arial).

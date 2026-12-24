@@ -273,7 +273,7 @@ A first job **gate** decides how much a run builds, because Windows minutes coun
 
 - **Push to `main`, push to a pull request:** only linux.
 - **Full build** (linux, windows, release-check): nightly when `main` has changed more than documentation since the
-  last full build (the tag `latest`), tags `v*`, by hand (`gh workflow run build.yml --ref main`), a push whose last
+  last full build (the tag `latest`) or when .NET has published a security update of the runtime since then (below), tags `v*`, by hand (`gh workflow run build.yml --ref main`), a push whose last
   commit message contains `[voll]`, and pull requests with the label `voll-bauen` or with changes that Linux does not
   build or test (`FULL_PATHS` in the workflow: `.github/`, `installer/`, the app, the platform, the collector, the CLI,
   the Windows tests and the test project file, `tools/collect-builtin`, `tools/readonly-proof`, the collection plan
@@ -289,6 +289,11 @@ with the Windows-only tests (for example `docs/error-codes.md` for the app, coll
 every package of the app, the demo report). When a commit changes such things, put `[voll]` in its message or run the
 whole solution locally on Windows (`dotnet test Riegel.sln`) before pushing.
 
+- **Nightly, also without new commits:** things that go out of date on their own. *gate* reads the runtime version from the SBOM
+  of `latest` and compares it with Microsoft's `releases.json`; a newer security release starts a full build. The job
+  **freshness** lists packages with known vulnerabilities (`dotnet list package --vulnerable --include-transitive`, all
+  projects except the installer) and the age of the [build table](#monthly-build-table). Both only warn in the run
+  (`.github/scripts/freshness.py`, `NightlyChecksTests`); a network error is a warning too, never a red run.
 - **linux:** build and test `tests/Riegel.Tests -f net10.0` (with RuleTool), with free fonts for the PDF tests
   (DejaVu, Liberation, Noto CJK for the CFF test, WenQuanYi Micro Hei for Chinese); publish `riegel` for linux-x64 and
   let it run `--version`, `check` (also `--brief`) on synthetic fixtures, a plant with `import`, `report --evidence`
@@ -325,7 +330,8 @@ while the repository is private, because its release could never get provenance 
 bytes); pre-release tags (`v1.0.0-rc1`) may be built from a private repository.
 
 Releases never depend on artifacts (the organisation's artifact storage may be full): the Windows job publishes
-`dist/` directly. Artifact uploads are tiny, kept 7 days and never fail the build. On `main` the rolling release
+`dist/` directly. Artifact uploads are tiny, kept for at most 7 days (less when the retention set in the repository is shorter)
+and never fail the build. On `main` the rolling release
 [`latest`](https://github.com/ict-baden/riegel/releases/tag/latest) is replaced with exactly these files:
 `Riegel-x64.msi`, `Riegel.exe`, `Riegel-win-x64-framework.zip`, `riegel-win-x64.exe`, `riegel-linux-x64`,
 `riegel-linux-arm64`, `Riegel-Collector.zip`, `Riegel-Collector-allowlist.zip`, `Riegel-Collector-ReadOnlyProof.txt`,
@@ -364,6 +370,29 @@ Releases never depend on artifacts (the organisation's artifact storage may be f
    version and SHA-256; it has the eleven files with `SHA256SUMS.txt` and the SBOM (release-check); `THIRD-PARTY-NOTICES.txt`
    lists every shipped package; the build provenance verifies (`gh attestation verify <file> --repo ict-baden/riegel`);
    once signing is set up, `Get-AuthenticodeSignature` shows `Valid` for the programs and the MSI.
+
+### Security updates of the .NET runtime
+
+The self-contained programs carry the .NET runtime. When Microsoft publishes a security update of it (usually on Patch
+Tuesday), **the released versions keep the old runtime until there is a patch release**: raise the `System.*` packages, take
+the notices from the matching tag (`notices/README.md`; `ThirdPartyNoticesTests` and the publish step check them), name
+the runtime version in the CHANGELOG and release. The nightly run warns when the newest release or `latest` contains a runtime
+older than the newest security update. The full build it starts replaces only `latest`; it fails at the publish step while the
+notices in the repository are not those of the new runtime.
+
+### Repository settings
+
+The workflows and the release process rely on settings that are not in the repository. Check them after creating or
+transferring the repository (read-only: `gh api repos/ict-baden/riegel`, `…/rulesets`,
+`…/actions/permissions/artifact-and-log-retention`, `…/vulnerability-alerts`):
+
+- **Private vulnerability reporting** on (step 0 above) and **Dependabot alerts and security updates** on: Dependabot's
+  version updates in `.github/dependabot.yml` do not report known vulnerabilities on their own.
+- **A ruleset for the tags `v*`** that forbids update and deletion: `release-notes.ps1` and the hash lock of the
+  collector read the published hashes from these tags. It must not cover `latest`, which moves with every full build.
+- **Retention of logs and artifacts** long enough to look at a failed nightly run some weeks later (90 days is the maximum
+  for a public repository).
+- **Immutable releases stay off:** they would freeze `latest`.
 
 ### Monthly build table
 
