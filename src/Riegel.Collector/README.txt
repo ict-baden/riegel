@@ -7,8 +7,9 @@ What it is
 ----------
 Riegel.Collector.exe reads the security configuration of this Windows machine and writes one
 snapshot file (*.snapshot.json) and its checksum file (*.sha256) next to itself or into the
-folder you name. It installs nothing, changes no configuration and opens no network connection;
-what Windows itself records is listed under "What it leaves behind". Evaluate the snapshot on
+folder you name. It installs nothing, changes no configuration and opens no network connection
+itself; on a domain member, Windows may ask a domain controller for account names during a run.
+What Windows itself records is listed under "What it leaves behind". Evaluate the snapshot on
 another PC with Riegel (the MSI, Riegel.exe or the command line).
 
 Designed for Windows 7 SP1 to Windows 11 and Server 2008 R2 to 2025, with the .NET Framework
@@ -81,10 +82,10 @@ Was er macht
 ------------
 Riegel.Collector.exe liest die Sicherheitskonfiguration dieses Windows-Rechners und schreibt eine
 Exportdatei (*.snapshot.json) und ihre Prüfsummendatei (*.sha256) neben sich oder in den
-angegebenen Ordner. Er installiert nichts, ändert keine Konfiguration und baut keine
-Netzwerkverbindung auf; was Windows selbst vermerkt, steht unter „Was er hinterlässt“.
-Ausgewertet wird auf einem anderen PC mit Riegel (MSI, Riegel.exe oder
-Befehlszeile).
+angegebenen Ordner. Er installiert nichts, ändert keine Konfiguration und baut selbst keine
+Netzwerkverbindung auf; auf einem Domänenmitglied kann Windows Kontonamen beim
+Domänencontroller nachschlagen. Was Windows selbst vermerkt, steht unter „Was er hinterlässt“.
+Ausgewertet wird auf einem anderen PC mit Riegel (MSI, Riegel.exe oder Befehlszeile).
 
 Ausgelegt für Windows 7 SP1 bis Windows 11 und Server 2008 R2 bis 2025, mit dem .NET Framework,
 das Windows mitbringt (4.x oder 3.5). Getestet bisher auf Windows Server 2022 und 2025 und auf

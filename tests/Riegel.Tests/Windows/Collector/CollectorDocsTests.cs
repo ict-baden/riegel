@@ -197,6 +197,10 @@ public sealed partial class CollectorDocsTests
             Assert.DoesNotContain(promise, text);
         Assert.Contains("changes no configuration", text);
         Assert.Contains("ändert keine Konfiguration", german);
+        // Selbst öffnet er keine Verbindung, Windows kann aber beim Domänencontroller nachfragen (docs/limitations.md, V9)
+        string flat = Regex.Replace(text, @"\s+", " "), flatGerman = Regex.Replace(german, @"\s+", " ");
+        Assert.Contains("opens no network connection itself; on a domain member, Windows may ask a domain controller for account names", flat);
+        Assert.Contains("baut selbst keine Netzwerkverbindung auf; auf einem Domänenmitglied kann Windows Kontonamen beim Domänencontroller nachschlagen", flatGerman);
         // Der Sammler 0.1.0 schwärzt Rohdaten nicht: Wer den Stick trägt, muss es dort lesen
         Assert.Contains("The export is confidential", text);
         Assert.Contains("Der Export ist vertraulich", german);

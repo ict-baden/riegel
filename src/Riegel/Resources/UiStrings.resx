@@ -116,7 +116,7 @@
     <value>Published by {0}</value>
   </data>
   <data name="About_ReadOnly" xml:space="preserve">
-    <value>Riegel reads configuration and writes only into the plant folder, the chosen output folder and its data folder; “Check this PC” passes its snapshot through a temporary folder that is deleted after the import. It changes no configuration and opens no network connections.</value>
+    <value>Riegel reads configuration and writes only into the plant folder, the chosen output folder and its data folder; “Check this PC” passes its snapshot through a temporary folder that is deleted after the import. It changes no configuration and opens no network connections itself.</value>
   </data>
   <data name="About_ReadOnlyTitle" xml:space="preserve">
     <value>Read-only, data stays here</value>

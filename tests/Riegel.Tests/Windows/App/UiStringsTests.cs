@@ -67,6 +67,16 @@ public sealed partial class UiStringsTests
         foreach (var code in RglCodesApp.All) AssertKey("Error_" + code.Replace("-", ""), "RglCodesApp");
     }
 
+    /// <summary>Riegel öffnet selbst keine Verbindung; Windows kann beim Prüfen den Domänencontroller fragen (docs/data-and-privacy.md).</summary>
+    [Theory]
+    [InlineData("en", "opens no network connections itself")]
+    [InlineData("de", "baut selbst keine Netzwerkverbindungen auf")]
+    [InlineData("es", "ni abre por sí mismo conexiones de red")]
+    [InlineData("fr", "n’ouvre lui-même aucune connexion réseau")]
+    [InlineData("zh-Hans", "自身也不建立任何网络连接")]
+    public void Info_Seite_sagt_nur_was_Riegel_selbst_tut(string language, string expected) =>
+        Assert.Contains(expected, Loc.Strings.GetString("About_ReadOnly", new CultureInfo(language)), StringComparison.Ordinal);
+
     [Fact]
     public void Kein_Text_fest_in_den_Seiten()
     {
