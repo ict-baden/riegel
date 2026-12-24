@@ -45,7 +45,8 @@ report: DWORD/QWORD in decimal, `true`/`false`, strings verbatim, `multi_sz` as 
 numerically (`0` equals `0x0`), text without case. Two special values exist:
 
 - `*` accepts any value. It is allowed, but validation warns: a later change of the value would not be noticed.
-- `(not set)` (or `(nicht gesetzt)`) accepts exactly "value not set".
+- `(not set)` (or `(nicht gesetzt)`) accepts exactly "value not set". The app fills it in when the result shows that the
+  value is not set, and `*` only for a result without a comparable actual value.
 
 If the actual value later differs from the accepted one, the finding is open again with the flag
 `ExceptionValueMismatch` – the machine changed, the exception no longer describes it.
@@ -56,7 +57,7 @@ If the actual value later differs from the accepted one, the finding is open aga
 |---|---|---|
 | valid | approval complete, bound to the content, approved on or before today, `reviewBy` not passed, no validation error | status `exception` |
 | expiring | valid, and `reviewBy` is at most `warnDays` (plant setting, default 30) away | status `exception`, flag `ExceptionExpiring` |
-| expired | today is after `reviewBy` (the `reviewBy` day itself is still valid) | stays `fail`, flag `ExceptionExpired`; listed in its own report block, not as a regression |
+| expired | today is after `reviewBy` (the `reviewBy` day itself is still valid) | stays `fail`, flag `ExceptionExpired`; listed in its own report block, not as a regression – unless the rule was met before ([Scoring and comparison](scoring-and-comparison.md#regressions-new-rules-and-newly-open-findings)) |
 | pending | approval fields missing or incomplete, approval without content hash, or `approvedOn` in the future | stays `fail`, flag `ExceptionPending` ("Ausnahme beantragt") |
 | changed after approval | the content hash differs from `approvedContentSha256` | stays `fail`, flags `ExceptionPending` and `ExceptionChangedAfterApproval` |
 | invalid | a validation error: justification too short, missing reference or compensating measure, missing `acceptedValue`, `reviewBy` before `approvedOn` or more than 36 months after it, risk acceptance by a role that may not accept it, duplicate ID | stays `fail`, flag `ExceptionPending` |

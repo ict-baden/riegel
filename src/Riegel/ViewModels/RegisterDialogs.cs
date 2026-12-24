@@ -109,13 +109,16 @@ internal sealed class ExceptionDialogViewModel : EntryDialogViewModel
         Revalidate();
     }
 
-    /// <summary>Neue Ausnahme zu einem Ergebnis, vorbelegt aus der Regel.</summary>
+    /// <summary>
+    /// Neue Ausnahme zu einem Ergebnis, vorbelegt aus der Regel. Ist der Wert nachweislich nicht gesetzt, deckt sie genau
+    /// das ab; „*“ (jeder Wert) steht nur da, wo das Ergebnis keinen vergleichbaren Istwert hat.
+    /// </summary>
     public static ExceptionDialogViewModel ForResult(PlantContext plant, string host, RuleResult result, Rule? rule, string title)
     {
         var scopes = ScopeChoice.For(plant, host);
         var ot = rule?.OtNote?.Get(AppSession.Language) ?? "";
         return new ExceptionDialogViewModel(plant, null, result.RuleId, rule, title, scopes, scopes[0], rule?.SuggestedReason, ot,
-            result.Actual ?? "*", prefilled: rule?.OtNote is not null || rule?.SuggestedReason is not null);
+            result.Actual ?? (result.Source == ValueSource.NotSet ? RegisterRules.NotSetValue : "*"), prefilled: rule?.OtNote is not null || rule?.SuggestedReason is not null);
     }
 
     /// <summary>Vorhandene Ausnahme bearbeiten.</summary>
