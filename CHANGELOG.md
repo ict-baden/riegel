@@ -6,6 +6,17 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-12-24
+
+`status` meldet Fälliges auch in Anlagen ohne neuen Export, und Geheimnisse aus Richtlinien liegen nicht mehr ungeschwärzt im Anlagenordner und im Nachweispaket. Sammler unverändert (0.1.0, dieselben Bytes wie seit v0.1.0), Regelwerk 2026.12, .NET-Laufzeit 10.0.16.
+
+### Nach dem Update
+- **Alle Rechner einmal neu auswerten,** weil das Regelwerk neu ist: in der Oberfläche „Neu auswerten“, sonst `report --reevaluate`. Skripte mit `report --evidence` brauchen `--reevaluate`, sonst enden sie mit RGL-0575.
+- **FW-11 und LIFE-02 werten anders** als in 1.0.0: Ausnahmen zu FW-11 prüfen. `verify` meldet Pakete aus 1.0.0 mit geänderten Ergebnissen als „nicht nachgeprüft“ (Exitcode 1); mit Riegel 1.0.0 lassen sie sich weiter bestätigen.
+- **Exporte und Pakete aus 1.0.0** können Kennwörter, Token oder SNMP-Communities aus Richtlinien im Klartext enthalten: siehe „Sicherheit“.
+- **Zuschnitt aus den eingebauten Rollenvorlagen** gilt aus 1.0.0 für alle Rechner der Anlage: Geltungsbereich prüfen.
+- **Geplante Aufgaben und Icinga:** Für Anlagen, die nur selten einen neuen Export bekommen, einen zweiten Aufruf mit `status` einrichten (`docs/command-line.md`).
+
 ### Neu
 - **`status --plant <Ordner>`:** nennt, was in einer Anlage fällig ist, auch wenn seit Monaten kein neuer Export kam: abgelaufene und bald ablaufende Ausnahmen, offene Freigaben, überfällige Maßnahmen, veraltete und unvollständige Exporte. Bisher meldete die geplante Aufgabe dann dauerhaft „OK - no new exports“. Riegel wertet dafür den neuesten Export jedes Rechners mit heutigem Datum, heutigen Registern und heutigem Regelwerk im Speicher aus und schreibt nichts in den Anlagenordner. Mehrere Anlagen in einem Aufruf, `--brief` mit einer Zeile je Anlage für Icinga/Nagios, `--format json`, Exitcodes 0 bis 3 wie bei `check`; standardmäßig gibt es nur Warnungen, `--critical` und `--warning` ändern das. Beispiele in `docs/command-line.md`. Neuer Fehlercode RGL-0472 (Anlage ohne Läufe).
 - **`check --details` und `import --details`:** listen nach dem bisherigen Text jede offene Regel mit Titel, Soll und Ist und jede nicht prüfbare mit dem Grund auf, alle und die offenen nach Schwere sortiert. Bisher nannte der Text nur Zahlen und die ersten zehn neuen hohen und verschlechterten Regeln; den Rest gab es nur in JSON. Die Ausgabe enthält Konfigurationswerte des Rechners und gehört nicht in öffentliche Logs. Ohne die Option ändert sich nichts.
@@ -65,7 +76,22 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - `SUPPORT.md` nennt die Einzeldatei der Befehlszeile mit ihrem Namen im Release, `riegel-<version>-win-x64.exe`. `docs/rule-sources.md` schreibt „Riegel cannot yet read …“ statt „Riegel 0.1 cannot read …“.
 - CHANGELOG 1.0.0: Der Satz zur Doku heißt jetzt „README und docs ohne Verweise auf die interne Spezifikation“. Kommentare im Code und `collect-builtin.cmd` im Sammler-Paket zitieren sie weiter (`spec x.y`).
 
+### Bekannte Einschränkung
+- **Labortests auf echten Rechnern sind offen vor dem ersten Kundenpiloten** auf OT- oder validierten Rechnern, wie das Signieren: Starts auf Windows 7, 8.1, Server 2008 R2 und 2012 R2, Start von einer UNC-Freigabe unter CLR 2, echtes AppLocker/App Control, echte Domäne, Drittanbieter-Virenschutz und EDR (`docs/limitations.md`).
+- Die Programme sind noch nicht signiert.
+- Spanisch, Französisch und Chinesisch sind maschinell vorübersetzt und noch nicht von Muttersprachlern geprüft.
+- Der Sammler (0.1.0, unverändert) schwärzt Rohdaten nicht und lässt bei einem Schreibfehler nach dem Anlegen (Stick voll) eine leere oder halbe `*.snapshot.json` ohne `.sha256` zurück. Beides braucht eine neue Sammler-Version.
+
 ### English
+
+`status` reports what has come due even in plants without a new export, and secrets from policies are no longer stored unredacted in the plant folder and in the evidence pack. Collector unchanged (0.1.0, the same bytes since v0.1.0), rule catalogue 2026.12, .NET runtime 10.0.16.
+
+#### After the update
+- **Evaluate all machines again once,** because the rule catalogue is new: "Evaluate again" in the app, otherwise `report --reevaluate`. Scripts with `report --evidence` need `--reevaluate`; without it they end with RGL-0575.
+- **FW-11 and LIFE-02 are evaluated differently** than in 1.0.0: check your exceptions for FW-11. `verify` reports packs from 1.0.0 with changed results as "not verified" (exit code 1); Riegel 1.0.0 can still confirm them.
+- **Exports and packs from 1.0.0** can contain passwords, tokens or SNMP communities from policies in clear text: see "Security".
+- **Tailoring from the built-in role templates** imported with 1.0.0 applies to all machines of the plant: check its scope.
+- **Scheduled tasks and Icinga:** for plants that rarely get a new export, set up a second call with `status` (`docs/command-line.md`).
 
 #### New
 - **`status --plant <folder>`:** names what has come due in a plant, even when there has been no new export for months: expired and expiring exceptions, open approvals, overdue measures, stale and incomplete exports. Until now the scheduled task kept saying "OK - no new exports". Riegel evaluates the newest export of every machine in memory with today's date, registers and rule catalogue and writes nothing into the plant folder. Several plants in one call, `--brief` with one line per plant for Icinga/Nagios, `--format json`, exit codes 0 to 3 as for `check`; by default there are only warnings, `--critical` and `--warning` change that. Examples in `docs/command-line.md`. New error code RGL-0472 (plant without runs).
@@ -120,8 +146,14 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - **Check where a release file was built:** besides the checksums, `docs/installation.md` now describes `gh attestation verify`, which shows that a file was built from this repository and this tag. It does not replace a code signature.
 - **Corrected documentation on removing a machine:** it said that a machine can be removed from the plant in the app, which was never possible. `docs/data-and-privacy.md` now describes the way through the files and what still mentions the machine afterwards.
 - **Permissions for `defaults.json`:** every user may create folders below `%ProgramData%`, including the one for the presets. `docs/settings.md` now asks administrators to create it and to let only administrators and SYSTEM write, with the commands for it. The MSI does not create the folder.
-- `SECURITY.md` and the issue chooser: without a GitHub account, a vulnerability is reported by e-mail to security@ict-baden.de (policy: https://ict-baden.de/sicherheit/) instead of through the contact page. Customers with a support contract also get security updates for the previous major version, up to twelve months after its successor appeared (also in `docs/installation.md`).
+- `SECURITY.md` and the issue chooser: without a GitHub account, a vulnerability is reported by e-mail to security@ict-baden.de (policy: https://ict-baden.de/en/security/) instead of through the contact page. Customers with a support contract also get security updates for the previous major version, up to twelve months after its successor appeared (also in `docs/installation.md`).
 - `SUPPORT.md` names the single file of the command line as in the release, `riegel-<version>-win-x64.exe`. `docs/rule-sources.md` says "Riegel cannot yet read …" instead of "Riegel 0.1 cannot read …".
+
+#### Known limitations
+- **Lab tests on real machines are open before the first customer pilot** on OT or validated machines, like code signing: starts on Windows 7, 8.1, Server 2008 R2 and 2012 R2, start from a UNC share under CLR 2, real AppLocker/App Control, a real domain, third-party antivirus and EDR (`docs/limitations.md`).
+- The programs are not code-signed yet.
+- Spanish, French and Chinese are machine pre-translations, not yet reviewed by native speakers.
+- The collector (0.1.0, unchanged) does not redact raw data and leaves an empty or partial `*.snapshot.json` without `.sha256` behind after a write error once the file exists (stick full). Both need a new collector version.
 
 ## [1.0.0] – 2026-11-21
 

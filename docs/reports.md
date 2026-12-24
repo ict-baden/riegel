@@ -290,8 +290,8 @@ The texts are in `PdfStrings*.resx` as `Error_RGL05xx`, the codes in `RglCodesPd
 
 ## Example pages
 
-Rendered from the demo plant "Musterwerk – Linie 3" (fictitious) with the real engine and catalogue 2026.10
-(`Riegel.exe --demo-report`, 2026-10-18).
+Rendered from the demo plant "Musterwerk – Linie 3" (fictitious) with the real engine by Riegel 1.1.0 with catalogue
+2026.12 (`Riegel.exe --demo-report`; the demo always evaluates as of 2026-10-18).
 
 | | |
 |---|---|

@@ -55,7 +55,7 @@ real machines. When in doubt Riegel reports *nicht prüfbar* (not checkable) ins
 
 ## Only testable later, on real machines
 
-These are open tasks for a lab and a real OT environment. They are not done for Riegel 1.0.0 and are open before the
+These are open tasks for a lab and a real OT environment. They are not done for Riegel 1.1.0 and are open before the
 first customer pilot on OT or validated machines, like signing:
 
 - Starts on Windows 7, 8.1, Server 2008 R2, 2012 R2, Windows 10 2016 LTSB and Embedded/IoT images; the UNC start under

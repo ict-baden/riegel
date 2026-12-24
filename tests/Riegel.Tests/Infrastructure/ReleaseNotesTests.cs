@@ -96,6 +96,23 @@ public sealed partial class ReleaseNotesTests
         Assert.Contains("(docs/installation.md#where-a-file-was-built)", File.ReadAllText(Path.Combine(RepoPaths.Root, "README.md")), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Die Beispielseiten der Berichte zeigen Version und Katalog. docs/reports.md nennt beides; hinkt die Angabe hinterher,
+    /// sind die Bilder nicht neu erzeugt (docs/development.md, Releases). Zwischen zwei Releases darf der Katalog neuer sein.
+    /// </summary>
+    [Fact]
+    public void Beispielseiten_nennen_Version_und_Katalog_des_Release()
+    {
+        var m = Regex.Match(File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "reports.md")), @"by Riegel (\d+\.\d+\.\d+) with catalogue\s+(\d{4}\.\d{2}(?:\.\d+)?)\s");
+        Assert.True(m.Success, "docs/reports.md nennt unter „Example pages“ keine Version und keinen Katalog.");
+        var newest = Sections()[0].Version;
+        Assert.Equal(newest, m.Groups[1].Value);
+        var props = System.Xml.Linq.XDocument.Load(Path.Combine(RepoPaths.Root, "Directory.Build.props"));
+        if (props.Descendants("Version").First().Value.Trim() != newest) return;
+        using var catalogue = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Rules, "catalogue.json")));
+        Assert.Equal(catalogue.RootElement.GetProperty("version").GetString(), m.Groups[2].Value);
+    }
+
     // Riegel-0.1.3-x64.msi, Riegel-Collector-0.1.3.zip, riegel-0.1.3-linux-x64 …
     [GeneratedRegex(@"\b(?:Riegel|riegel|Riegel-Collector(?:-allowlist|-ReadOnlyProof)?)-(?<v>\d+\.\d+\.\d+)(?=[-.])")]
     private static partial Regex VersionedName();
