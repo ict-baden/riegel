@@ -366,11 +366,11 @@ Shared by `expected`, `actual` and `acceptedValue` (`CanonicalValue`):
 | `field` | `api:netusermodals` | secedit `[System Access]` key | Unit and notes |
 |---|---|---|---|
 | `minPwLen` | `minPwLen` | `MinimumPasswordLength` | characters |
-| `maxPwAgeDays` | `maxPwAgeDays` | `MaximumPasswordAge` | days; `null` in the API item = unlimited |
+| `maxPwAgeDays` | `maxPwAgeDays` | `MaximumPasswordAge` | days; `null` in the API item and values ≤ 0 = unlimited, also as `expected` |
 | `minPwAgeDays` | `minPwAgeDays` | `MinimumPasswordAge` | days |
 | `pwHistLen` | `pwHistLen` | `PasswordHistorySize` | remembered passwords |
 | `lockoutThreshold` | `lockoutThreshold` | `LockoutBadCount` | attempts; `0` = never locks |
-| `lockoutDurationMin` | `lockoutDurationMin` | `LockoutDuration` | minutes |
+| `lockoutDurationMin` | `lockoutDurationMin` | `LockoutDuration` | minutes; `null` and values ≤ 0 = until an administrator unlocks, also as `expected` |
 | `lockoutWindowMin` | `lockoutWindowMin` | `ResetLockoutCount` | minutes |
 | `passwordComplexity` | – | `PasswordComplexity` | secedit only (`0`/`1`) |
 | `clearTextPassword` | – | `ClearTextPassword` | secedit only (`0`/`1`, reversible encryption) |
@@ -947,6 +947,7 @@ order (which is also the JSON order); `?` marks optional values. A test keeps th
 ### `Riegel.Core.Baselines`
 
 - **BaselinesFactory** (static class): `static IBaselineImporter Create(RiegelServices services)`
+- **PlantBaselines** (static class): `static string Save(Plant plant, ImportedBaseline imported, string language, ICatalogueProvider catalogues, IBaselineImporter importer, bool replace = false, ReadLimits? limits = null)` (checks the baseline as every later command reads it, then writes `baselines/<id>.json`), `static bool Remove(Plant plant, string id)` (without reading it), `static IReadOnlyList<BaselineFile> List(Plant plant, ReadLimits? limits = null)`, `static ICatalogue Catalogue(Plant plant, ICatalogueProvider catalogues, IBaselineImporter importer, ReadLimits? limits = null)` – shared by the command line, the app and the evaluation
 
 ### `Riegel.Core.Catalogue`
 

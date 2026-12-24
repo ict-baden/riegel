@@ -36,45 +36,53 @@ internal sealed partial class BaselineImporter(TimeProvider clock) : IBaselineIm
         {
             var gpo = GpoBackupReader.Read(path, l);
             var id = Slug(string.IsNullOrWhiteSpace(name) ? new DirectoryInfo(path).Name : name);
-            return Build(id, Display(name, new DirectoryInfo(path).Name), BaselineSourceKind.GpoBackup, gpo.Sha256, new DirectoryInfo(path).Name, gpo.Drafts, l);
+            return Build(id, Display(name, new DirectoryInfo(path).Name), BaselineSourceKind.GpoBackup, gpo.Sha256, new DirectoryInfo(path).Name, gpo.Drafts, l,
+                clock.GetUtcNow());
         }
         if (!File.Exists(path)) throw RiegelException.Common(RglCodesCommon.NotFound, path);
         var extension = Path.GetExtension(path);
         if (extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
         {
             var bytes = TextFiles.ReadCapped(path, l.MaxBaselineCsvBytes, RglCodesParsing.BaselineTooLarge);
-            var file = RiegelJson.Deserialize<BaselineFile>(bytes);
-            if (!string.Equals(file.Schema, SchemaIds.Baseline, StringComparison.Ordinal)) throw RiegelException.Common(RglCodesCommon.UnsupportedSchema, file.Schema);
-            if (!BaselineIdPattern().IsMatch(file.Id)) throw RglCodesParsing.Error(RglCodesParsing.BaselineIdInvalid, file.Id);
-            if (file.Rules.Count > l.MaxBaselineCsvRows) throw RglCodesParsing.Error(RglCodesParsing.BaselineTooLarge, Path.GetFileName(path), l.MaxBaselineCsvRows);
-            var drafts = new List<RuleDraft>();
-            for (int i = 0; i < file.Rules.Count; i++)
-            {
-                var r = file.Rules[i];
-                var where = "rules[" + i.ToString(CultureInfo.InvariantCulture) + "]";
-                if (string.IsNullOrWhiteSpace(r.Title)) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "title");
-                if (r.Category is { } c && !RuleCategories.IsKnown(c)) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "category");
-                CheckText(r.Title, l, where);
-                if (r.Rationale is not null) CheckText(r.Rationale, l, where);
-                if (r.Reference is not null) CheckText(r.Reference, l, where);
-                ValidateCheck(r.Check, where, 0);
-                drafts.Add(new RuleDraft(r.Id, r.Title.Trim(), r.Severity ?? Severity.Medium, r.Category ?? "system", r.Check, r.Rationale, r.Reference, where));
-            }
-            return Build(file.Id, Display(name, file.Name), BaselineSourceKind.RiegelJson, Hashes.Sha256Hex(bytes), Path.GetFileName(path), drafts, l);
+            return FromJson(bytes, Path.GetFileName(path), name, l, clock.GetUtcNow());
         }
         if (extension.Equals(".csv", StringComparison.OrdinalIgnoreCase))
         {
             var bytes = TextFiles.ReadCapped(path, l.MaxBaselineCsvBytes, RglCodesParsing.BaselineTooLarge);
             var drafts = BaselineCsvReader.Read(bytes, Path.GetFileName(path), l);
             var id = Slug(string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(path) : name);
-            return Build(id, Display(name, Path.GetFileNameWithoutExtension(path)), BaselineSourceKind.Csv, Hashes.Sha256Hex(bytes), Path.GetFileName(path), drafts, l);
+            return Build(id, Display(name, Path.GetFileNameWithoutExtension(path)), BaselineSourceKind.Csv, Hashes.Sha256Hex(bytes), Path.GetFileName(path), drafts, l,
+                clock.GetUtcNow());
         }
         throw RglCodesParsing.Error(RglCodesParsing.BaselineUnknownFormat, Path.GetFileName(path));
     }
 
+    /// <summary>Eine Datei im Format <c>riegel.baseline/1</c> – vom Autor geschrieben oder so abgelegt.</summary>
+    internal static ImportedBaseline FromJson(byte[] bytes, string fileName, string name, ReadLimits l, DateTimeOffset importedAtUtc)
+    {
+        var file = RiegelJson.Deserialize<BaselineFile>(bytes);
+        if (!string.Equals(file.Schema, SchemaIds.Baseline, StringComparison.Ordinal)) throw RiegelException.Common(RglCodesCommon.UnsupportedSchema, file.Schema);
+        if (!BaselineIdPattern().IsMatch(file.Id ?? "")) throw RglCodesParsing.Error(RglCodesParsing.BaselineIdInvalid, file.Id);
+        if (file.Rules.Count > l.MaxBaselineCsvRows) throw RglCodesParsing.Error(RglCodesParsing.BaselineTooLarge, fileName, l.MaxBaselineCsvRows);
+        var drafts = new List<RuleDraft>();
+        for (int i = 0; i < file.Rules.Count; i++)
+        {
+            var r = file.Rules[i];
+            var where = "rules[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+            if (string.IsNullOrWhiteSpace(r?.Title)) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "title");
+            if (r.Category is { } c && !RuleCategories.IsKnown(c)) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "category");
+            CheckText(r.Title, l, where);
+            if (r.Rationale is not null) CheckText(r.Rationale, l, where);
+            if (r.Reference is not null) CheckText(r.Reference, l, where);
+            ValidateCheck(r.Check, where, 0);
+            drafts.Add(new RuleDraft(r.Id, r.Title.Trim(), r.Severity ?? Severity.Medium, r.Category ?? "system", r.Check, r.Rationale, r.Reference, where));
+        }
+        return Build(file.Id!, Display(name, file.Name ?? file.Id!), BaselineSourceKind.RiegelJson, Hashes.Sha256Hex(bytes), fileName, drafts, l, importedAtUtc);
+    }
+
     /// <summary>IDs vergeben, Kollisionen erkennen, Regeln bauen.</summary>
-    internal ImportedBaseline Build(string baselineId, string displayName, BaselineSourceKind kind, string sourceSha256, string? sourceFileName,
-        IReadOnlyList<RuleDraft> drafts, ReadLimits l)
+    private static ImportedBaseline Build(string baselineId, string displayName, BaselineSourceKind kind, string sourceSha256, string? sourceFileName,
+        IReadOnlyList<RuleDraft> drafts, ReadLimits l, DateTimeOffset importedAtUtc)
     {
         if (!BaselineIdPattern().IsMatch(baselineId)) throw RglCodesParsing.Error(RglCodesParsing.BaselineIdInvalid, baselineId);
         if (drafts.Count > l.MaxBaselineCsvRows) throw RglCodesParsing.Error(RglCodesParsing.BaselineTooLarge, displayName, l.MaxBaselineCsvRows);
@@ -104,7 +112,7 @@ internal sealed partial class BaselineImporter(TimeProvider clock) : IBaselineIm
             byId[suffix] = (draft, identity, content);
             rules.Add(ToRule(baselineId, displayName, suffix, draft));
         }
-        var reference = new BaselineRef(baselineId, displayName, kind, sourceSha256, sourceFileName, clock.GetUtcNow(), rules.Count);
+        var reference = new BaselineRef(baselineId, displayName, kind, sourceSha256, sourceFileName, importedAtUtc, rules.Count);
         return new ImportedBaseline(reference, rules);
     }
 
@@ -150,24 +158,25 @@ internal sealed partial class BaselineImporter(TimeProvider clock) : IBaselineIm
 
     // ---------------------------------------------------------------- Prüfen
 
-    private static void ValidateCheck(CheckSpec check, string where, int depth)
+    private static void ValidateCheck(CheckSpec? check, string where, int depth)
     {
+        if (check is null) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "check");
         if (depth > MaxCheckDepth) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "depth");
         switch (check)
         {
             case RegistryCheck r:
-                if (!r.Key.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "key");
+                if (r.Key?.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase) != true) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "key");
                 break;
             case RegistryEffectiveCheck r:
-                if (r.Sources.Count == 0 || r.Sources.Any(s => !s.Key.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)))
+                if (r.Sources.Count == 0 || r.Sources.Any(s => s?.Key?.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase) != true))
                     throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "sources");
                 break;
             case UserRightCheck u:
-                if (!UserRightPattern().IsMatch(u.Right) || u.Sids.Any(s => !SidPattern().IsMatch(s)))
+                if (!UserRightPattern().IsMatch(u.Right ?? "") || u.Sids.Any(s => !SidPattern().IsMatch(s ?? "")))
                     throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "userRight");
                 break;
             case AuditSubcategoryCheck a:
-                if (AuditCsvParser.NormalizeGuid(a.Guid) is null) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "guid");
+                if (AuditCsvParser.NormalizeGuid(a.Guid ?? "") is null) throw RglCodesParsing.Error(RglCodesParsing.BaselineInvalid, where, "guid");
                 break;
             case FirstOfCheck c: Children(c.Checks); break;
             case AllOfCheck c: Children(c.Checks); break;
@@ -212,7 +221,8 @@ internal sealed partial class BaselineImporter(TimeProvider clock) : IBaselineIm
     [GeneratedRegex("^[A-Za-z0-9_.-]{1,40}$")]
     internal static partial Regex RuleIdPattern();
 
-    [GeneratedRegex("^Se[A-Za-z]+$")]
+    /// <summary>Wie in der Prüfung des Katalogs: Jedes Recht von Windows endet auf Privilege oder Right.</summary>
+    [GeneratedRegex("^Se[A-Za-z]+(Privilege|Right)$")]
     internal static partial Regex UserRightPattern();
 
     [GeneratedRegex(@"^(S-1(-\d+)+|\*-\d+)$")]

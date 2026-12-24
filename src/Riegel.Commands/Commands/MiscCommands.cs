@@ -40,7 +40,7 @@ internal static class MiscCommands
         else if (ctx.ReadOnly || plant.ReadOnly) throw RglCodesCli.Error(RglCodesCli.ReadOnlyNeedsOut);
         else outDir = plant.Folder!;
         var language = ctx.ReportLanguage(plant, a.Value("--language"));
-        var catalogue = PlantBaselines.Catalogue(ctx, plant);
+        var catalogue = ctx.Catalogue(plant);
         var registers = ctx.Services.Registers.Load(plant);
         var result = ctx.Services.Remediation.Write(run, snapshot, catalogue, registers, outDir, language);
         ctx.Line(CliStrings.Cli_RemediationWritten, result.Directory,

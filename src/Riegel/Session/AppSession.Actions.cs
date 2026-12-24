@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
 using System.Security.Cryptography;
+using Riegel.Core.Baselines;
 using Riegel.Core.Diagnostics;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
@@ -295,13 +296,7 @@ internal sealed partial class AppSession
         await Work(Loc.T("Busy_Importing"), () =>
         {
             var imported = plant.Services.Baselines.Import(path, name, ReadLimits.Default);
-            var prefix = $"IMP-{imported.Baseline.Id}-";
-            // Gespeichert wird die Form riegel.baseline/1 mit den IDs des Autors (ohne „IMP-<baseline>-“)
-            var file = new BaselineFile(SchemaIds.Baseline, imported.Baseline.Id, imported.Baseline.Name, null, imported.Baseline.SourceFileName,
-                imported.Baseline.SourceSha256, imported.Baseline.ImportedAtUtc,
-                [.. imported.Rules.Select(r => new BaselineRule(r.Id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? r.Id[prefix.Length..] : r.Id,
-                    r.Title.Get(Language), r.Severity, r.Category, r.Check, r.Rationale.Get(Language), null))]);
-            RiegelJson.WriteFile(Path.Combine(plant.Folder, "baselines", FileNames.Token(imported.Baseline.Id) + ".json"), file);
+            PlantBaselines.Save(plant.Plant, imported, Language, plant.Services.Catalogue, plant.Services.Baselines, replace: true);
         });
         await ReloadAsync();
         Report(NoticeKind.Success, Loc.F("Notice_BaselineImported", name));
@@ -311,11 +306,7 @@ internal sealed partial class AppSession
     public async Task RemoveBaselineAsync(string id)
     {
         var plant = RequireWritable();
-        await Work(Loc.T("Busy_Saving"), () =>
-        {
-            var file = Path.Combine(plant.Folder, "baselines", FileNames.Token(id) + ".json");
-            if (File.Exists(file)) File.Delete(file);
-        });
+        await Work(Loc.T("Busy_Saving"), () => { PlantBaselines.Remove(plant.Plant, id); });
         await ReloadAsync();
         Report(NoticeKind.Success, Loc.F("Notice_BaselineRemoved", id));
     }

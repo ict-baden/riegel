@@ -95,4 +95,7 @@
   <data name="Error_RGL0286" xml:space="preserve">
     <value>{0} ne contient aucun paramètre d'ordinateur (registry.pol, GptTmpl.inf ou audit.csv).</value>
   </data>
+  <data name="Baseline_Unusable" xml:space="preserve">
+    <value>Le référentiel « {0} » de cette installation est inutilisable, l'installation ne peut donc pas être évaluée : {1} Supprimez-le (baseline remove {0}) et réimportez sa source.</value>
+  </data>
 </root>

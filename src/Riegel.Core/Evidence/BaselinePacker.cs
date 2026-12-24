@@ -2,8 +2,10 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Riegel.Core.Baselines;
 using Riegel.Core.Model;
 using Riegel.Core.Model.Json;
+using Riegel.Core.Plants;
 using Riegel.Core.Resources;
 using Riegel.Core.Services;
 
@@ -38,8 +40,8 @@ internal static partial class BaselinePacker
             }
             ImportedBaseline? imported = null;
             byte[]? stored = null;
-            var storedPath = folder is null ? null : Path.Combine(folder, "baselines", id + ".json");
-            if (storedPath is not null && File.Exists(storedPath) && (File.GetAttributes(storedPath) & FileAttributes.ReparsePoint) == 0)
+            var storedPath = folder is null ? null : PlantBaselines.Find(Path.Combine(folder, PlantFiles.Baselines), id);
+            if (storedPath is not null && (File.GetAttributes(storedPath) & FileAttributes.ReparsePoint) == 0)
             {
                 try
                 {

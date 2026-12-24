@@ -108,6 +108,8 @@ internal static class BaselineCsvReader
         {
             bool list = op is CheckOperator.In or CheckOperator.NotIn or CheckOperator.ContainsAll or CheckOperator.ContainsNone || type == RegValueType.MultiSz;
             if (op is CheckOperator.ContainsAll or CheckOperator.ContainsNone && type != RegValueType.MultiSz) throw Bad(source, row, "op");
+            // Eine Liste „in“ einer Liste kennt das Vokabular nicht
+            if (op is CheckOperator.In or CheckOperator.NotIn && type == RegValueType.MultiSz) throw Bad(source, row, "op");
             if (op is CheckOperator.Lt or CheckOperator.Le or CheckOperator.Gt or CheckOperator.Ge or CheckOperator.BitsSet or CheckOperator.BitsClear
                 && type is not (RegValueType.Dword or RegValueType.Qword)) throw Bad(source, row, "op");
             if (op is CheckOperator.AgeDaysLe or CheckOperator.AgeDaysGt) throw Bad(source, row, "op");

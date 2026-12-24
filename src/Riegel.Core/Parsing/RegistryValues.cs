@@ -196,14 +196,17 @@ internal sealed class RegValue
         w.WriteEndObject();
     }
 
-    /// <summary>Als JSON-Wert (für Regeln aus Baselines: dword als Zahl, qword als Dezimaltext, multi_sz als Liste).</summary>
+    /// <summary>
+    /// Als Sollwert einer Regel (Baselines): dword als Zahl, qword als Dezimaltext, multi_sz als Liste, Binärdaten als
+    /// Hex-Text (<c>hex:0a0b</c>) – so liest ihn der Vergleich, und so steht der Istwert daneben (im Export dagegen base64).
+    /// </summary>
     internal JsonElement? ExpectedJson() => Data switch
     {
         uint d => Model.JsonValues.Number(d),
         ulong q => Model.JsonValues.Text(q.ToString(CultureInfo.InvariantCulture)),
         string s => Model.JsonValues.Text(s),
         string[] list => Model.JsonValues.Texts(list),
-        byte[] bytes => Model.JsonValues.Text(Convert.ToBase64String(bytes)),
+        byte[] bytes => Model.JsonValues.Text("hex:" + Convert.ToHexString(bytes).ToLowerInvariant()),
         _ => null,
     };
 }

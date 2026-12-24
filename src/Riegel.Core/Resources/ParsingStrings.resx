@@ -94,4 +94,8 @@
   <data name="Error_RGL0286" xml:space="preserve">
     <value>{0} contains no computer settings (registry.pol, GptTmpl.inf or audit.csv).</value>
   </data>
+  <data name="Baseline_Unusable" xml:space="preserve">
+    <value>The baseline “{0}” of this plant cannot be used, so the plant cannot be evaluated: {1} Remove it (baseline remove {0}) and import its source again.</value>
+    <comment>{0} baseline ID, {1} message of the rule (RGL-02xx)</comment>
+  </data>
 </root>

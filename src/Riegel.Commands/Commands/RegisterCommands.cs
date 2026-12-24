@@ -69,7 +69,7 @@ internal static class RegisterCommands
         var format = a.Choice("--format", "text", "json") ?? "text";
         var plant = ctx.OpenPlant(a.Required("--plant", "<folder>"), forWrite: false, name);
         var registers = ctx.Services.Registers.Load(plant);
-        var catalogue = PlantBaselines.Catalogue(ctx, plant);
+        var catalogue = ctx.Catalogue(plant);
         // Meldungen mit Datum: auf dem Bildschirm nach Gebietsschema, in JSON ISO 8601 (Review docs-ui-11)
         var issues = CommandContext.Formatted(format == "json", () => ctx.Services.Registers.Validate(registers, catalogue, plant, ctx.Services.Today))
             .Where(i => i.Register == kind).ToList();
@@ -121,7 +121,7 @@ internal static class RegisterCommands
         var today = ctx.Services.Today;
         var registers = ctx.Services.Registers.Load(plant);
         // Was validate als ungültig meldet, ist hier „ungültig“ – auch mit vollständiger Freigabe
-        var invalid = RegisterApproval.InvalidIds(ctx.Services.Registers.Validate(registers, PlantBaselines.Catalogue(ctx, plant), plant, today), kind);
+        var invalid = RegisterApproval.InvalidIds(ctx.Services.Registers.Validate(registers, ctx.Catalogue(plant), plant, today), kind);
         RegisterEntryState State(string id, Approval approval, string content) =>
             invalid.Contains(id) ? RegisterEntryState.Invalid : EntryState(approval, content, today, warnDays);
         var rows = kind == RegisterKind.Exceptions
@@ -261,7 +261,7 @@ internal static class RegisterCommands
             updated = ctx.Services.Registers.Approve(updated, kind, [.. group.Select(x => x.Id)],
                 new Approval(role, a.Value("--name"), date, group.Key, record, null));
         // Nur gültige Einträge: was auch freigegeben noch Fehler hat, bleibt beantragt (RGL-0448, nichts gespeichert)
-        RegisterApproval.ThrowIfInvalid(ctx.Services.Registers.Validate(updated, PlantBaselines.Catalogue(ctx, plant), plant, ctx.Services.Today),
+        RegisterApproval.ThrowIfInvalid(ctx.Services.Registers.Validate(updated, ctx.Catalogue(plant), plant, ctx.Services.Today),
             kind, approvals.Select(x => x.Id));
         ctx.Services.Registers.Save(plant, updated, registers.Hashes);
         foreach (var (id, review) in approvals)
@@ -377,7 +377,7 @@ internal static class RegisterCommands
         var owner = ApproveCommand.NotBlank(a, "--owner-role", "\"<role>\"");
         var due = a.Date("--due") ?? throw RglCodesCli.Error(RglCodesCli.MissingOption, "measures add", "--due <yyyy-MM-dd>");
         var plant = ctx.OpenPlant(a.Required("--plant", "<folder>"), forWrite: true, "measures add");
-        var catalogue = PlantBaselines.Catalogue(ctx, plant);
+        var catalogue = ctx.Catalogue(plant);
         var rule = catalogue.Find(ruleId) ?? catalogue.Rules.FirstOrDefault(r => string.Equals(r.Id, ruleId, StringComparison.OrdinalIgnoreCase))
                    ?? throw RglCodesCli.Error(RglCodesCli.UnknownRule, ruleId);
         var machines = a.Values("--machine");

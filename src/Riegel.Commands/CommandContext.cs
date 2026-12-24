@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
 using Riegel.Commands.Resources;
+using Riegel.Core.Baselines;
 using Riegel.Core.Localization;
 using Riegel.Core.Model;
 using Riegel.Core.Resources;
@@ -110,6 +111,9 @@ internal sealed class CommandContext(CommandServices services, TextWriter output
         if (!File.Exists(Path.Combine(folder, PlantFileName))) throw RglCodesCli.Error(RglCodesCli.PlantNotFound, folder);
         return Services.Plants.Open(folder, ReadOnly);
     }
+
+    /// <summary>Eingebetteter Katalog plus die Baselines der Anlage (für Prüfungen der Register und Regel-IDs von Maßnahmen).</summary>
+    public ICatalogue Catalogue(Plant plant) => PlantBaselines.Catalogue(plant, Services.Catalogue, Services.Baselines);
 
     /// <summary>
     /// Zielordner für erzeugte Dokumente: <c>--out</c>, sonst <c>reports/&lt;yyyy-MM-ddTHHmmssZ&gt;/</c> im

@@ -94,4 +94,7 @@
   <data name="Error_RGL0286" xml:space="preserve">
     <value>{0} enthält keine Computereinstellungen (registry.pol, GptTmpl.inf oder audit.csv).</value>
   </data>
+  <data name="Baseline_Unusable" xml:space="preserve">
+    <value>Die Baseline „{0}“ dieser Anlage ist nicht verwendbar, die Anlage lässt sich so nicht auswerten: {1} Entfernen Sie sie (baseline remove {0}) und importieren Sie die Quelle neu.</value>
+  </data>
 </root>

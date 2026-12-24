@@ -95,4 +95,7 @@
   <data name="Error_RGL0286" xml:space="preserve">
     <value>{0} no contiene configuraciones de equipo (registry.pol, GptTmpl.inf o audit.csv).</value>
   </data>
+  <data name="Baseline_Unusable" xml:space="preserve">
+    <value>La línea base «{0}» de esta planta no se puede usar, por lo que la planta no se puede evaluar: {1} Elimínela (baseline remove {0}) e importe de nuevo su origen.</value>
+  </data>
 </root>

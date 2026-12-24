@@ -95,4 +95,7 @@
   <data name="Error_RGL0286" xml:space="preserve">
     <value>{0} 不包含计算机设置（registry.pol、GptTmpl.inf 或 audit.csv）。</value>
   </data>
+  <data name="Baseline_Unusable" xml:space="preserve">
+    <value>该装置的基线“{0}”无法使用，因此无法评估该装置：{1} 请将其删除（baseline remove {0}）并重新导入其来源。</value>
+  </data>
 </root>
